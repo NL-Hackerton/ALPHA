@@ -1,0 +1,42 @@
+@use 'sass:string';
+
+// IBM Plex Sans/Mono (Latin) come from the IBM CDN; Turbopack does not
+// resolve Carbon's default '~@ibm/plex' font path.
+@use '@carbon/react/scss/config' with (
+  $use-akamai-cdn: true
+);
+
+@use '@carbon/react/scss/type' with (
+  $font-families: (
+    'mono': string.unquote("'IBM Plex Mono', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', monospace"),
+    'sans': string.unquote("'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', sans-serif"),
+    'sans-condensed': string.unquote("'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, sans-serif"),
+    'serif': string.unquote("'IBM Plex Serif', system-ui, serif")
+  )
+);
+
+@use '@carbon/react/scss/themes';
+@use '@carbon/react/scss/theme' as theme with (
+  $theme: themes.$g10
+);
+
+@use '@carbon/react';
+
+// Carbon components fall back to the White theme unless the tokens are
+// emitted as custom properties on the root.
+:root {
+  @include theme.theme(themes.$g10);
+}
+
+html {
+  // The fixed header is one row tall.
+  scroll-padding-block-start: 3rem;
+}
+
+body {
+  background: theme.$background;
+  color: theme.$text-primary;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

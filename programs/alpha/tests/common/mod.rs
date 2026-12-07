@@ -10,7 +10,8 @@ use {
     anchor_lang::{
         prelude::Pubkey,
         solana_program::{
-            instruction::Instruction, program_pack::Pack, system_instruction, system_program,
+            bpf_loader_upgradeable, instruction::Instruction, program_pack::Pack,
+            system_instruction, system_program,
         },
         AccountDeserialize, InstructionData, ToAccountMetas,
     },
@@ -19,7 +20,10 @@ use {
             self, get_associated_token_address_with_program_id,
             spl_associated_token_account::instruction::create_associated_token_account,
         },
-        token_2022::{self, spl_token_2022},
+        token_2022::{
+            self,
+            spl_token_2022::{self, extension::ExtensionType},
+        },
         token_interface::{Mint, TokenAccount},
     },
     litesvm::{
@@ -162,9 +166,9 @@ pub struct Env {
 }
 
 impl Env {
-    /// Deploys the program, creates the tKRW mint under `token_program` and
-    /// initializes the config.
-    pub fn new(token_program: Pubkey) -> Self {
+    /// Deploys the program with `admin` as its upgrade authority. No mint,
+    /// no config.
+    pub fn bare(token_program: Pubkey) -> Self {
         let mut svm = LiteSVM::new();
         let bytes = include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/alpha.so"));
         svm.add_program(alpha::id(), bytes).unwrap();
@@ -186,29 +190,102 @@ impl Env {
         // Role keys and investors hold no SOL.
         env.svm.airdrop(&env.payer.pubkey(), 100_000_000_000).unwrap();
 
+        // LiteSVM deploys with no upgrade authority. ProgramData metadata is
+        // bincode: u32 variant, u64 slot, Option<Pubkey> at offset 12.
+        let program_data = env.program_data();
+        let mut account = env.svm.get_account(&program_data).unwrap();
+        account.data[12] = 1;
+        account.data[13..45].copy_from_slice(env.admin.pubkey().as_ref());
+        env.svm.set_account(program_data, account).unwrap();
+        env
+    }
+
+    /// Creates the tKRW mint (authority `admin`, 0 decimals). With
+    /// `with_extension` the Token-2022 mint carries a PermanentDelegate.
+    pub fn create_settlement_mint(&mut self, with_extension: bool) {
         let mint = Keypair::new();
-        let mint_len = spl_token_2022::state::Mint::LEN;
-        let admin = env.admin.insecure_clone();
-        let create = system_instruction::create_account(
-            &env.payer.pubkey(),
+        let token_program = self.token_program;
+        let extensions: &[ExtensionType] = if with_extension {
+            &[ExtensionType::PermanentDelegate]
+        } else {
+            &[]
+        };
+        let mint_len = if with_extension {
+            ExtensionType::try_calculate_account_len::<spl_token_2022::state::Mint>(extensions)
+                .unwrap()
+        } else {
+            spl_token_2022::state::Mint::LEN
+        };
+        let mut ixs = vec![system_instruction::create_account(
+            &self.payer.pubkey(),
             &mint.pubkey(),
-            env.svm.minimum_balance_for_rent_exemption(mint_len),
+            self.svm.minimum_balance_for_rent_exemption(mint_len),
             mint_len as u64,
             &token_program,
+        )];
+        if with_extension {
+            ixs.push(
+                spl_token_2022::instruction::initialize_permanent_delegate(
+                    &token_program,
+                    &mint.pubkey(),
+                    &self.admin.pubkey(),
+                )
+                .unwrap(),
+            );
+        }
+        ixs.push(
+            spl_token_2022::instruction::initialize_mint2(
+                &token_program,
+                &mint.pubkey(),
+                &self.admin.pubkey(),
+                None,
+                0,
+            )
+            .unwrap(),
         );
-        let init = spl_token_2022::instruction::initialize_mint2(
-            &token_program,
-            &mint.pubkey(),
-            &admin.pubkey(),
-            None,
-            0,
-        )
-        .unwrap();
-        env.send(&[create, init], &[&mint]).unwrap();
-        env.tkrw = mint.pubkey();
+        self.send(&ixs, &[&mint]).unwrap();
+        self.tkrw = mint.pubkey();
+    }
 
+    pub fn program_data(&self) -> Pubkey {
+        Pubkey::find_program_address(&[alpha::id().as_ref()], &bpf_loader_upgradeable::ID).0
+    }
+
+    /// Fee vault is the tKRW account of `self.admin` regardless of the signer.
+    pub fn initialize_config_ix(&self, admin: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            alpha::id(),
+            &alpha::instruction::InitializeConfig {
+                account_manager: self.manager.pubkey(),
+                fee_bps: FEE_BPS,
+            }
+            .data(),
+            alpha::accounts::InitializeConfig {
+                admin: *admin,
+                payer: self.payer.pubkey(),
+                config: self.config(),
+                settlement_mint: self.tkrw,
+                fee_vault: self.tkrw_account(&self.admin.pubkey()),
+                token_program: self.token_program,
+                system_program: system_program::ID,
+                program: alpha::id(),
+                program_data: self.program_data(),
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    pub fn initialize_config_as(&mut self, admin: &Keypair) -> TxResult {
+        let ix = self.initialize_config_ix(&admin.pubkey());
+        self.send(&[ix], &[admin])
+    }
+
+    /// Program, tKRW mint under `token_program`, token accounts and config.
+    pub fn new(token_program: Pubkey) -> Self {
+        let mut env = Self::bare(token_program);
+        env.create_settlement_mint(false);
         for wallet in [
-            admin.pubkey(),
+            env.admin.pubkey(),
             env.owner.pubkey(),
             env.recipient.pubkey(),
             env.charterer.pubkey(),
@@ -216,26 +293,8 @@ impl Env {
             env.create_tkrw_account(&wallet);
         }
         env.mint_tkrw(&env.charterer.pubkey(), 100_000_000);
-
-        let ix = Instruction::new_with_bytes(
-            alpha::id(),
-            &alpha::instruction::InitializeConfig {
-                account_manager: env.manager.pubkey(),
-                fee_bps: FEE_BPS,
-            }
-            .data(),
-            alpha::accounts::InitializeConfig {
-                admin: admin.pubkey(),
-                payer: env.payer.pubkey(),
-                config: env.config(),
-                settlement_mint: env.tkrw,
-                fee_vault: env.tkrw_account(&admin.pubkey()),
-                token_program,
-                system_program: system_program::ID,
-            }
-            .to_account_metas(None),
-        );
-        env.send(&[ix], &[&admin]).unwrap();
+        let admin = env.admin.insecure_clone();
+        env.initialize_config_as(&admin).unwrap();
         env
     }
 

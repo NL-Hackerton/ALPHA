@@ -92,6 +92,28 @@ const lines = [
   "",
 ];
 
+// Same content for the brochure build.
+const onchain = {
+  cluster: report.cluster,
+  programId: report.programId,
+  generatedAt: new Date().toISOString(),
+  steps: report.steps.map(({ step, tx }) => ({
+    step,
+    instruction: tx.instruction,
+    ok: tx.ok,
+    errorName: tx.error?.name ?? null,
+    reason: tx.error?.reason ?? null,
+    signature: tx.signature,
+    explorerUrl: tx.explorerUrl,
+    feeLamports: tx.feeLamports,
+    computeUnits: tx.computeUnits,
+  })),
+  voyageCost: { feeLamports: voyageFee, computeUnits: voyageUnits },
+};
+const onchainFile = join(ROOT, ".private", `onchain-${cluster}.json`);
+writeFileSync(onchainFile, JSON.stringify(onchain, null, 2) + "\n");
+console.log(`${onchainFile}: written`);
+
 const output = join(ROOT, "docs", "TX-LINKS.md");
 writeFileSync(output, lines.join("\n"));
 console.log(`${output}: ${report.steps.length} transactions from ${reportFile}`);

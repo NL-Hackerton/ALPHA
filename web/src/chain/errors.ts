@@ -38,7 +38,8 @@ const PROGRAM_REASONS: Record<string, (context: ErrorContext) => string> = {
   NothingToClaim: () => "청구할 분배금이 없음",
   PoolNotActive: () => "활성화되지 않은 풀",
   UnauthorizedCharterer: () => "등록된 용선자의 서명이 아님",
-  UnauthorizedAdmin: () => "관리자의 서명이 아님",
+  UnauthorizedAdmin: ({ instruction }) =>
+    instruction === "initialize_config" ? "프로그램 업그레이드 권한자의 서명이 아님" : "관리자의 서명이 아님",
   UnauthorizedAccountManager: () => "계좌관리기관의 서명이 아님",
   InvalidVoyageStatus: () => "제출 상태의 항차가 아님(이미 검증되었거나 반려됨)",
   InvalidReportCount: () => "noon report 개수가 1~40건이 아님",
@@ -55,6 +56,8 @@ const PROGRAM_REASONS: Record<string, (context: ErrorContext) => string> = {
   InvalidBaselineCurve: () => "기준선 곡선의 간격이 0이거나 순증가가 아님",
   BaselineFitTooWeak: () => "기준선 회귀의 결정계수가 0.8 이하",
   MathOverflow: () => "산술 넘침",
+  SelfTransfer: () => "보내는 지갑과 받는 지갑이 같음",
+  UnsupportedSettlementMint: () => "정산 토큰 민트에 Token-2022 확장이 있음",
 };
 
 // Anchor reports a missing account by the name of the accounts-struct field.

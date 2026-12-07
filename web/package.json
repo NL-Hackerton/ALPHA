@@ -1,0 +1,36 @@
+{
+  "name": "alpha-web",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test src/lib/format.test.ts src/server/security.test.ts"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.1.2",
+    "@carbon/icons-react": "11.93.0",
+    "@carbon/react": "1.122.1",
+    "@ibm/plex-sans-kr": "1.1.0",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "buffer": "6.0.3",
+    "next": "16.4.5",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "swr": "2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.4.5",
+    "sass": "^1.108.2",
+    "typescript": "^5.9.3"
+  }
+}

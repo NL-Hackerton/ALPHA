@@ -568,6 +568,17 @@ export type Alpha = {
         {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "program",
+          "docs": [
+            "Config is a singleton whose first writer becomes admin, so only the",
+            "program's upgrade authority may create it."
+          ],
+          "address": "AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen"
+        },
+        {
+          "name": "programData"
         }
       ],
       "args": [
@@ -1973,6 +1984,16 @@ export type Alpha = {
       "code": 6029,
       "name": "mathOverflow",
       "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6030,
+      "name": "selfTransfer",
+      "msg": "Sender and receiver must differ"
+    },
+    {
+      "code": 6031,
+      "name": "unsupportedSettlementMint",
+      "msg": "Settlement mint must not carry Token-2022 extensions"
     }
   ],
   "types": [

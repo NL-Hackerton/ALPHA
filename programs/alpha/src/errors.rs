@@ -62,4 +62,8 @@ pub enum AlphaError {
     BaselineFitTooWeak,
     #[msg("Arithmetic overflow")]
     MathOverflow,
+    #[msg("Sender and receiver must differ")]
+    SelfTransfer,
+    #[msg("Settlement mint must not carry Token-2022 extensions")]
+    UnsupportedSettlementMint,
 }

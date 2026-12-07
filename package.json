@@ -16,7 +16,8 @@
     "e2e:localnet": "tsx scripts/e2e.ts --cluster localnet",
     "e2e:devnet": "tsx scripts/e2e.ts --cluster devnet",
     "tx-links:localnet": "tsx scripts/tx-links.ts --cluster localnet",
-    "tx-links:devnet": "tsx scripts/tx-links.ts --cluster devnet"
+    "tx-links:devnet": "tsx scripts/tx-links.ts --cluster devnet",
+    "deploy:devnet": "bash scripts/deploy-devnet.sh"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

@@ -1,0 +1,321 @@
+@use '@carbon/react/scss/spacing' as spacing;
+@use '@carbon/react/scss/theme' as theme;
+@use '@carbon/react/scss/type' as type;
+@use '@carbon/react/scss/breakpoint' as breakpoint;
+@use '@carbon/react/scss/motion' as motion;
+@use '@carbon/react/scss/utilities/focus-outline' as focus;
+
+.content {
+  padding-block: spacing.$spacing-03 spacing.$spacing-09;
+  padding-inline: 0;
+}
+
+.poolBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  padding-inline: spacing.$spacing-05;
+  margin-block-end: spacing.$spacing-06;
+}
+
+.poolBarSpacer {
+  flex: 1 1 auto;
+}
+
+.headerTags {
+  display: flex;
+  align-items: center;
+  padding-inline-end: spacing.$spacing-03;
+}
+
+.page {
+  row-gap: spacing.$spacing-07;
+}
+
+.cell {
+  min-inline-size: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03 spacing.$spacing-05;
+}
+
+.title {
+  @include type.type-style('heading-04');
+}
+
+.titleEnd {
+  margin-inline-start: auto;
+}
+
+.blockTitle {
+  @include type.type-style('heading-compact-02');
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  margin-block-end: spacing.$spacing-05;
+}
+
+.tile {
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.accentTile {
+  background: theme.$layer-accent-01;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-05;
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03 spacing.$spacing-05;
+}
+
+.row > :global(.cds--inline-loading) {
+  inline-size: auto;
+}
+
+.noteLines {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+  word-break: keep-all;
+}
+
+.rowEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: spacing.$spacing-05;
+}
+
+.rowEnd > * {
+  flex: 1 1 spacing.$spacing-13;
+  min-inline-size: 0;
+}
+
+.rowEnd > .fixed {
+  flex: 0 0 auto;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-05 spacing.$spacing-07;
+  margin: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: spacing.$spacing-05;
+  margin: 0;
+
+  @include breakpoint.breakpoint-down('md') {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fieldsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+  min-inline-size: 0;
+}
+
+.fieldLabel {
+  @include type.type-style('label-01');
+
+  color: theme.$text-secondary;
+}
+
+.fieldValue {
+  @include type.type-style('body-compact-01');
+
+  margin: 0;
+  color: theme.$text-primary;
+}
+
+.big {
+  @include type.type-style('heading-04');
+
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.numCell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+
+// Carbon aligns cells with a tag-qualified selector; match its weight.
+:is(td, th).numCell.numCell {
+  text-align: end;
+}
+
+:is(td, th).numCell.numCell > * {
+  justify-content: flex-end;
+  text-align: end;
+}
+
+.steps {
+  padding-block-end: spacing.$spacing-05;
+}
+
+.mono {
+  @include type.type-style('code-01');
+
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.term {
+  @include type.type-style('label-01');
+
+  display: block;
+  color: theme.$text-secondary;
+}
+
+.address {
+  display: inline-flex;
+  align-items: center;
+  gap: spacing.$spacing-02;
+  white-space: nowrap;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: theme.$layer-01;
+}
+
+.tableScroll:focus-visible {
+  @include focus.focus-outline('outline');
+}
+
+.wide56 {
+  min-inline-size: 56rem;
+}
+
+.wide72 {
+  min-inline-size: 72rem;
+}
+
+.wide40 {
+  min-inline-size: 40rem;
+}
+
+.wide40md {
+  @include breakpoint.breakpoint-up('md') {
+    min-inline-size: 40rem;
+  }
+}
+
+.wide56md {
+  @include breakpoint.breakpoint-up('md') {
+    min-inline-size: 56rem;
+  }
+}
+
+.smHide {
+  @include breakpoint.breakpoint-down('md') {
+    display: none;
+  }
+}
+
+.fadeIn {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity motion.$duration-moderate-02 motion.motion(entrance, productive);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+.chart {
+  display: block;
+  inline-size: 100%;
+}
+
+.chartAxis {
+  stroke: theme.$border-strong-01;
+  fill: none;
+}
+
+.chartGrid {
+  stroke: theme.$border-subtle-01;
+  fill: none;
+}
+
+.chartLine {
+  stroke: theme.$link-primary;
+  fill: none;
+}
+
+.chartGridPoint {
+  fill: theme.$link-primary;
+}
+
+.chartValid {
+  fill: theme.$text-primary;
+}
+
+.chartExcluded {
+  stroke: theme.$support-error;
+  fill: none;
+}
+
+.chartText {
+  @include type.type-style('label-01');
+
+  fill: theme.$text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartLabel {
+  @include type.type-style('label-01');
+
+  fill: theme.$text-primary;
+}
+
+.skeletonBig {
+  inline-size: 100%;
+  block-size: spacing.$spacing-08;
+}
+
+.setupSteps {
+  margin-block: spacing.$spacing-05;
+}

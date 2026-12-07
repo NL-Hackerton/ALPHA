@@ -7,8 +7,9 @@
 // 2. SOL for the relayer (airdrop on localnet, transfer from the deployer on devnet)
 // 3. the tKRW mint (0 decimals, mint authority = admin) and the role token accounts
 // 4. initialize_config
-// 5. web/.env.local and .private/env.<cluster>
+// 5. web/.env.local and .private/env.<cluster> (cluster settings, role keys, session secret)
 
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,6 +23,7 @@ import {
   Connection,
   Keypair,
   LAMPORTS_PER_SOL,
+  PublicKey,
   SystemProgram,
   Transaction,
   sendAndConfirmTransaction,
@@ -49,6 +51,7 @@ import {
 } from "./lib/cluster-env.ts";
 
 const FEE_BPS = 200;
+const BPF_LOADER_UPGRADEABLE = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");
 const DEFAULT_RPC = { localnet: "http://127.0.0.1:8899", devnet: "https://api.devnet.solana.com" } as const;
 const DEFAULT_RELAYER_SOL = { localnet: 100, devnet: 2 } as const;
 
@@ -81,9 +84,21 @@ const keys = Object.fromEntries(
 const mint = loadOrCreateKeypair(join(ROLE_KEY_DIR, "tkrw-mint.json"));
 const relayer = keys.relayer;
 
-const programInfo = await connection.getAccountInfo(PROGRAM_ID);
+// initialize_config only accepts the program's upgrade authority as admin.
+// ProgramData layout: u32 tag, u64 slot, Option<Pubkey> upgrade authority.
+const programData = PublicKey.findProgramAddressSync([PROGRAM_ID.toBuffer()], BPF_LOADER_UPGRADEABLE)[0];
+const [programInfo, programDataInfo] = await connection.getMultipleAccountsInfo([PROGRAM_ID, programData]);
 if (programInfo === null || !programInfo.executable) {
   throw new Error(`program ${PROGRAM_ID.toBase58()} is not deployed on ${cluster} (${rpcUrl})`);
+}
+if (programDataInfo === null || !programInfo.owner.equals(BPF_LOADER_UPGRADEABLE)) {
+  throw new Error("the program is not upgradeable: deploy it with the upgradeable loader (scripts/localnet.sh, scripts/deploy-devnet.sh)");
+}
+const upgradeAuthority = programDataInfo.data[12] === 1 ? new PublicKey(programDataInfo.data.subarray(13, 45)) : null;
+if (upgradeAuthority === null || !upgradeAuthority.equals(keys.admin.publicKey)) {
+  throw new Error(
+    `the program's upgrade authority is ${upgradeAuthority?.toBase58() ?? "none"}, expected the admin role key ${keys.admin.publicKey.toBase58()}`,
+  );
 }
 
 // Relayer SOL.
@@ -162,6 +177,8 @@ if (configInfo === null) {
       feeVault,
       tokenProgram: TOKEN_PROGRAM_ID,
       systemProgram: SystemProgram.programId,
+      program: PROGRAM_ID,
+      programData,
     })
     .instruction();
   await sendAndConfirmTransaction(connection, new Transaction().add(instruction), [relayer, keys.admin]);
@@ -198,6 +215,8 @@ const entries: Record<string, string> = {
   ALPHA_SETTLEMENT_MINT: mint.publicKey.toBase58(),
   ALPHA_REFERENCE_POOL_ID: referencePoolId,
   ALPHA_SESSION_MIN_LAMPORTS: previous.ALPHA_SESSION_MIN_LAMPORTS ?? "500000000",
+  // Signs the web server's session cookies; kept across runs so that open sessions survive.
+  ALPHA_SESSION_SECRET: previous.ALPHA_SESSION_SECRET || randomBytes(32).toString("hex"),
 };
 for (const name of Object.keys(KEY_ENV) as ServerKeyName[]) {
   entries[KEY_ENV[name]] = Buffer.from(keys[name].secretKey).toString("base64");
@@ -206,6 +225,7 @@ writeEnvFile(envFile, entries);
 writeEnvFile(WEB_ENV_FILE, entries);
 
 console.log(`cluster ${cluster} ready`);
+console.log(`  admin    ${keys.admin.publicKey.toBase58()} (config.admin and upgrade authority)`);
 console.log(`  rpc      ${rpcUrl}`);
 console.log(`  program  ${PROGRAM_ID.toBase58()}`);
 console.log(`  tKRW     ${mint.publicKey.toBase58()}`);

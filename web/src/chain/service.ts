@@ -23,6 +23,7 @@ import {
   Transaction,
   type AccountInfo,
   type TransactionInstruction,
+  type VersionedTransactionResponse,
 } from "@solana/web3.js";
 
 import type {
@@ -103,7 +104,9 @@ export const SESSION_TERMS = {
 } as const;
 
 const DEFAULT_SESSION_MIN_LAMPORTS = 500_000_000;
-const DEFAULT_TX_LIMIT = 20;
+const DEFAULT_TX_LIMIT = 50;
+const TX_BATCH_SIZE = 25;
+const TX_SINGLE_CONCURRENCY = 5;
 const COMPUTE_UNIT_LIMIT = 400_000;
 const TX_CACHE_LIMIT = 2_000;
 const TOKEN_AMOUNT_OFFSET = 64;
@@ -645,18 +648,36 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
+  // Bodies are fetched in JSON-RPC batches; endpoints that refuse batch
+  // requests are served one signature at a time with bounded concurrency.
+  async function fetchTransactions(signatures: string[]): Promise<(VersionedTransactionResponse | null)[]> {
+    const options = { commitment: "confirmed", maxSupportedTransactionVersion: 0 } as const;
+    const responses: (VersionedTransactionResponse | null)[] = [];
+    for (let start = 0; start < signatures.length; start += TX_BATCH_SIZE) {
+      const chunk = signatures.slice(start, start + TX_BATCH_SIZE);
+      try {
+        responses.push(...(await rpc.call((connection) => connection.getTransactions(chunk, options))));
+      } catch {
+        for (let offset = 0; offset < chunk.length; offset += TX_SINGLE_CONCURRENCY) {
+          const group = chunk.slice(offset, offset + TX_SINGLE_CONCURRENCY);
+          responses.push(
+            ...(await Promise.all(
+              group.map((signature) => rpc.call((connection) => connection.getTransaction(signature, options))),
+            )),
+          );
+        }
+      }
+    }
+    return responses;
+  }
+
   // Confirmed transactions never change, so decoded records are kept by signature.
   const recordCache = new Map<string, TxRecord>();
   async function listTransactions(poolId: string, limit: number = DEFAULT_TX_LIMIT): Promise<TxRecord[]> {
     const pool = poolAddresses(parsePoolId(poolId)).pool;
     const signatures = await rpc.call((connection) => connection.getSignaturesForAddress(pool, { limit }, "confirmed"));
     const missing = signatures.filter((entry) => !recordCache.has(entry.signature)).map((entry) => entry.signature);
-    const responses =
-      missing.length === 0
-        ? []
-        : await rpc.call((connection) =>
-            connection.getTransactions(missing, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }),
-          );
+    const responses = await fetchTransactions(missing);
     const fetched = new Map(missing.map((signature, index) => [signature, responses[index]]));
     const cap = signatures.some((entry) => entry.err !== null) ? await investorCap(pool.toBase58()) : null;
 
@@ -817,9 +838,16 @@ export function createChainService(config: ChainConfig): ChainService {
     return sendServerTx([instruction], ["accountManager"]);
   }
 
-  async function setEligibility(poolId: string, wallet: string, eligible: boolean): Promise<TxResult> {
+  async function setEligibility(poolId: string, walletText: string, eligible: boolean): Promise<TxResult> {
     const addresses = poolAddresses(parsePoolId(poolId));
-    const instruction = await approveInstruction(addresses, pubkey(wallet, "지갑"), eligible);
+    const wallet = pubkey(walletText, "지갑");
+    // A call that would change nothing is refused before sending, so that
+    // repeated requests cannot drain the relayer through fees.
+    const info = await rpc.call((connection) => connection.getAccountInfo(investorAddress(addresses.pool, wallet)));
+    const current = info === null ? null : decode<InvestorAccount>("investor", info).eligible;
+    if (current === eligible) throw new Error(eligible ? "이미 적격 승인된 지갑" : "이미 적격이 철회된 지갑");
+    if (current === null && !eligible) throw new Error("적격 승인을 받은 적이 없는 지갑");
+    const instruction = await approveInstruction(addresses, wallet, eligible);
     return sendServerTx([instruction], ["accountManager"]);
   }
 
@@ -920,7 +948,13 @@ export function createChainService(config: ChainConfig): ChainService {
     // Only transactions this service built carry the relayer as fee payer
     // with a valid relayer signature.
     if (tx.feePayer === undefined || !tx.feePayer.equals(relayer)) throw new Error("이 서비스가 만든 트랜잭션이 아님");
-    if (tx.signature === null || !tx.verifySignatures()) throw new Error("서명이 모두 채워지지 않은 트랜잭션");
+    const blockhash = tx.recentBlockhash;
+    if (tx.signature === null || blockhash === undefined || !tx.verifySignatures()) {
+      throw new Error("서명이 모두 채워지지 않았거나 유효하지 않은 트랜잭션");
+    }
+    // An expired transaction can never land; fail now instead of waiting for the confirmation timeout.
+    const valid = await rpc.call((connection) => connection.isBlockhashValid(blockhash, { commitment: "processed" }));
+    if (!valid.value) throw new Error("만료된 트랜잭션(블록해시 만료): 다시 만들어 서명해야 함");
     return submit(tx.serialize(), utils.bytes.bs58.encode(tx.signature));
   }
 

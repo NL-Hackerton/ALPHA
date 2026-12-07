@@ -237,13 +237,64 @@ fn transfer_rejects_receiver_over_cap() {
 
     assert_alpha_err(env.transfer_units(&a, &b.pubkey(), 0), "InvalidAmount");
     assert_alpha_err(env.transfer_units(&b, &a.pubkey(), 51), "InsufficientUnits");
-    // Sender and receiver must be different Investor accounts.
-    let failure = env.transfer_units(&a, &a.pubkey(), 1).expect_err("self transfer");
-    assert!(failure
-        .meta
-        .logs
+}
+
+#[test]
+fn transfer_rejects_self_transfer() {
+    let (mut env, a, _b) = Env::with_active_pool(legacy_token_program());
+    assert_alpha_err(env.transfer_units(&a, &a.pubkey(), 1), "SelfTransfer");
+    let investor = env.investor_state(&a.pubkey());
+    assert_eq!((investor.units, investor.claimable_krw), (50, 0));
+    assert_eq!(env.token_balance(&env.security_account(&a.pubkey())), 50);
+}
+
+#[test]
+fn initialize_config_requires_upgrade_authority() {
+    let mut env = Env::bare(legacy_token_program());
+    env.create_settlement_mint(false);
+    env.create_tkrw_account(&env.admin.pubkey());
+
+    // A signer that is not the program's upgrade authority cannot become admin.
+    let outsider = solana_keypair::Keypair::new();
+    assert_alpha_err(env.initialize_config_as(&outsider), "UnauthorizedAdmin");
+    assert!(env.svm.get_account(&env.config()).is_none());
+
+    // A ProgramData account of another program is not accepted either.
+    let admin = env.admin.insecure_clone();
+    let mut ix = env.initialize_config_ix(&admin.pubkey());
+    let foreign = anchor_lang::prelude::Pubkey::find_program_address(
+        &[anchor_spl::token_2022::ID.as_ref()],
+        &anchor_lang::solana_program::bpf_loader_upgradeable::ID,
+    )
+    .0;
+    let position = ix
+        .accounts
         .iter()
-        .any(|line| line.contains("ConstraintDuplicateMutableAccount")));
+        .position(|meta| meta.pubkey == env.program_data())
+        .unwrap();
+    ix.accounts[position].pubkey = foreign;
+    assert!(env.send(&[ix], &[&admin]).is_err());
+
+    env.initialize_config_as(&admin).unwrap();
+    assert_eq!(env.svm.get_account(&env.config()).unwrap().owner, alpha::id());
+    // Config is a singleton; a second initialization fails.
+    assert!(env.initialize_config_as(&admin).is_err());
+}
+
+#[test]
+fn initialize_config_rejects_settlement_mint_with_extensions() {
+    let mut env = Env::bare(token_2022_program());
+    env.create_settlement_mint(true);
+    env.create_tkrw_account(&env.admin.pubkey());
+    let admin = env.admin.insecure_clone();
+    assert_alpha_err(env.initialize_config_as(&admin), "UnsupportedSettlementMint");
+
+    // A Token-2022 mint without extensions is accepted.
+    let mut env = Env::bare(token_2022_program());
+    env.create_settlement_mint(false);
+    env.create_tkrw_account(&env.admin.pubkey());
+    let admin = env.admin.insecure_clone();
+    env.initialize_config_as(&admin).unwrap();
 }
 
 #[test]

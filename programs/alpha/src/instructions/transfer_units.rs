@@ -31,8 +31,11 @@ pub struct TransferUnits<'info> {
         bump = from_investor.bump
     )]
     pub from_investor: Box<Account<'info, Investor>>,
+    // `dup` turns off Anchor's implicit duplicate check for this account so
+    // that the handler's explicit `SelfTransfer` check is the one that fires.
     #[account(
         mut,
+        dup,
         seeds = [INVESTOR_SEED, pool.key().as_ref(), to_investor.wallet.as_ref()],
         bump = to_investor.bump
     )]
@@ -45,8 +48,11 @@ pub struct TransferUnits<'info> {
         associated_token::token_program = token_2022_program
     )]
     pub from_token: Box<InterfaceAccount<'info, TokenAccount>>,
+    // Equals `from_token` only when the Investor accounts are equal, which
+    // the handler rejects.
     #[account(
         mut,
+        dup,
         associated_token::mint = security_mint,
         associated_token::authority = to_investor.wallet,
         associated_token::token_program = token_2022_program
@@ -61,8 +67,10 @@ pub fn handle_transfer_units(ctx: Context<TransferUnits>, units: u64) -> Result<
     let from = &mut ctx.accounts.from_investor;
     let to = &mut ctx.accounts.to_investor;
 
-    // `from` and `to` are distinct: Anchor rejects the same mutable account
-    // passed twice (ConstraintDuplicateMutableAccount).
+    // The same Investor account on both sides would be written back twice
+    // from two stale copies. This is the only guard: both receiver accounts
+    // are marked `dup`.
+    require_keys_neq!(from.key(), to.key(), AlphaError::SelfTransfer);
     require!(units > 0, AlphaError::InvalidAmount);
     require!(to.eligible, AlphaError::NotEligible);
     let from_units = from

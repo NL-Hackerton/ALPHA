@@ -10,3 +10,6 @@ test-ledger/
 
 /research/sources/
 *.tsbuildinfo
+/web/AGENTS.md
+/deck/node_modules/
+/deck/out/

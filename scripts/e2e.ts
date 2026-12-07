@@ -260,6 +260,14 @@ rejected(
   "받는 지갑이 적격 투자자가 아님",
 );
 
+rejected(
+  "자기 자신에게 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, wallet, moved), investor),
+  6030,
+  "SelfTransfer",
+  "보내는 지갑과 받는 지갑이 같음",
+);
+
 succeeded("적격 철회", await service.setEligibility(poolId, session.counterparty, false));
 rejected(
   "적격 철회된 지갑 이전",
@@ -269,6 +277,12 @@ rejected(
   "받는 지갑이 적격 투자자가 아님",
 );
 succeeded("적격 승인", await service.setEligibility(poolId, session.counterparty, true));
+// A repeated approval changes nothing and must not cost the relayer a transaction.
+const repeated = await service.setEligibility(poolId, session.counterparty, true).then(
+  () => null,
+  (error: unknown) => String(error),
+);
+equal(repeated, "Error: 이미 적격 승인된 지갑", "repeated eligibility approval is refused before sending");
 
 rejected(
   "지갑 직접 전송",
