@@ -3,7 +3,7 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, Tile } from "@carbon/react";
 import mrv from "@/chain/fixtures/mrv-public.json" with { type: "json" };
 import type { PoolView, VesselView } from "@/chain/contract";
-import { count, DASH, fixed, int, withUnit } from "@/lib/format";
+import { count, DASH, fixed, int, tonnesCell, withUnit } from "@/lib/format";
 import { BlockHead, DataBlock, Field, Fields, ui } from "./basics";
 
 const SOURCE = `EMSA THETIS-MRV ${mrv.source.reporting_period} 공개본 v${mrv.source.version}`;
@@ -76,8 +76,8 @@ export function PublicCompare({ pool, vessel }: { pool: PoolView; vessel: Vessel
   const factor = voyages.find((v) => v.savings)?.savings?.emissionFactor ?? null;
   const bulk = mrv.bulk_carriers;
   const rows: [string, string, { q1: number; median: number; q3: number }, number][] = [
-    ["연료 (t)", fixed(fuelKg / 1000, 1), bulk.fuel_t, 1],
-    ["CO₂ (tCO₂)", factor === null ? DASH : fixed((fuelKg / 1000) * factor, 1), bulk.co2_t, 1],
+    ["연료 (t)", tonnesCell(fuelKg), bulk.fuel_t, 1],
+    ["CO₂ (tCO₂)", factor === null ? DASH : tonnesCell(fuelKg * factor), bulk.co2_t, 1],
     ["해상 체류 시간 (h)", fixed(hoursAtSea, 1), bulk.time_at_sea_h, 1],
     [
       "거리당 연료 (kg/NM)",

@@ -26,7 +26,7 @@ import {
 } from "@/components/voyage";
 import { VoyagePicker } from "@/components/VoyagePicker";
 import { roleAction, useInvestor } from "@/lib/data";
-import { DASH, krw, percent } from "@/lib/format";
+import { DASH, krw, percent, shareOf } from "@/lib/format";
 
 function Body({ pool }: { pool: PoolView }) {
   const listed = pool.voyages.filter(
@@ -83,16 +83,16 @@ function Body({ pool }: { pool: PoolView }) {
                     <NoteTag>분배 명부 기준</NoteTag>
                   </div>
                   <dl className={ui.fieldGrid}>
-                    <Field label={`수수료 ${percent(pool.feeBps)}`}>
+                    <Field label={`1 수수료 ${percent(pool.feeBps)}`}>
                       {d ? krw(d.feeKrw) : DASH}
                     </Field>
-                    <Field label={`준비금 ${percent(pool.reserveBps)}`}>
+                    <Field label={`2 준비금 ${percent(pool.reserveBps)}`}>
                       {d ? krw(d.reserveKrw) : DASH}
                     </Field>
-                    <Field label={`투자자 ${percent(pool.investorBps)}`}>
+                    <Field label={`3 투자자 ${shareOf(pool.investorBps, pool.ownerBps)}%`}>
                       {d ? krw(d.investorsKrw) : DASH}
                     </Field>
-                    <Field label={`선주 ${percent(pool.ownerBps)}`}>
+                    <Field label={`3 선주 ${shareOf(pool.ownerBps, pool.investorBps)}%`}>
                       {d ? krw(d.ownerKrw) : DASH}
                     </Field>
                   </dl>

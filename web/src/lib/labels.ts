@@ -1,12 +1,13 @@
 import type { FuelGrade, LoadingCondition, NoonReportRow, RoleName } from "@/chain/contract";
 
 const INSTRUCTION_ROLES: Record<string, string> = {
-  create_pool: "관리자",
-  register_vessel: "관리자",
+  create_pool: "운영자",
+  register_vessel: "운영자",
   approve_investor: "계좌관리기관",
   set_eligibility: "계좌관리기관",
   reconcile_supply: "계좌관리기관",
-  activate_pool: "계좌관리기관",
+  // Placed on the account manager screen, signed by the operator key.
+  activate_pool: "운영자",
   subscribe: "투자자",
   claim: "투자자",
   transfer_units: "투자자",
@@ -15,8 +16,8 @@ const INSTRUCTION_ROLES: Record<string, string> = {
   submit_voyage: "데이터 제공자",
   verify_voyage: "검증기관",
   settle_voyage: "용선자",
-  mint_to: "관리자",
-  mint_to_checked: "관리자",
+  mint_to: "운영자",
+  mint_to_checked: "운영자",
 };
 
 function snake(name: string): string {
@@ -28,7 +29,7 @@ export function instructionRole(name: string): string {
 }
 
 export const ROLE_LABELS: Record<RoleName | "investor", string> = {
-  admin: "관리자",
+  admin: "운영자",
   accountManager: "계좌관리기관",
   dataProvider: "데이터 제공자",
   verifier: "검증기관",

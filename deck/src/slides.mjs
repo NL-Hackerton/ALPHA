@@ -1,6 +1,6 @@
 // The twelve pages. Every number is read from data/figures.json (f) or onchain.json (product.onchain).
 import { baselineChart, shipTypeBars, structureDiagram } from "./charts.mjs";
-import { dec, eok, esc, int, joEok, man, pct, shortSig, signedEok, tonnes, usdMan } from "./format.mjs";
+import { bpsFloor, dec, eok, esc, int, joEok, man, pct, shortSig, signedEok, tonnes, usdMan } from "./format.mjs";
 import { FLOW_STEPS, REJECTIONS } from "./inputs.mjs";
 
 const EVENT = "부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
@@ -26,13 +26,17 @@ export function renderSlides({ f, team, product, total }) {
   const pool = f.live_pool;
   const C = f.cashflow;
   const prem = C.premises;
+  const I = f.issuance;
   const onchain = product?.onchain ?? null;
   const invPct = Math.round(pool.investor_share_of_rest * 100);
   const ownPct = 100 - invPct;
   const feePct = pct(pool.fee_bps / 10000, 0);
   const resPct = pct(pool.reserve_bps / 10000, 0);
   const sharePct = pct(pool.charterer_share_bps / 10000, 0);
-  const priceSrc = `연료 ${int(P.vlsfo_usd)}달러/t(싱가포르 VLSFO 2026-12 월중 평균, ENGINE 2026-12-04), EUA ${dec(P.eua_eur, 2)}유로/t(${P.eua_as_of} 정산가, Purely Energy). 환율 ${dec(P.usd_krw, 2)}원/달러(${P.usd_krw_as_of}), ${dec(P.eur_krw, 2)}원/유로(${P.eur_krw_as_of})는 보도·발췌 확인`;
+  // one wording for the waterfall on every page
+  const WF = `수수료 ${feePct} → 준비금 ${resPct}(목표까지) → 투자자 ${invPct} : 선주 ${ownPct}`;
+  const members = (team.members ?? []).filter((m) => m.name || m.role || (m.background ?? []).length);
+  const memberNames = members.map((m) => m.name).filter(Boolean).map(esc).join(", ");
   const out = [];
 
   // ---------------- 1. cover ----------------
@@ -40,10 +44,13 @@ export function renderSlides({ f, team, product, total }) {
     page: 1,
     title: "배를 고치는 돈은 선주가 내고, 아낀 연료비는 용선자가 가져간다",
     html: `<section class="slide g100 cover" data-page="1">
-<div class="brand"><span class="name">ALPHA</span><span>${EVENT}</span></div>
+<div class="brand"><span class="name">ALPHA</span><span>${EVENT}${memberNames ? ` · ${memberNames}` : ""}</span></div>
 <div class="body hero">
   <div class="t-display">배를 고치는 돈은 선주가 내고,<br>아낀 연료비는 용선자가 가져간다${sup(1)}</div>
+  <div class="stack">
   <p class="t-lead">ALPHA는 선박 에너지 절감 설비가 실제로 아낀 연료비와 배출권 비용을 운항 데이터로 항차마다 검증하고, 검증된 절감액만 투자자와 선주에게 분배하는 Solana 검증·분배 계층이다.</p>
+  <p class="t-body-l">부산 본사 한국선급이 EU MRV를 검증하는 ${int(S.ships)}척이 1차 대상${sup(2)}</p>
+  </div>
 </div>
 <div class="facts">
   <div><div class="k">자산</div><div class="v">선박 에너지 절감 설비의 절감수익 지급청구권</div><div class="d">용선계약과 BIMCO Energy Saving Device Retrofit Addendum 2026에 근거</div></div>
@@ -51,7 +58,10 @@ export function renderSlides({ f, team, product, total }) {
   <div><div class="k">증권 유형</div><div class="v">비금전신탁 수익증권</div><div class="d">발행·인수·계좌관리는 증권사. 법률 검토 전</div></div>
   <div><div class="k">Solana의 역할</div><div class="v">증권은 허가형 원장에, 검증과 분배 증빙은 Solana에</div><div class="d">법적 계좌부가 아닌 검증·분배·공시 계층</div></div>
 </div>
-${notes(["정기용선에서 연료와 배출권은 용선자 부담: BIMCO ETS Allowances Clause for Time Charter Parties 2022 (c)(i)(발췌 확인), EU ETS 지침 2003/87/EC 3gc조(개정 2023/959)."])}
+${notes([
+  "정기용선에서 연료와 배출권은 용선자 부담: BIMCO ETS Allowances Clause for Time Charter Parties 2022 (c)(i)(발췌 확인), EU ETS 지침 2003/87/EC 3gc조(개정 2023/959).",
+  `EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음)에서 Verifier Name이 Korean Register인 선박. 그 가운데 정기용선 선박 수는 공개 자료에 없음.`,
+])}
 ${foot(1, total)}
 </section>`,
   });
@@ -66,9 +76,9 @@ ${foot(1, total)}
 <p class="t-body-l">ALPHA 단위는 증권이 아니라 법적 계좌부 수량을 비추는 분배 명부다. 청약과 이전 명령은 계좌관리기관 키의 공동 서명이 있어야 실행된다.</p>`,
       footnotes: [
         "기관 이름은 역할 설명용이며 협의된 바 없음. 비금전신탁 수익증권 경로와 성과 조건부 장래채권 신탁의 효력은 법률 검토 전.",
-        `분배 비율, 준비금 목표액, 1인 한도는 라이브 데모 풀 "${esc(pool.name)}"(모의 선박 ${pool.ships}척, 발행 ${eok(pool.issue_krw)}억 원)의 설정값. 1인 한도는 ${man(pool.investor_cap_arg_krw)}만 원과 발행금액의 ${pool.investor_cap_pct_of_issue}% 중 적은 금액.`,
+        `분배 순서(${WF}), 준비금 목표액, 1인 한도는 라이브 데모 풀 "${esc(pool.name)}"(모의 선박 ${pool.ships}척, 발행 ${eok(pool.issue_krw)}억 원)의 설정값. 1인 한도는 ${man(pool.investor_cap_arg_krw)}만 원과 발행금액의 ${pool.investor_cap_pct_of_issue}% 중 적은 금액.`,
         `장외거래소: KDX·NXT 컨소시엄이 ${L.otc_prelim_license} 수익증권 장외거래중개업 예비인가(금융위원회), 본인가는 확인 못함.`,
-        "원화 스테이블코인 미입법. 현행 운영은 산정과 분배 명세를 온체인에 확정하고 원화는 계좌관리기관 계좌에서 지급한 뒤 대사. 데모는 시험용 원화 토큰 사용.",
+        "원화 스테이블코인 미입법. 현행 운영은 산정과 분배 명세를 온체인에 확정하고 원화는 계좌관리기관(증권사) 계좌에서 지급한 뒤 대사. 데모의 파란 선은 시험용 원화 토큰의 이동.",
       ],
     }),
   );
@@ -87,11 +97,11 @@ ${foot(1, total)}
 </div>
 <div class="c6 stack">
   <div><div class="block-title">${int(S.ships)}척의 선종별 척수${sup(1)}</div>${shipTypeBars(f, 652)}</div>
-  <p class="t-small">정기용선으로 운항되는 선박이 1차 대상. 정기용선 비중은 공개 자료에 없어 실증에서 확인${sup(5)}</p>
+  <p class="t-small">정기용선으로 운항되는 선박이 1차 대상. 정기용선 비중은 공개 자료에 없어 실증에서 확인</p>
 </div>
 <div class="c5 stack-l">
   <table class="dense">
-    <caption>배출권 비용: 모집단과 제출 비율${sup(4)}</caption>
+    <caption>배출권 비용: 모집단과 제출 비율${sup(3)}</caption>
     <colgroup><col style="width:44%"><col style="width:22%"><col style="width:34%"></colgroup>
     <thead><tr><th>모집단</th><th class="r">제출 비율</th><th class="r">배출권 비용</th></tr></thead>
     <tbody>
@@ -101,23 +111,21 @@ ${foot(1, total)}
     </tbody>
   </table>
   <div class="stack-s">
-    <div class="block-title">설비 금융의 공백${sup(6)}</div>
+    <div class="block-title">설비 금융의 공백${sup(4)}</div>
     <ul class="plain">
-      <li>에너지 효율 설비 설치비는 통상 ${L.eet_cost_usd_low_man}만~${L.eet_cost_usd_high_man}만 달러. 선박 저당 대출로 다루기에는 작아 무담보 금융이 필요</li>
-      <li>GCMD FEET: 2025-11, ${int(L.feet_fund_usd_man)}만 달러. 검증된 절감액에 연동해 상환하는 개조 펀드</li>
-      <li>BIMCO Energy Saving Device Retrofit Addendum 2026(${L.bimco_addendum_date}): 성능 평가의 기준선·평가 방법·분배 방식은 당사자가 Schedule II에 합의</li>
+      <li>에너지 효율 설비 설치비는 통상 ${L.eet_cost_usd_low_man}만~${L.eet_cost_usd_high_man}만 달러. 9쪽 계산의 기준은 로터세일 2기 문헌값 ${usdMan(I.single.capex_usd)}만 달러</li>
+      <li>선박 저당 대출로 다루기에는 작아 무담보 금융이 필요. GCMD FEET(2025-11, ${int(L.feet_fund_usd_man)}만 달러)가 검증된 절감액에 연동해 상환</li>
+      <li>BIMCO 부속서(${L.bimco_addendum_date}): 성능 평가의 기준선·평가 방법·분배 방식은 당사자가 Schedule II에 합의</li>
       <li>비어 있는 것: 그 평가를 실행하고 결과대로 돈을 나누는 공용 도구</li>
     </ul>
   </div>
 </div>
 </div>`,
       footnotes: [
-        `EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.generated} 생성, ${S.source.retrieved} 받음), 시트 2025 Full ERs에서 Verifier Name이 Korean Register인 행. EU 관련 항차와 EU 항만 정박분의 합이며 전 세계 운항 값이 아님.`,
-        `[계산] 전량 VLSFO 단가 환산의 규모 추정, 2025년 물량에 2026-12 가격. ${int(S.ships)}척에는 LNG 운반선 등 연료가 다른 선종 포함. 단가 ${int(P.vlsfo_usd)}달러/t: 싱가포르 VLSFO 2026-12 월중 평균(ENGINE 2026-12-04). 환율 ${P.usd_krw_as_of}(보도·발췌 확인).`,
-        `[계산] EUA ${P.eua_as_of} 정산가(Purely Energy), 환율 ${P.eur_krw_as_of} 매매기준율(보도·발췌 확인). 2026년 배출분부터 제출 의무 100%(EU ETS 지침 3gb조).`,
-        `국적선 약 ${L.kr_flag_ships_2025}척·약 ${L.kr_flag_eua_cost_2025_eok}억 원: 서울파이낸스 2026-11-12, 2025년분 ${L.ets_phase_in_2025_pct}% 제출 기준 보도. 모집단(국적선)과 제출 비율이 달라 위 계산값과 직접 비교되지 않음.`,
-        "EU MRV 공개본의 회사는 책임 회사(주로 ISM 관리회사)이며 선주나 용선자가 아닐 수 있음. 용선 형태는 공개본에 없음.",
-        "설치비와 FEET: GCMD 2025(보도·발췌 확인). BIMCO: 2026-10-21 공지와 계약 소개문(조항 본문은 회원 전용이라 확인 못함).",
+        `EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음), Verifier Name이 Korean Register인 행. EU 관련 항차와 EU 항만 정박분의 합. 공개본의 회사는 책임 회사(주로 ISM 관리회사)이며 용선 형태는 실려 있지 않음.`,
+        `[계산] 전량 VLSFO 단가 환산의 규모 추정, 2025년 물량에 2026-12 가격. 싱가포르 VLSFO 2026-12 월중 평균(ENGINE 2026-12-04), 환율 ${P.usd_krw_as_of}(보도·발췌 확인).`,
+        `[계산] EUA ${P.eua_as_of} 정산가(Purely Energy), 환율 ${P.eur_krw_as_of}(보도·발췌 확인). 국적선 약 ${L.kr_flag_ships_2025}척·약 ${L.kr_flag_eua_cost_2025_eok}억 원은 2025년분 ${L.ets_phase_in_2025_pct}% 제출 기준 보도(서울파이낸스 2026-11-12)로 모집단과 제출 비율이 다름.`,
+        `설치비와 FEET: GCMD 2025(보도·발췌 확인). ${usdMan(I.single.capex_usd)}만 달러: Metzger(2021). BIMCO: 2026-10-21 공지와 소개문(조항 본문은 회원 전용이라 확인 못함).`,
       ],
     }),
   );
@@ -125,56 +133,75 @@ ${foot(1, total)}
   // ---------------- 4. regulation ----------------
   const regRows = [
     ["ok", "법 시행 확정", `토큰증권 개정법 ${L.sto_law_effective} 시행. 계좌부는 예탁결제원·계좌관리기관이 참여하는 허가형 분산원장. 한 종목은 한 분산원장에서만 발행·유통`, "Solana에 증권을 두지 않음. 분배 명부와 총량 대사만 둠"],
-    ["info", `하위법규 입법예고<br><span class="t-small" style="font-weight:400">${L.subordinate_notice_period}, 확정 공포 확인 못함</span>`, `발행인 계좌관리기관 최저자기자본 ${L.issuer_account_min_capital_eok}억 원. 장외거래소 일반투자자 연간 순매수 한도 ${L.otc_retail_net_buy_cap_eok}억 원`, "팀은 인허가 주체가 아님. 연간 순매수 한도는 장외거래소가 관리"],
-    ["info", `모범규준 예시<br><span class="t-small" style="font-weight:400">${L.model_code_date}</span>`, `1인 청약 한도 "${int(L.model_code_cap_man)}만 원과 발행금액의 ${L.model_code_cap_pct}% 중 적은 금액"`, `1인 청약·보유 한도와 적격 확인을 프로그램이 강제 <span class="mono">investor_cap_krw</span>`],
+    ["info", `하위법규 입법예고 <span style="font-weight:400">${L.subordinate_notice_period}, 확정 공포 확인 못함</span>`, `발행인 계좌관리기관 최저자기자본 ${L.issuer_account_min_capital_eok}억 원. 장외거래소 일반투자자 연간 순매수 한도 ${L.otc_retail_net_buy_cap_eok}억 원`, "팀은 인허가 주체가 아님. 연간 순매수 한도는 장외거래소가 관리"],
+    ["info", `모범규준 예시 <span style="font-weight:400">${L.model_code_date}</span>`, `1인 청약 한도 "${int(L.model_code_cap_man)}만 원과 발행금액의 ${L.model_code_cap_pct}% 중 적은 금액"`, `1인 청약·보유 한도와 적격 확인을 프로그램이 강제 <span class="mono">investor_cap_krw</span>`],
     ["warn", "남은 공백 1", "비금전신탁 수익증권의 발행 근거. 자본시장법 개정이 필요하며 통과는 확인 못함", "우회안: 혁신금융서비스 지정 또는 투자계약증권. 검증·분배 모듈은 발행 경로와 무관하게 같음"],
     ["warn", "남은 공백 2", "퍼블릭 체인은 현행 분산원장 요건에 맞지 않음. 금융위: 추후 법 개정 필요", "Solana를 법적 계좌부로 쓰지 않음. 검증·분배·공시 계층으로 둠"],
-    ["warn", "남은 공백 3", "원화 스테이블코인 미입법. 온체인 결제는 정책 3단계 과제이며 일정 미정", "현행 운영: 산정과 분배 명세를 온체인에 확정, 원화는 계좌관리기관 계좌에서 지급한 뒤 대사. 시험용 원화 토큰은 제도화 뒤 결제의 선행 구현"],
+    ["warn", "남은 공백 3", "원화 스테이블코인 미입법. 온체인 결제는 정책 3단계 과제이며 일정 미정", "산정과 분배 명세를 온체인에 확정, 원화는 계좌관리기관 계좌에서 지급한 뒤 대사. 시험용 원화 토큰은 제도화 뒤 결제의 선행 구현"],
   ];
+  const staff = L.issuer_account_staff;
   out.push(
     slide({
       page: 4,
       total,
       title: "Solana에는 증권을 두지 않고 검증·분배·공시만 두어, 확정된 제도와 남은 공백 3종에 각각 대응한다",
-      body: `<table>
+      body: `<table class="dense roomy">
 <colgroup><col style="width:19%"><col style="width:40.5%"><col style="width:40.5%"></colgroup>
 <thead><tr><th>구분</th><th>제도 내용${sup(1)}</th><th>ALPHA의 처리${sup(2)}</th></tr></thead>
 <tbody>
 ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></span>${name}</th><td>${rule}</td><td>${handle}</td></tr>`).join("\n")}
 </tbody></table>
-<p class="t-body-l">법적 적합성은 단정하지 않는다. 법률 검토 전이며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가다.</p>`,
+<table class="dense tight">
+<caption>누가 무엇을 인가·등록받아야 하는가: 조사에서 확인된 것만${sup(1)}</caption>
+<colgroup><col style="width:19%"><col style="width:50%"><col style="width:31%"></colgroup>
+<thead><tr><th>역할</th><th>인가·등록</th><th>상태</th></tr></thead>
+<tbody>
+<tr><th>증권사</th><td>비금전신탁 수익증권 투자중개업 인가를 받으면 별도 등록 없이 계좌관리기관 자격. 전자등록기관과 시스템 연계 필요</td><td>토큰증권 정책방향</td></tr>
+<tr><th>발행인 계좌관리기관</th><td>발행인이 직접 계좌를 관리할 때. 상법상 주식회사, 최저자기자본 ${L.issuer_account_min_capital_eok}억 원, 전문인력 ${staff.reduce((a, b) => a + b, 0)}명(계좌관리 ${staff[0]}, 내부통제 ${staff[1]}, 전산 ${staff[2]})</td><td>입법예고안, 확정 확인 못함</td></tr>
+<tr><th>장외거래소</th><td>장외거래중개업 인가. 일반투자자 연간 순매수 한도 관리</td><td>KDX·NXT 예비인가 ${L.otc_prelim_license}, 본인가 확인 못함</td></tr>
+<tr><th>예탁결제원</th><td>전자등록기관. 모든 분산원장에 총량관리노드로 참여</td><td>예탁결제원 가이드라인</td></tr>
+<tr><th>신탁업자</th><td>수익증권 발행 주체. 비금전신탁 수익증권의 발행 근거는 자본시장법 개정 필요</td><td>통과 확인 못함. 요건은 12쪽 질문 3</td></tr>
+<tr><th>ALPHA(팀)</th><td>발행·중개·계좌관리를 하지 않고 검증·분배 소프트웨어만 공급</td><td>법률 검토 전</td></tr>
+</tbody></table>
+<p class="t-body">법적 적합성은 단정하지 않는다. 법률 검토 전이며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가다.</p>`,
       footnotes: [
         `금융위원회 보도자료 2026-10-01(하위법규 입법예고), 금융위원회 "토큰증권 정책방향"과 조각투자 모범규준 ${L.model_code_date}(지평·법률신문 2026-09-10 해설), 이데일리 2026-11-18(퍼블릭 체인·비금전신탁 발언). 2026-12-08 기준.`,
-        "ALPHA의 처리 열은 법률 검토 전 설계. 팀은 발행인·계좌관리기관·신탁업자가 아니며 검증·분배 소프트웨어만 공급.",
+        "ALPHA의 처리 열은 법률 검토 전 설계.",
       ],
     }),
   );
 
   // ---------------- 5. method ----------------
-  const v1 = f.mock.voyages.find((v) => v.key === "9900014-1");
-  const fault = f.mock.voyages.find((v) => v.scenario === "device_fault");
   const bc = f.baseline_chart;
+  const v1 = f.mock.voyages.find((v) => v.key === bc.normal_key);
+  const fault = f.mock.voyages.find((v) => v.key === bc.fault_key);
+  const rotor = f.mock.voyages.find((v) => v.imo === prem.uncertainty_vessel_imo);
   const bau = v1.bau_bps / 10000;
   const unc = v1.uncertainty_bps / 10000;
+  const won = (x) => `${int(x)}원`;
+  const calcRow = (v, mark, name) => `<tr><th><span class="tag ${mark}"></span>${name}<br><span class="t-small" style="font-weight:400">${esc(v.route)}, 유효일 ${v.valid_days}일 / ${v.valid_days + v.excluded_days}일, 적용 ${pct(v.eu_coverage_bps / 10000, 0)}</span></th>
+<td class="r num">${tonnes(v.baseline_fuel_kg)} t</td><td class="r num">${tonnes(v.adjusted_baseline_kg)} t</td><td class="r num">${tonnes(v.actual_fuel_kg)} t</td>
+<td class="r num">${tonnes(v.creditable_saving_kg)} t<br><span class="t-small">${bpsFloor(v.creditable_rate)}</span></td>
+<td class="r num">${won(v.fuel_saving_krw)}</td><td class="r num">${won(v.ets_saving_krw)}</td><td class="r num strong">${won(v.payable_krw)}</td></tr>`;
   out.push(
     slide({
       page: 5,
       total,
       title: "개조 전 기준선에서 자연 개선분과 보수 계수를 곱해 낮춘 뒤, 실제 소모량과의 차이만 절감으로 인정한다",
       body: `<div class="grid">
-<div class="c9"><div class="block-title">${esc(bc.vessel_ko)} ${esc(bc.size_class)} 벌크선, ${esc(bc.device_ko)}: 적재 상태별 기준선과 개조 후 항차의 일별 소모량${sup(1)}</div>${baselineChart(f, 994, 384)}</div>
+<div class="c9"><div class="block-title">${esc(bc.vessel_ko)} ${esc(bc.size_class)} 벌크선, ${esc(bc.device_ko)}: 적재 상태별 기준선과 개조 후 항차의 일별 소모량${sup(1)}</div>${baselineChart(f, 994, 328)}</div>
 <div class="c7 stack">
-  <table class="dense">
+  <table class="dense tight">
     <caption>필터 3종: 걸린 날은 기준선과 실제 양쪽에서 제외${sup(2)}</caption>
-    <colgroup><col style="width:46%"><col style="width:30%"><col style="width:24%"></colgroup>
-    <thead><tr><th>조건</th><th>사유</th><th class="r">1항차 제외일</th></tr></thead>
+    <colgroup><col style="width:40%"><col style="width:24%"><col style="width:18%"><col style="width:18%"></colgroup>
+    <thead><tr><th>조건</th><th>사유</th><th class="r">1항차 제외일</th><th class="r">3항차 제외일</th></tr></thead>
     <tbody>
-      <tr><td>보퍼트 계급 ${bc.max_beaufort} 초과</td><td>기상</td><td class="r num">${v1.excluded_reasons.weather}</td></tr>
-      <tr><td>항해 시간 ${int(bc.min_hours)}시간 미만</td><td>출발일·도착일</td><td class="r num">${v1.excluded_reasons.short_hours}</td></tr>
-      <tr><td>회귀에 쓴 속력 범위 밖</td><td>유효 범위</td><td class="r num">${v1.excluded_reasons.speed_out_of_range}</td></tr>
+      <tr><td>보퍼트 계급 ${bc.max_beaufort} 초과</td><td>기상</td><td class="r num">${v1.excluded_reasons.weather}</td><td class="r num">${fault.excluded_reasons.weather}</td></tr>
+      <tr><td>항해 시간 ${int(bc.min_hours)}시간 미만</td><td>출발일·도착일</td><td class="r num">${v1.excluded_reasons.short_hours}</td><td class="r num">${fault.excluded_reasons.short_hours}</td></tr>
+      <tr><td>회귀에 쓴 속력 범위 밖</td><td>유효 범위</td><td class="r num">${v1.excluded_reasons.speed_out_of_range}</td><td class="r num">${fault.excluded_reasons.speed_out_of_range}</td></tr>
     </tbody>
   </table>
-  <div class="tile stack-s">
+  <div class="tile stack-s t-small" style="padding:var(--spacing-04) var(--spacing-05)">
     <div class="block-title">산정식</div>
     <p>기대 소모량 = 유효일마다 (기준선 곡선 값 × 항해 시간 ÷ 24)를 더한 값</p>
     <p>보정 기준선 = 기대 소모량 × (1 − ${dec(bau, 2)}) × (1 − ${dec(unc, 4)})</p>
@@ -184,22 +211,18 @@ ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></spa
   </div>
 </div>
 </div>
-<div>
-<div class="block-title">항차 한 건의 산정값: ${esc(v1.vessel_ko)} 1항차, ${esc(v1.route)}, 만선, 유효일 ${v1.valid_days}일 / ${v1.valid_days + v1.excluded_days}일${sup(3)}</div>
-<div class="flow">
-  <div class="step"><div class="label">기대 소모량</div><div class="value num">${tonnes(v1.baseline_fuel_kg)} t</div><div class="sub">유효일의 기준선 합</div></div>
-  <div class="step"><div class="label">보정 기준선</div><div class="value num">${tonnes(v1.adjusted_baseline_kg)} t</div><div class="sub">× ${dec(1 - bau, 2)} × ${dec(1 - unc, 4)}</div></div>
-  <div class="step"><div class="label">실제 소모량</div><div class="value num">${tonnes(v1.actual_fuel_kg)} t</div><div class="sub">같은 유효일의 합</div></div>
-  <div class="step"><div class="label">인정 절감량</div><div class="value num">${tonnes(v1.creditable_saving_kg)} t</div><div class="sub">기대 소모량의 ${pct(v1.creditable_rate, 2)}</div></div>
-  <div class="step"><div class="label">연료비·배출권 절감</div><div class="value num">${man(v1.fuel_saving_krw)}만 + ${man(v1.ets_saving_krw)}만 원</div><div class="sub">CO2 ${tonnes(v1.avoided_co2_kg)} t × 적용 ${pct(v1.eu_coverage_bps / 10000, 0)}</div></div>
-  <div class="step result"><div class="label">지급액</div><div class="value num">${int(v1.payable_krw)}원</div><div class="sub">절감액 합의 ${sharePct}</div></div>
-</div>
-</div>
-<p class="t-body"><span class="tag err"></span>고장 항차(${esc(fault.vessel_ko)} ${fault.key.split("-")[1]}항차, 공기윤활 압축기 고장): 보정 기준선 ${tonnes(fault.adjusted_baseline_kg)} t &lt; 실제 ${tonnes(fault.actual_fuel_kg)} t → 인정 절감량 ${int(fault.creditable_saving_kg)}, 지급액 ${int(fault.payable_krw)}원</p>`,
+<table>
+<caption>항차 두 건의 산정값: 같은 선박, 같은 식. 설비가 절감을 내지 못하면 지급액은 0${sup(3)}</caption>
+<colgroup><col style="width:27%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
+<thead><tr><th>항차</th><th class="r">기대 소모량</th><th class="r">보정 기준선<br>× ${dec(1 - bau, 2)} × ${dec(1 - unc, 4)}</th><th class="r">실제 소모량</th><th class="r">인정 절감량</th><th class="r">연료비 절감</th><th class="r">배출권 절감</th><th class="r">지급액<br>절감액의 ${sharePct}</th></tr></thead>
+<tbody>
+${calcRow(v1, "ok", "1항차 만선, 정상")}
+${calcRow(fault, "err", "3항차 만선, 공기윤활 압축기 고장")}
+</tbody></table>`,
       footnotes: [
-        "선박과 항차별 운항 데이터는 모의(고정 시드 생성). 잡음 크기와 일별 절감률 변동은 가정이며 실증에서 실측. 곡선과 산정 기대값: data/vessels.json, data/expected.json.",
-        `Gold Standard \"Methodology for Retrofit Energy Efficiency Measures in Shipping\" v2.0(2021-11-13) 기본 모형의 구조(개조 전 회귀 기준선, 제외 필터, 자연 개선분 1%)를 차용. 등록 조건은 R² > ${L.gs_r2_min}. 보수 계수 ${dec(unc, 4)}는 회귀 표준오차에서 구한 90% 단측 하한으로, 방법론에 없는 추가 장치이며 당사자가 Schedule II에 합의하는 값.`,
-        `로터세일은 방법론의 대상 조치가 아니라 같은 구조의 확장 적용. 보퍼트 ${bc.max_beaufort} 초과일 제외는 로터세일 효과가 큰 날을 빼므로 인정 절감량이 실제보다 작게 산정됨. 단가 기준일 ${date8(f.mock.price_date)}: 연료 ${int(v1.fuel_grade === "LFO" ? f.mock.fuel_price_krw_per_tonne.LFO : f.mock.fuel_price_krw_per_tonne.HFO)}원/t, EUA ${int(f.mock.eua_price_krw_per_tonne)}원/t, 배출계수 3.151(EU MRV, LFO).`,
+        "선박과 항차별 운항 데이터는 모의(고정 시드 생성). 잡음 크기와 일별 절감률 변동은 가정이며 실증에서 실측. 곡선과 산정 기대값: data/vessels.json, data/expected.json. 톤수는 화면과 같이 0.1 t 아래를 버림.",
+        `Gold Standard "Methodology for Retrofit Energy Efficiency Measures in Shipping" v2.0(2021-11-13) 기본 모형의 구조(개조 전 회귀 기준선, 제외 필터, 자연 개선분 1%)를 차용. 공기윤활은 방법론의 대상 조치. 등록 조건은 R² > ${L.gs_r2_min}. 보수 계수는 선박마다 회귀 표준오차에서 구한 90% 단측 하한으로, 방법론에 없는 추가 장치이며 당사자가 Schedule II에 합의하는 값.`,
+        `단가 기준일 ${date8(f.mock.price_date)}: 연료 ${int(f.mock.fuel_price_krw_per_tonne[v1.fuel_grade])}원/t, EUA ${int(f.mock.eua_price_krw_per_tonne)}원/t, 배출계수 3.151(EU MRV, LFO). 로터세일(${esc(rotor.vessel_ko)}, 보수 계수 ${dec(rotor.uncertainty_bps / 10000, 4)})은 방법론의 대상 조치가 아니라 같은 구조의 확장 적용이며, 보퍼트 ${bc.max_beaufort} 초과일 제외로 인정 절감량이 실제보다 작게 산정됨.`,
       ],
     }),
   );
@@ -279,7 +302,7 @@ ${product.screens.map((s) => `<figure><img src="${s.url}" alt="${esc(s.role)} �
 </div>`,
         footnotes: [
           `수수료와 연산량은 devnet 트랜잭션의 meta.fee, meta.computeUnitsConsumed. 서명은 탐색기 링크. 시험용 원화 토큰 사용, 항차별 운항 데이터는 모의.`,
-          `참조 구현: scripts/lib/savings.ts의 computeSavings. noon report 40건 항차의 verify_voyage는 약 ${int(L.verify_cu_40_reports)} CU(docs/PROGRAM.md, 로컬 측정).`,
+          `참조 구현: scripts/lib/savings.ts의 computeSavings. noon report 40건 항차의 verify_voyage는 ${int(f.evidence.verify_cu_max_reports)} CU(docs/PROGRAM.md, LiteSVM 측정).`,
         ],
       }),
     );
@@ -300,94 +323,94 @@ ${product.screens.map((s) => `<figure><img src="${s.url}" alt="${esc(s.role)} �
 <tbody>
 <tr><th>이미 체결된 계약 등 기초 법률관계</th><td>용선계약, BIMCO ESD 부속서, Schedule II 프로토콜. 프로토콜 문서의 해시를 선박 계정에 고정</td><td class="mono">Vessel.<wbr>protocol_hash</td></tr>
 <tr><th>가까운 장래에 발생 예상</th><td>항차 종료 뒤 정산. ETSA의 월별 통지 주기와 맞춤</td><td class="mono">submit_voyage →<br>settle_voyage</td></tr>
-<tr><th>신용보완 등 투자자 보호조치</th><td>준비금 금고(정산액의 ${resPct}를 목표액 ${man(pool.reserve_target_krw)}만 원까지 적립), 선주 몫을 투자자 몫 뒤에 두는 순서, 1인 한도</td><td class="mono">Pool.reserve_vault<br>reserve_bps<br>investor_cap_krw</td></tr>
+<tr><th>신용보완 등 투자자 보호조치</th><td>${WF}. 준비금 목표액 ${man(pool.reserve_target_krw)}만 원, 1인 한도</td><td class="mono">Pool.reserve_vault<br>reserve_bps<br>investor_cap_krw</td></tr>
 <tr><th>묶음 요건: 동일 종류, 집합 기준 명확, 부실자산 불포함, 개별자산 구분 정보</th><td>한 풀에는 절감수익 청구권만 편입. 기준선 적합도 R² &gt; ${L.gs_r2_min}인 선박만 등록. 선박·항차별 값 공개 조회</td><td class="mono">register_vessel<br>BaselineFitTooWeak</td></tr>
 </tbody></table>
 </div>
 <div class="c10">
-<table class="dense roomy">
+<table>
 <caption>위험과 대응${sup(2)}</caption>
-<colgroup><col style="width:21%"><col style="width:57%"><col style="width:22%"></colgroup>
+<colgroup><col style="width:24%"><col style="width:58%"><col style="width:18%"></colgroup>
 <thead><tr><th>위험</th><th>대응</th><th>구현</th></tr></thead>
 <tbody>
-<tr class="hl"><th>용선 기간이 회수 기간보다 짧음</th><td>편입 기준: 잔여 용선 기간이 예상 회수 기간 이상인 선박만 편입. 부속서에 승계 조항(후속 용선자 동의 필요). 용선 공백과 선주 직접 운항 기간의 선주 보충 약정은 선주 신용에 의존하며, 신탁으로 얻으려는 선주 도산과의 분리와 방향이 다름</td><td>설계로만 제시</td></tr>
-<tr class="hl"><th>통화: 용선자 지급은 달러 관행, 분배는 원화</th><td>환산 기준일은 항차의 가격 기준일, 환율은 그날의 매매기준율. 원화 확정액과 지급일 사이의 환차는 용선자 부담, 항차 간 환율 수준 변동은 투자자 부담. 환헤지 없음${sup(3)}</td><td class="mono">Voyage.price_date</td></tr>
-<tr><th>용선자 미지급</th><td>준비금, 미정산 항차의 공개 표시, ETSA (d)와 같은 이행 정지 통지</td><td class="mono">reserve_vault, 항차 상태</td></tr>
-<tr><th>선박 매각, 저당권 실행, 전손</th><td>매각 시 잔여 원금 상환 조항, 설비 보험금 청구권의 신탁 편입. 저당권자와의 순위는 법률 검토 대상</td><td>설계로만 제시</td></tr>
-<tr><th>배출권·연료 가격 변동</th><td>분배금은 실현 절감액에 연동. 가격과 기준일을 항차마다 기록. 확정 수익 표현 없음</td><td class="mono">Voyage.price_date</td></tr>
-<tr><th>기준선 분쟁</th><td>곡선·필터·보수 계수를 계약 시 고정하고 해시로 묶음. 산정은 프로그램이 수행</td><td class="mono">Vessel, verify_voyage</td></tr>
-<tr><th>허위 운항보고</th><td>데이터 제공자와 검증기관의 이중 서명. EU MRV 연간 검증 값과 사후 대조</td><td>서명자 기록</td></tr>
+<tr><th>용선 기간이 회수 기간보다 짧음</th><td>잔여 용선 기간이 예상 회수 기간 이상인 선박만 편입. 부속서에 승계 조항. 선주 보충 약정은 선주 신용에 의존</td><td>설계만</td></tr>
+<tr class="hl"><th>용선자 신용</th><td>준비금, 미정산 항차 공개, 이행 정지 통지. 미지급 손실률은 9쪽 수익 계산에 미포함</td><td class="mono">reserve_vault</td></tr>
+<tr><th>통화: 지급은 달러, 분배는 원화</th><td>항차의 가격 기준일 환율로 원화 확정. 확정 뒤 환차는 용선자, 항차 간 환율 변동은 투자자 부담${sup(3)}</td><td class="mono">price_date</td></tr>
+<tr><th>선박 매각, 저당권 실행, 전손</th><td>매각 시 잔여 원금 상환 조항, 설비 보험금 청구권의 신탁 편입. 저당권자와의 순위는 법률 검토 대상</td><td>설계만</td></tr>
+<tr><th>연료·배출권 가격 변동</th><td>분배금은 실현 절감액에 연동. 가격과 기준일을 항차마다 기록</td><td class="mono">price_date</td></tr>
+<tr><th>기준선 분쟁, 허위 운항보고</th><td>곡선·필터·보수 계수를 계약 때 고정하고 해시로 묶음. 데이터 제공자와 검증기관의 이중 서명</td><td class="mono">verify_voyage</td></tr>
 </tbody></table>
 </div>
 </div>
-<p class="t-body-l">편입 기준은 두 가지다. 잔여 용선 기간이 예상 회수 기간 이상일 것, 기준선 적합도 R²가 ${L.gs_r2_min}을 넘을 것.</p>`,
+<p class="t-body-l">편입 기준은 세 가지다. 잔여 용선 기간이 예상 회수 기간 이상, 기준선 적합도 R² ${L.gs_r2_min} 초과, 예상 IRR ${pct(prem.required_irr, 0)} 이상(9쪽).</p>`,
       footnotes: [
         `금융위원회 조각투자 모범규준 ${L.model_code_date}(지평·법률신문 2026-09-10 해설). 대응 열은 법률 검토 전 설계. 준비금 목표액은 라이브 데모 풀(발행 ${eok(pool.issue_krw)}억 원) 설정값.`,
-        "BIMCO ETSA 2022 (d)는 발췌 확인. 강조한 두 행은 기획 검토에서 더한 항목. 현업 검증 전.",
-        "통화 처리와 편입 기준은 설계 제안이며 계약 조건으로 합의할 사항 [가정].",
+        "이행 정지 통지는 BIMCO ETSA 2022 (d)와 같은 방식(발췌 확인). 현업 검증 전.",
+        `통화 처리, 편입 기준, 요구수익률 ${pct(prem.required_irr, 0)}는 설계 제안이며 계약 조건으로 합의할 사항 [가정].`,
       ],
     }),
   );
 
   // ---------------- 9. issuance cost and investor cash flow ----------------
-  const I = f.issuance;
-  const rowLabel = (r) => (r.capex_usd === I.rows[0].capex_usd ? `${r.ships}척` : `${r.ships}척, 설비 ${usdMan(r.capex_usd)}만 달러`);
   const irrText = (x) => (x === null ? "산출 불가" : pct(Math.abs(x) < 0.0005 ? 0 : x, 1));
+  const irrCell = (o) => `<span class="tag ${o.meets_required_irr ? "ok" : "err"}"></span>${irrText(o.irr)}`;
   const profiles = prem.profiles;
   const cfRows = profiles
-    .flatMap((p) => p.capex_usd.map((capex) => ({ p, capex })))
-    .map(({ p, capex }) => {
-      const rows = C.rows.filter((r) => r.profile === p.key && r.capex_usd === capex);
+    .map((p) => {
+      const rows = C.rows.filter((r) => r.profile === p.key);
       return rows
         .map(
           (r, i) => `<tr>
-${i === 0 ? `<th rowspan="${rows.length}">${p.label}${sup(2)}<br><span style="font-weight:400">설비 ${usdMan(capex)}만 달러, 풀 ${eok(r.issue_krw)}억 원</span></th>` : ""}
+${i === 0 ? `<th rowspan="${rows.length}">${p.role}${sup(2)}<br><span style="font-weight:400">${p.label}<br>설비 ${usdMan(r.capex_usd)}만 달러, 풀 ${eok(r.issue_krw)}억 원</span></th>` : ""}
 <td class="r num">${pct(r.actual_rate, 0)}</td><td class="r num">${pct(r.creditable_rate, 3)}</td><td class="r num">${eok(r.per_ship_payable_krw, 2)}</td>
 <td class="r num">${eok(r.linked.investor_annual_krw)}</td><td class="r num">${dec(r.linked.payback_years)}년</td><td class="r num">${irrText(r.linked.irr)}</td>
-<td>${r.linked.within_limit ? '<span class="tag ok"></span>충족' : '<span class="tag err"></span>미달'}</td></tr>`,
+<td>${r.linked.meets_required_irr ? '<span class="tag ok"></span>충족' : '<span class="tag err"></span>미달'}</td></tr>`,
         )
         .join("\n");
     })
     .join("\n");
-  const mockRotor = f.mock.voyages.filter((v) => v.imo === 9900014);
+  const mockRotor = f.mock.voyages.filter((v) => v.imo === prem.uncertainty_vessel_imo);
   const D = C.decomposition;
-  const Op = C.options;
-  const metz = profiles.find((p) => p.key === "metzger");
+  const Oh = C.options.high;
+  const Ol = C.options.low;
+  const pHigh = profiles.find((p) => p.key === "high");
+  const pLow = profiles.find((p) => p.key === "low");
+  const sens = C.capex_sensitivity;
   out.push(
     slide({
       page: 9,
       total,
-      title: `발행 손익은 ${I.rows[1].ships}척 풀부터 남고, 투자자 회수는 선박의 연료 소모량과 설비비가 정하므로 편입 기준이 상품의 일부다`,
+      title: `발행 손익은 ${I.breakeven_ships}척부터 맞고, 투자자 수익은 연료 소모가 큰 선박에서 나오므로 편입 기준이 상품의 일부다`,
       body: `<div class="stack">
 <div class="grid">
 <div class="c5 stack">
 <table class="dense tight">
 <caption>풀 규모별 발행 손익 [계산], 억 원${sup(1)}</caption>
-<colgroup><col style="width:36%"><col style="width:16%"><col style="width:17%"><col style="width:14%"><col style="width:17%"></colgroup>
+<colgroup><col style="width:28%"><col style="width:18%"><col style="width:20%"><col style="width:16%"><col style="width:18%"></colgroup>
 <thead><tr><th>풀 구성</th><th class="r">발행 규모</th><th class="r">수수료 ${pct(prem.fee_rate, 0)}</th><th class="r">고정비</th><th class="r">차액</th></tr></thead>
 <tbody>
-${I.rows.map((r, i) => `<tr${i === 2 ? ' class="hl"' : ""}><th>${rowLabel(r)}</th><td class="r num">${eok(r.issue_krw)}</td><td class="r num">${eok(r.fee_krw, 2)}</td><td class="r num">${eok(r.fixed_krw)}</td><td class="r num">${signedEok(r.net_krw)}</td></tr>`).join("\n")}
+${I.rows.map((r) => `<tr${r.ships === I.breakeven_ships ? ' class="hl"' : ""}><th>${r.ships}척</th><td class="r num">${eok(r.issue_krw)}</td><td class="r num">${eok(r.fee_krw, 2)}</td><td class="r num">${eok(r.fixed_krw)}</td><td class="r num">${signedEok(r.net_krw)}</td></tr>`).join("\n")}
 </tbody></table>
 <ul class="plain t-small">
-  <li>손익분기 ${I.breakeven_ships}척 [계산: ${eok(I.rows[0].fee_krw, 2)}N = ${eok(I.rows[0].fixed_krw)} + 0.1(N − 1), N = ${dec(I.breakeven_exact)}]</li>
-  <li>"수백억 원 규모 발행이어야 사업성" 발언에는 ${I.rows[2].ships}척(${int(I.rows[2].issue_krw / 1e8)}억 원) 행이 대응</li>
-  <li>고정비에 신탁 보수, 평가, 공시, 계좌관리 비용은 미포함</li>
-  <li>법률 검토 전, 항차별 운항 데이터는 모의, 현업 검증 전</li>
+  <li>손익분기 ${I.breakeven_ships}척 [계산: ${eok(I.single.fee_krw, 2)}N = ${eok(I.single.fixed_krw)} + 0.1(N − 1), N = ${dec(I.breakeven_exact)}]</li>
+  <li>"수백억 원 규모 발행이어야 사업성" 발언에는 ${I.largest.ships}척(${int(I.largest.issue_krw / 1e8)}억 원) 행이 대응</li>
+  <li>미포함: 신탁 보수·평가·공시·계좌관리 비용(고정비), 용선자 신용 위험(수익 계산)</li>
 </ul>
 </div>
-<div class="c11">
+<div class="c11 stack-s">
 <table class="dense tight">
 <caption>투자자 현금흐름: 시나리오 풀 ${prem.pool_ships}척(라이브 데모 풀 ${pool.ships}척·${eok(pool.issue_krw)}억 원과 다름), 비율 분배 [계산, 전제 가정${sup(3)}], 억 원. 예상이며 확정 수익이 아님</caption>
-<colgroup><col style="width:27%"><col style="width:8%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:9%"><col style="width:10%"><col style="width:11%"></colgroup>
-<thead><tr><th>선박 전제와 설비비</th><th class="r">실제 절감률</th><th class="r">인정 절감률${sup(4)}</th><th class="r">척당 연 용선자 지급분</th><th class="r">풀 연 투자자 분배</th><th class="r">단순 회수</th><th class="r">${prem.maturity_years}년 IRR</th><th>편입 기준 ${prem.payback_limit_years}년</th></tr></thead>
+<colgroup><col style="width:27%"><col style="width:8%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:12%"></colgroup>
+<thead><tr><th>선박 전제와 설비비</th><th class="r">실제 절감률</th><th class="r">인정 절감률${sup(4)}</th><th class="r">척당 연 용선자 지급분</th><th class="r">풀 연 투자자 분배</th><th class="r">단순 회수</th><th class="r">${prem.maturity_years}년 IRR</th><th>편입 기준 [가정] IRR ${pct(prem.required_irr, 0)} 이상</th></tr></thead>
 <tbody>
 ${cfRows}
 </tbody></table>
+<p class="t-small"><span class="strong">설비비 민감도</span> 편입 대상 선박에서 설비비가 ${usdMan(sens[0].capex_usd)}만 달러(풀 ${eok(sens[0].issue_krw)}억 원)면 IRR은 ${sens.map((r) => `${pct(r.actual_rate, 0)}에서 ${irrText(r.linked.irr)}`).join(", ")}</p>
 </div>
 </div>
 <div>
-<div class="block-title">회수를 깎는 단계 [계산]: 실제 절감액 100 가운데 투자자 몫 ${dec(D.steps.investor)}. 인정되지 않은 ${dec(D.not_recognised)}(제외일, 자연 개선분, 보수 계수)과 지급 비율 밖의 ${dec(D.steps.valid_days - D.steps.payable)}, 합 ${dec(D.charterer_keeps)}은 용선자에게 남는다</div>
-<div class="flow">
+<div class="block-title">회수를 깎는 단계 [계산]: 실제 절감액 100 가운데 투자자 몫 ${dec(D.steps.investor)}. 인정되지 않은 ${dec(D.not_recognised)}(제외일, 자연 개선분, 보수 계수)과 지급 비율 밖의 ${dec(D.outside_share)}, 합 ${dec(D.charterer_keeps)}은 용선자에게 남는다</div>
+<div class="flow compact">
   <div class="step"><div class="label">실제 절감액</div><div class="value num">100</div><div class="sub">실제 절감률 ${pct(D.actual_rate, 0)} 기준</div></div>
   <div class="step"><div class="label">인정 절감률</div><div class="value num">${dec(D.steps.recognised)}</div><div class="sub">× ${dec(D.recognition_factor, 3)} 자연 개선분·보수 계수</div></div>
   <div class="step"><div class="label">유효일 비율</div><div class="value num">${dec(D.steps.valid_days)}</div><div class="sub">× ${dec(D.valid_day_ratio, 3)} 제외일은 인정 안 함</div></div>
@@ -396,30 +419,35 @@ ${cfRows}
   <div class="step result"><div class="label">투자자 몫</div><div class="value num">${dec(D.steps.investor)}</div><div class="sub">× ${dec(D.investor_share, 2)}, 선주 ${dec(D.owner)}</div></div>
 </div>
 </div>
-<div>
-<div class="block-title">조건 조정의 여지: 프로그램이 구현한 것은 비율 분배이고 아래 셋은 설계 제안 [가정]${sup(5)}. 기준은 단순 회수 ${dec(Op.base.linked.payback_years)}년, IRR ${irrText(Op.base.linked.irr)}</div>
-<div class="grid stretch">
-  <div style="padding:var(--spacing-04) var(--spacing-05)" class="c5 tile t-small"><span class="strong">(가) 순차 분배</span> 원금 회수 전까지 투자자 몫 우선, 선주 몫은 회수 뒤. 단순 회수 ${dec(Op.sequential.payback_years)}년, IRR ${irrText(Op.sequential.irr)}</div>
-  <div style="padding:var(--spacing-04) var(--spacing-05)" class="c5 tile t-small"><span class="strong">(나) 센서 기반 on/off 검증</span> 보수 계수 ${pct(prem.uncertainty, 1)} → ${pct(Op.onoff.uncertainty, 1)}. 단순 회수 ${dec(Op.onoff.payback_years)}년, IRR ${irrText(Op.onoff.irr)}. 센서·시험 비용 미반영</div>
-  <div style="padding:var(--spacing-04) var(--spacing-05)" class="c6 tile t-small"><span class="strong">(다) 최저 리스료 결합형</span> 최저 지급액(발행액 ÷ ${prem.maturity_years}년)에 검증된 초과분을 더함. 단순 회수 ${dec(Op.hybrid.payback_years)}년, IRR ${irrText(Op.hybrid.irr)}. 리스 이용자 신용에 의존</div>
-</div>
-</div>
+<table class="dense tight">
+<caption>조건 조정의 여지: 프로그램이 구현한 것은 비율 분배이고 (가)~(다)는 설계 제안 [가정]${sup(5)}. ${prem.maturity_years}년 IRR, 실제 절감률 ${pct(C.options.base_rate, 0)}</caption>
+<colgroup><col style="width:18%"><col style="width:42%"><col style="width:10%"><col style="width:11%"><col style="width:19%"></colgroup>
+<thead><tr><th>분배·검증 방식</th><th>바뀌는 조건</th><th class="r">편입 대상</th><th class="r">기준 밖 예시</th><th>남는 문제</th></tr></thead>
+<tbody>
+<tr><th>비율 분배(구현)</th><td>${WF}</td><td class="r num">${irrCell(Oh.ratio)}</td><td class="r num">${irrCell(Ol.ratio)}</td><td>연료 소모가 작은 선박은 미달</td></tr>
+<tr><th>(가) 순차 분배</th><td>원금 회수 전까지 투자자 몫 우선, 회수 뒤 ${invPct} : ${ownPct}</td><td class="r num">${irrCell(Oh.sequential)}</td><td class="r num">${irrCell(Ol.sequential)}</td><td>선주 몫이 회수 뒤로 밀림</td></tr>
+<tr><th>(나) 센서 기반 on/off 검증</th><td>보수 계수 ${pct(prem.uncertainty, 2)} → ${pct(C.options.onoff_uncertainty, 1)}, 인정 절감률 ${pct(Oh.onoff.creditable_rate, 3)}</td><td class="r num">${irrCell(Oh.onoff)}</td><td class="r num">${irrCell(Ol.onoff)}</td><td>센서·시험 비용 미반영</td></tr>
+<tr><th>(다) 최저 리스료 결합형</th><td>최저 지급액이 원금과 연 ${pct(C.options.floor_rate, 0)}를 받치고 ALPHA는 초과분만 산정. 금융리스 채권에 붙는 형태</td><td class="r num">${irrCell(Oh.hybrid)}</td><td class="r num">${irrCell(Ol.hybrid)}</td><td>최저 지급액은 리스 이용자 신용에 의존</td></tr>
+</tbody></table>
 </div>`,
       footnotes: [
-        `발행 단가 발언(${L.organizer_issue_example_eok}억 원 발행 시 수수료 약 2%, 법률 자문 등 ${L.organizer_legal_cost_eok}억 원 이상, 수백억 원 규모여야 사업성): CEO스코어데일리 2026-10-22. 고정비 풀당 1억 원과 선박 1척 추가마다 1,000만 원은 가정.`,
-        `일 ${baseP(profiles).fuel_t_per_day} t × ${baseP(profiles).sea_days_per_year}일: 모의 선박과 같은 Kamsarmax 급 가정. 일 ${dec(metz.fuel_t_per_day)} t × ${metz.sea_days_per_year}일: Metzger(2021, WMU J. Marit. Aff. 21(1)) 사례 선박의 IFO380 일 ${metz.fuel_t_per_day_ifo380} t(VLSFO 환산), 연 약 ${metz.sea_days_per_year} 해상일, 로터세일 2기 ${usdMan(I.rows[0].capex_usd)}만 달러. ${usdMan(I.rows[3].capex_usd)}만 달러: GCMD가 밝힌 통상 설치비의 하한(보도·발췌 확인). 환율은 3쪽과 같음. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건.`,
-        `인정 절감률 = (1 − ${dec(prem.bau, 2)}) × (1 − ${dec(prem.uncertainty, 3)}) − (1 − 실제 절감률). 유효일 비율 ${pct(prem.valid_day_ratio, 1)}는 모의 7항차 ${f.mock.all_days}일 중 ${f.mock.valid_days}일. 단가는 5쪽과 같음(${date8(f.mock.price_date)}), EU 관련 항차 비중 ${pct(prem.eu_voyage_share, 0)} × 역외 적용 ${pct(prem.eu_coverage, 0)}. 준비금 ${pct(prem.reserve_rate, 0)}, 만기 ${prem.maturity_years}년, 분배가 원리금 전부, 만기 때 준비금 잔액은 투자자 몫, 설비 잔존 가치 0.`,
-        `모의 데이터의 인정 절감률: 8%로 생성한 로터세일 항차 ${mockRotor.map((v) => pct(v.creditable_rate, 2)).join(", ")}(보수 계수 ${pct(mockRotor[0].uncertainty_bps / 10000, 2)}). EU 관련 연료 연 ${int(prem.eu_fuel_t)} t 전제는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.eu_fuel_vs_kr_bulk_median)}배.`,
-        `선택지는 표의 둘째 행(일 ${baseP(profiles).fuel_t_per_day} t, ${usdMan(I.rows[0].capex_usd)}만 달러, ${pct(D.actual_rate, 0)}) 기준. (나)의 ${pct(Op.onoff.uncertainty, 1)}는 근거 없는 가정, (다)의 최저 지급액은 이자 없음.`,
+        `발행 단가 발언(${L.organizer_issue_example_eok}억 원 발행 시 수수료 약 2%, 법률 자문 등 ${L.organizer_legal_cost_eok}억 원 이상, 수백억 원 규모여야 사업성): CEO스코어데일리 2026-10-22. 고정비 풀당 1억 원과 선박 1척 추가마다 1,000만 원은 가정. 척당 발행액은 설비비 ${usdMan(I.single.capex_usd)}만 달러.`,
+        `편입 대상: Metzger(2021, WMU J. Marit. Aff. 21(1)) 사례 선박의 IFO380 일 ${pHigh.fuel_t_per_day_ifo380} t(VLSFO 환산 ${dec(pHigh.fuel_t_per_day)} t), 연 약 ${pHigh.sea_days_per_year} 해상일, 로터세일 2기 ${usdMan(I.single.capex_usd)}만 달러. 기준 밖 예시: 모의 선박과 같은 Kamsarmax 급 가정이며 EU 관련 연료 연 ${int(prem.low_eu_fuel_t)} t는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.low_eu_fuel_vs_kr_bulk_median)}배. ${usdMan(sens[0].capex_usd)}만 달러: GCMD가 밝힌 통상 설치비의 하한(보도·발췌 확인).`,
+        `인정 절감률 = (1 − ${dec(prem.bau, 2)}) × (1 − ${dec(prem.uncertainty, 4)}) − (1 − 실제 절감률). 보수 계수는 모의 로터세일 선박의 값. 유효일 비율은 모의 7항차 ${f.mock.all_days}일 중 ${f.mock.valid_days}일. 단가는 5쪽과 같고 EU 관련 항차 비중 ${pct(prem.eu_voyage_share, 0)} × 역외 ${pct(prem.eu_coverage, 0)}. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건. 만기 ${prem.maturity_years}년, 분배가 원리금 전부, 만기 때 준비금 잔액은 투자자 몫, 설비 잔존 가치 0.`,
+        `모의 데이터의 인정 절감률: 8%로 생성한 로터세일 항차 ${mockRotor.map((v) => bpsFloor(v.creditable_rate)).join(", ")}. 법률 검토 전, 항차별 운항 데이터는 모의, 현업 검증 전.`,
+        `(나)의 ${pct(C.options.onoff_uncertainty, 1)}는 근거 없는 가정이며 실증에서 실측. (다)의 최저 지급액은 발행액의 ${prem.maturity_years}년 원리금 균등 상환액(연 ${eok(Oh.hybrid.floor_annual_krw)}억 원)이며 초과분에만 분배 순서를 적용.`,
       ],
     }),
   );
 
   // ---------------- 10. differentiation ----------------
   const feeSteps = onchain ? ["submit_voyage", "verify_voyage", "settle_voyage"].map((k) => onchain.steps.find((s) => s.instruction === k)) : null;
-  const feeLine = feeSteps
+  const lr = f.evidence.local_run;
+  const measured = feeSteps
     ? `<li>항차 1건의 제출·검증·정산 수수료 합계 ${dec(feeSteps.reduce((a, s) => a + s.fee_lamports, 0) / 1e9, 6)} SOL(devnet 실측, ${esc(onchain.measured_on)})</li>`
-    : "";
+    : lr
+      ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(lr.verify_settle_fee_lamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(lr.verify_cu)} CU(noon report ${lr.noon_reports}행, 로컬 검증자 실측)${sup(3)}</li>`
+      : "";
   out.push(
     slide({
       page: 10,
@@ -429,7 +457,7 @@ ${cfRows}
 <colgroup><col style="width:17%"><col style="width:23%"><col style="width:22%"><col style="width:16%"><col style="width:22%"></colgroup>
 <thead><tr><th></th><th>기초 현금흐름</th><th>성과 검증 주체</th><th>분배 조건</th><th>공개 검증</th></tr></thead>
 <tbody>
-<tr class="hl"><th>ALPHA<br><span class="t-small" style="font-weight:400">${onchain ? "devnet 구현" : "설계"}</span></th><td>항차별 검증된 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
+<tr class="hl"><th>ALPHA<br><span class="t-small" style="font-weight:400">${onchain ? "devnet 구현" : "설계와 프로그램 구현"}</span></th><td>항차별 검증된 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
 <tr><th>부산 탄소감축 STO 실증<br><span class="t-small" style="font-weight:400">주최 측${sup(1)}</span></th><td>공개 보도상 스크러버 금융리스 채권 토큰화 검토. 병목은 발행 단가와 자산보유자 적격성</td><td>공개 자료에 없음</td><td>발행 계약</td><td>공개 자료에 없음</td></tr>
 <tr><th>GCMD FEET${sup(2)}</th><td>절감 연동 리스료</td><td>독립 제3자. 고빈도 센서와 on/off 시험</td><td>펀드 내부</td><td>비공개 사모</td></tr>
 </tbody></table>
@@ -450,16 +478,16 @@ ${cfRows}
   <div class="block-title">왜 Solana</div>
   <ul class="plain">
     <li>항차마다 여러 수령자에게 소액을 나누므로 건당 수수료가 낮아야 함</li>
-    ${feeLine}
+    ${measured}
+    <li>noon report 40행(한 항차의 최대)에서도 <span class="mono">verify_voyage</span> ${int(f.evidence.verify_cu_max_reports)} CU로 기본 한도 200,000 CU 안${sup(3)}</li>
     <li>Token-2022 확장(기본 동결, 영구 위임)으로 적격·한도·이전 통제를 토큰 수준에서 강제</li>
-    <li>noon report 40건 항차의 <span class="mono">verify_voyage</span> 약 ${int(L.verify_cu_40_reports)} CU${sup(3)}</li>
   </ul>
 </div>
 </div>`,
       footnotes: [
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
-        "docs/PROGRAM.md 3.13절, 로컬 측정. ALPHA 행은 설계이며 법률 검토 전, 현업 검증 전.",
+        `${lr ? `docs/TX-LINKS.md(로컬 검증자 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
       ],
     }),
   );
@@ -476,8 +504,8 @@ ${cfRows}
 <div class="c7 stack">
   <div class="tile accent-edge stack-s">
     <div class="block-title">첫 고객: 부산 탄소감축 STO 실증 과제(제안 단계, 협의된 바 없음)${sup(1)}</div>
-    <table>
-      <colgroup><col style="width:8%"><col style="width:34%"><col style="width:58%"></colgroup>
+    <table class="dense roomy">
+      <colgroup><col style="width:6%"><col style="width:30%"><col style="width:64%"></colgroup>
       <thead><tr><th></th><th>납품물</th><th>내용</th></tr></thead>
       <tbody>
         <tr><td class="num">1</td><th>검증·분배 모듈</th><td>실증 대상 설비 1종의 기준선 등록, 항차 검증, 정산·분배. 공개 저장소와 테스트로 이미 구현</td></tr>
@@ -488,26 +516,24 @@ ${cfRows}
   </div>
   <div class="grid stretch" style="grid-template-columns:repeat(2,minmax(0,1fr))">
     <div class="tile stack-s" style="grid-column:auto">
-      <div class="block-title">수익모델 [가정]</div>
+      <div class="block-title">증권사가 얻는 것 [계산]${sup(2)}</div>
       <ul class="plain">
-        <li>풀 등록비 ${man(B.registration_fee_krw)}만 원. 1척 발행 대비 ${f.cashflow.premises.pool_ships}척 풀의 발행 손익 차액 ${eok(I.pool_gain_krw, 2)}억 원의 ${pct(B.registration_fee_share_of_gain, 0)}</li>
-        <li>정산 수수료 ${feePct}</li>
-        <li>팀은 인허가 없이 검증·분배 소프트웨어만 공급</li>
+        <li>발행 1건 손익: 1척 ${signedEok(I.single.net_krw)}억 원, ${I.pool.ships}척 풀 ${signedEok(I.pool.net_krw)}억 원, ${I.largest.ships}척 풀 ${signedEok(I.largest.net_krw)}억 원</li>
+        <li>손익분기 ${I.breakeven_ships}척. 선박별 실사가 같은 등록 절차로 끝나고 사후 공시가 항차마다 남음</li>
       </ul>
     </div>
     <div class="tile stack-s" style="grid-column:auto">
-      <div class="block-title">단위 경제 [계산]${sup(2)}</div>
+      <div class="block-title">주최 측에 요청하는 것</div>
       <ul class="plain">
-        <li>척당 연 용선자 지급분 ${eok(B.per_ship_payable_krw, 2)}억 원</li>
-        <li>× 수수료 ${feePct} = 척당 연 약 ${man(B.per_ship_fee_krw)}만 원</li>
-        <li>검증기관 보수는 수수료와 별도로 발행 구조에서 지급 [가정]</li>
+        <li>실증 대상 설비 1종의 noon report 3개월분</li>
+        <li>성능 평가 서식(Schedule II) 초안 검토 1회</li>
       </ul>
     </div>
   </div>
 </div>
 <div class="c9 stack">
   <table>
-    <caption>단계별 매출 시나리오 [계산]. ${st.domestic.ships}척·${st.overseas.ships}척 행은 침투율 ${pct(st.domestic.penetration, 0)} 가정이며 근거 없음</caption>
+    <caption>단계별 매출 시나리오 [계산]${sup(3)}. ${st.domestic.ships}척·${st.overseas.ships}척 행은 침투율 ${pct(st.domestic.penetration, 0)} 가정이며 근거 없음</caption>
     <colgroup><col style="width:27%"><col style="width:11%"><col style="width:22%"><col style="width:40%"></colgroup>
     <thead><tr><th>단계</th><th class="r">선박 수</th><th class="r">연 정산액</th><th>매출</th></tr></thead>
     <tbody>
@@ -516,6 +542,7 @@ ${cfRows}
       <tr class="muted"><th>제도 시행 뒤: 해외</th><td class="r num">${st.overseas.ships}척</td><td class="r num">${int(st.overseas.settled_krw / 1e8)}억 원</td><td>정산 수수료 연 ${eok(st.overseas.fee_krw)}억 원. EU MRV 연료 보고 벌크선 ${int(st.overseas.population)}척의 ${pct(st.overseas.penetration, 0)}</td></tr>
     </tbody>
   </table>
+  <p class="t-small"><span class="strong">수익모델 [가정]</span> 풀 등록비 ${man(B.registration_fee_krw)}만 원(1척 발행 대비 ${I.pool.ships}척 풀의 손익 차액 ${eok(I.pool_gain_krw, 2)}억 원의 ${pct(B.registration_fee_share_of_gain, 0)})과 정산 수수료 ${feePct}. <span class="strong">단위 경제 [계산]</span> 척당 연 용선자 지급분 ${eok(B.per_ship_payable_krw, 2)}억 원 × ${feePct} = 척당 연 약 ${man(B.per_ship_fee_krw)}만 원. 검증기관 보수는 수수료와 별도 [가정]</p>
   <div>
     <div class="block-title">12개월 경로</div>
     <div class="flow">
@@ -524,41 +551,40 @@ ${cfRows}
       <div class="step" style="flex:3"><div class="label">9~12개월</div><div class="sub">장외거래소 유통 상품의 사후 공시 연계. 싱가포르 선사와 GCMD FEET형 펀드로 확장</div></div>
     </div>
   </div>
-  <p class="t-small">수수료 매출의 전제: 토큰증권 개정법 시행(${L.sto_law_effective})과 비금전신탁 수익증권 발행 근거 입법. 부산 연계: 한국선급(부산 본사)이 검증기관 자리, 한국선급 검증 ${int(S.ships)}척이 1차 대상 선대${sup(3)}</p>
+  <p class="t-small">수수료 매출의 전제: 토큰증권 개정법 시행(${L.sto_law_effective})과 비금전신탁 수익증권 발행 근거 입법. 부산 연계: 한국선급(부산 본사)이 검증기관 자리, 한국선급 검증 ${int(S.ships)}척이 1차 대상 선대${sup(4)}</p>
 </div>
 </div>`,
       footnotes: [
         "마리나체인 주관, DB증권 참여(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 기관과 협의된 바 없는 제안.",
-        `전제는 9쪽과 같음(실제 절감률 ${pct(A_base(f), 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)} 반영). 유효일 비율을 넣지 않은 기획 단계 값은 척당 ${eok(f.spec_reproduction.table8[0].settled_eok * 1e8 / 3, 2)}억 원.`,
+        "9쪽의 발행 손익 표와 같은 값. 수수료 2%와 고정비의 전제, 미포함 비용은 9쪽 각주 1.",
+        `척당 값은 9쪽의 기준 밖 예시(${B.base_profile_label}, 실제 절감률 ${pct(B.base_saving_rate, 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)})를 쓴 낮은 쪽 값. 편입 대상 선박 기준은 척당 ${eok(B.per_ship_payable_high_krw, 2)}억 원.`,
         `한국해양진흥공사의 친환경 설비 개량 이차보전·특별보증(자부담 ${L.kobc_self_pay_pct}%, 보증 ${L.kobc_guarantee_years}년, 발췌 확인)은 선주가 빌려 설치하는 구조. 정기용선 선박의 상환 재원을 용선자 지급분으로 잇는 위치 [가정]. 현업 검증 전, 법률 검토 전.`,
       ],
     }),
   );
 
   // ---------------- 12. team, evidence, limits ----------------
-  const members = (team.members ?? []).filter((m) => m.name || m.role || (m.background ?? []).length);
-  const teamLine = [team.team_name && `팀 ${esc(team.team_name)}`, team.participation && `${esc(team.participation)} 참가`].filter(Boolean).join(" · ");
+  const teamLine = [team.team_name && `팀 ${esc(team.team_name)}`, team.participation && `${esc(team.participation)} 참가`, ...members.map((m) => [m.name, m.role].filter(Boolean).map(esc).join(": "))].filter(Boolean).join(" · ");
   const links = [team.repo_url && `저장소 ${esc(team.repo_url)}`, team.live_url && `라이브 ${esc(team.live_url)}`, team.contact && `연락처 ${esc(team.contact)}`].filter(Boolean);
+  const backgrounds = members.flatMap((m) => m.background ?? []).map(esc);
+  const sourceCount = f.evidence.sources_domain_esd + f.evidence.sources_mrv_public;
   const done = [
-    `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
-    `Solana 프로그램 명령 ${L.program_commands}개 구현`,
-    onchain ? `프로그램 테스트 ${int(onchain.tests.program_passed)}건 통과, devnet에서 온체인 산정값 ${onchain.crosscheck.length}건을 참조 구현과 대조` : null,
+    ...backgrounds,
+    backgrounds.length ? null : `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
+    onchain ? `devnet에서 온체인 산정값 ${onchain.crosscheck.length}건을 참조 구현과 대조` : lr ? `로컬 검증자에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
     `모의 항차 ${f.mock.voyages.length}건의 산정 기대값과 참조 구현 공개`,
-    f.evidence.archived_sources ? `조사 원문 ${f.evidence.archived_sources}건 보관, 확인 못한 항목 공개` : "확인 못한 항목 공개",
+    `조사 출처 ${sourceCount}건과 확인 못한 항목 공개${sup(1)}`,
   ].filter(Boolean);
   out.push(
     slide({
       page: 12,
       total,
       title: "공개 표준과 1차 공개 자료만으로 설계했고, 확인하지 못한 것과 한계를 그대로 밝힌다",
-      body: `<p class="t-body-l">${teamLine}${members.length ? " · " + members.map((m) => [m.name, m.role].filter(Boolean).map(esc).join(", ")).join(" / ") : ""}${links.length ? `<br><span class="t-small">${links.join(" · ")}</span>` : ""}</p>
-${members.some((m) => (m.background ?? []).length) ? `<ul class="plain t-small">${members.flatMap((m) => (m.background ?? []).map((b) => `<li>${esc(m.name)}: ${esc(b)}</li>`)).join("")}</ul>` : ""}
+      body: `<p class="t-body-l">${teamLine}${links.length ? `<br><span class="t-small">${links.join(" · ")}</span>` : ""}</p>
 <div class="grid stretch">
 <div class="c4 tile stack-s">
-  <div class="block-title">한 일</div>
+  <div class="block-title">이력과 한 일</div>
   <ul class="plain">${done.map((d) => `<li>${d}</li>`).join("")}</ul>
-  <div class="block-title rule-top">설계 근거</div>
-  <ul class="plain"><li>BIMCO ESD Retrofit Addendum 2026 공지와 소개문</li><li>Gold Standard 방법론 v2.0 전문</li><li>EU MRV 규정 2015/757, EU ETS 지침 2023/959 전문</li></ul>
 </div>
 <div class="c4 tile stack-s">
   <div class="block-title">확인하지 못한 항목</div>
@@ -594,22 +620,13 @@ ${members.some((m) => (m.background ?? []).length) ? `<ul class="plain t-small">
   </table>
 </div>
 </div>
-<p class="t-body">다음 단계: 법률 검토, 실증 대상 설비 1종의 실제 noon report로 기준선 적합과 잡음 실측, Schedule II 서식의 현업 검토.</p>`,
+<p class="t-body">설계 근거: BIMCO ESD Retrofit Addendum 2026 공지와 소개문, Gold Standard 방법론 v2.0 전문, EU MRV 규정 2015/757과 EU ETS 지침 2023/959 전문. 다음 단계: 법률 검토, 실증 대상 설비 1종의 실제 noon report로 기준선 적합과 잡음 실측, Schedule II 서식의 현업 검토.</p>`,
       footnotes: [
-        `EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음). 명령 수: docs/PROGRAM.md 3절. 조사 원문과 확인 못한 항목의 전체 목록: research/domain-esd.md 9절, research/mrv-public.md 5절.`,
-        `가격과 환율: ${priceSrc}.`,
+        `출처 목록: research/domain-esd.md의 출처 목록 ${f.evidence.sources_domain_esd}건, research/mrv-public.md의 출처 ${f.evidence.sources_mrv_public}건. 확인 못한 항목의 전체 목록은 research/domain-esd.md의 "확인하지 못한 것과 재확인 대상" 절. 원본: EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음).`,
+        `가격과 환율: 연료 ${int(P.vlsfo_usd)}달러/t(싱가포르 VLSFO 2026-12 월중 평균, ENGINE 2026-12-04), EUA ${dec(P.eua_eur, 2)}유로/t(${P.eua_as_of} 정산가, Purely Energy). 환율 ${dec(P.usd_krw, 2)}원/달러(${P.usd_krw_as_of}), ${dec(P.eur_krw, 2)}원/유로(${P.eur_krw_as_of})는 보도·발췌 확인.`,
       ],
     }),
   );
 
   return out;
-}
-
-function baseP(profiles) {
-  return profiles.find((p) => p.key === "base");
-}
-
-function A_base(f) {
-  const row = f.cashflow.rows.find((r) => r.profile === "base" && Math.abs(r.per_ship_payable_krw - f.business.per_ship_payable_krw) < 1);
-  return row.actual_rate;
 }

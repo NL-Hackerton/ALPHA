@@ -1,0 +1,20 @@
+{
+  "name": "alpha-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "record": "node record-demo.mjs",
+    "demo": "node compose-demo.mjs",
+    "tts": "node tts.mjs",
+    "pitch:scenes": "node pitch/render-scenes.mjs",
+    "pitch": "node compose-pitch.mjs",
+    "frames": "node frames.mjs"
+  },
+  "dependencies": {
+    "@ibm/plex-mono": "1.1.0",
+    "@ibm/plex-sans-kr": "1.1.0",
+    "playwright": "1.63.0"
+  }
+}

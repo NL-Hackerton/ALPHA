@@ -12,19 +12,17 @@
     "fixed_cost_basis": "법률 자문 등 1억 원 이상 발언에서 풀당 1억 원, 선박 1척 추가마다 1,000만 원 [가정]",
     "pool_sizes": [
       1,
+      3,
       5,
       12
     ],
     "reference_issue_krw": 3000000000
   },
   "cashflow": {
-    "fuel_t_per_day": 30,
-    "sea_days_per_year": 250,
     "eu_voyage_share": 0.4,
     "eu_coverage": 0.5,
     "fuel_grade": "LFO",
     "bau": 0.01,
-    "uncertainty": 0.015,
     "actual_saving_rates": [
       0.06,
       0.08,
@@ -32,38 +30,38 @@
     ],
     "pool_ships": 5,
     "maturity_years": 10,
-    "payback_limit_years": 10,
     "profiles": [
       {
-        "key": "base",
-        "label": "일 30 t × 연 250 해상일",
-        "basis": "모의 선박과 같은 Kamsarmax 급 가정 [가정]",
-        "fuel_t_per_day": 30,
-        "sea_days_per_year": 250,
-        "capex_usd": [
-          2000000,
-          3000000
-        ]
-      },
-      {
-        "key": "metzger",
+        "key": "high",
         "label": "일 40.7 t × 연 300 해상일",
+        "role": "편입 대상",
         "basis": "Metzger(2021) 사례 선박: IFO380 일 45 t(VLSFO 환산 약 40.7 t), 연 약 300 해상일, 로터세일 2기 200만 달러 [문헌]",
         "fuel_t_per_day": 40.7,
         "fuel_t_per_day_ifo380": 45,
-        "sea_days_per_year": 300,
-        "capex_usd": [
-          2000000
-        ]
+        "sea_days_per_year": 300
+      },
+      {
+        "key": "low",
+        "label": "일 30 t × 연 250 해상일",
+        "role": "편입 기준 밖 예시",
+        "basis": "모의 선박과 같은 Kamsarmax 급 가정 [가정]",
+        "fuel_t_per_day": 30,
+        "sea_days_per_year": 250
       }
     ],
     "options": {
-      "base_profile": "base",
-      "base_capex_usd": 2000000,
       "base_rate": 0.08,
       "onoff_uncertainty": 0.005,
-      "onoff_basis": "센서 기반 on/off 시험으로 보수 계수를 1.5%에서 0.5%로 줄인다고 둠 [가정]"
-    }
+      "onoff_basis": "센서 기반 on/off 시험으로 보수 계수를 0.5%로 줄인다고 둠 [가정]",
+      "floor_rate": 0.04,
+      "floor_basis": "최저 지급액이 원금과 연 4%를 받친다고 둠 [가정]"
+    },
+    "uncertainty_vessel_imo": 9900014,
+    "uncertainty_basis": "모의 로터세일 선박(data/vessels.json)의 보수 계수와 같은 값 [가정]",
+    "required_irr": 0.06,
+    "required_irr_basis": "편입 기준으로 둔 요구수익률 [가정]",
+    "capex_usd": 2000000,
+    "sensitivity_capex_usd": 3000000
   },
   "business": {
     "registration_fee_krw": 30000000,
@@ -83,7 +81,8 @@
         "penetration": 0.1,
         "population_key": "bulk_fuel_gt0_ships"
       }
-    ]
+    ],
+    "base_profile": "low"
   },
   "example_route": {
     "distance_nm": 10878,
@@ -92,5 +91,17 @@
     "saving_rate": 0.08,
     "ef": 3.151,
     "eu_coverage": 0.5
+  },
+  "spec": {
+    "note_ko": "기획 문서의 표를 재현할 때만 쓰는 값",
+    "uncertainty": 0.015,
+    "per_ship_issue_eok": 26.5,
+    "pool_sizes": [
+      1,
+      5,
+      12
+    ],
+    "fuel_t_per_day": 30,
+    "sea_days_per_year": 250
   }
 }

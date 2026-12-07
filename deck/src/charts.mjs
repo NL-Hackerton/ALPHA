@@ -97,7 +97,8 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     line("l-money", `M${cx(3)} ${R2 + bh}V${R2 + bh + 40}H${cx(4)}V${RB - 3}`),
     lab(cx(3) + 12, R2 + bh + 30, `검증된 절감액의 ${share}`, "start", true),
     line("l-money", `M${cx(5)} ${RB}V${R2 + bh + 3}`),
-    lab(cx(5) + 12, R2 + bh + 30, `투자자 몫 ${inv}%`, "start", true),
+    lab(cx(5) + 12, R2 + bh + 24, `투자자 몫 ${inv}%`, "start", true),
+    lab(cx(5) + 12, R2 + bh + 46, "현행: 증권사 계좌 지급 뒤 대사", "start"),
     line("l-data", `M${cx(5) + 76} ${R1 + bh}V${R1 + bh + 20}H${cx(6)}V${RB - 3}`),
     lab(cx(6) + 12, R2 + 42, "청약·명의 변경 반영", "start"),
     line("l-data", `M${cx(7)} ${R1 + bh}V${RB - 3}`),
@@ -108,7 +109,7 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     lab(cx(4), RB + bbh + 22, `선주 몫 ${own}%, 투자자 몫 뒤`, "middle", true),
 
     // waterfall line
-    `<text class="s-sub" x="40" y="${RB + bbh + 64}"><tspan style="font-weight:600">정산액 분배 순서</tspan>  수수료 ${pct(p.fee_bps / 10000, 0)} → 준비금: 남은 금액의 ${pct(p.reserve_bps / 10000, 0)}, 목표액 ${man(p.reserve_target_krw)}만 원까지 → 투자자 ${inv} : 선주 ${own}(내림 잔액은 선주)   ·   1인 한도 ${man(p.investor_cap_krw)}만 원   ·   검증되지 않은 항차는 정산되지 않는다</text>`,
+    `<text class="s-sub" x="40" y="${RB + bbh + 64}"><tspan style="font-weight:600">정산액 분배 순서</tspan>  수수료 ${pct(p.fee_bps / 10000, 0)} → 준비금 ${pct(p.reserve_bps / 10000, 0)}(목표 ${man(p.reserve_target_krw)}만 원까지) → 투자자 ${inv} : 선주 ${own}   ·   1인 한도 ${man(p.investor_cap_krw)}만 원   ·   검증되지 않은 항차는 정산되지 않는다</text>`,
 
     // legend
     `<path class="l-money" d="M0 ${H - 12}H56" marker-end="url(#m-money)"/>`,
@@ -159,7 +160,7 @@ ${out.join("\n")}</svg>`;
 export function baselineChart(f, width, height) {
   const b = f.baseline_chart;
   const m = { l: 72, r: 24, t: 40, b: 64 };
-  const all = [...b.laden.curve, ...b.ballast.curve, ...b.laden.points, ...b.ballast.points];
+  const all = [...b.laden.curve, ...b.ballast.curve, ...b.normal_points, ...b.fault_points];
   const x0 = Math.floor(Math.min(...all.map((p) => p.speed_kn)) * 2) / 2;
   const x1 = Math.ceil(Math.max(...all.map((p) => p.speed_kn)) * 2) / 2;
   const y0 = Math.floor(Math.min(...all.map((p) => p.fuel_t_per_day)) / 5) * 5;
@@ -182,28 +183,26 @@ export function baselineChart(f, width, height) {
   parts.push(`<path class="curve" d="${path(b.laden.curve)}"/>`);
   parts.push(`<path class="curve" d="${path(b.ballast.curve)}"/>`);
   const dot = (p, shape) => {
-    const cls = p.status === "valid" ? "pt" : "pt-x";
+    const cls = p.status === "valid" ? (shape === "circle" ? "pt" : "pt-fault") : "pt-x";
     const x = X(p.speed_kn);
     const y = Y(p.fuel_t_per_day);
-    return shape === "circle"
+    return shape === "circle" || p.status !== "valid"
       ? `<circle class="${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`
       : `<rect class="${cls}" x="${(x - 4.5).toFixed(1)}" y="${(y - 4.5).toFixed(1)}" width="9" height="9" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
   };
-  for (const p of b.laden.points) parts.push(dot(p, "circle"));
-  for (const p of b.ballast.points) parts.push(dot(p, "diamond"));
-  // direct labels at the left end of each curve
+  for (const p of b.fault_points) parts.push(dot(p, "diamond"));
+  for (const p of b.normal_points) parts.push(dot(p, "circle"));
   const ld = b.laden.curve[13];
   const bl = b.ballast.curve[10];
   parts.push(`<text class="s-lab" x="${X(ld.speed_kn) - 16}" y="${Y(ld.fuel_t_per_day) - 30}" text-anchor="end" style="font-weight:600">만선 기준선</text>`);
   parts.push(`<text class="s-lab" x="${X(ld.speed_kn) - 16}" y="${Y(ld.fuel_t_per_day) - 8}" text-anchor="end">R² ${dec(b.laden.r2, 3)} · ${b.laden.fit_days}일</text>`);
   parts.push(`<text class="s-lab" x="${X(bl.speed_kn) + 24}" y="${Y(bl.fuel_t_per_day) + 40}" style="font-weight:600">공선 기준선</text>`);
   parts.push(`<text class="s-lab" x="${X(bl.speed_kn) + 24}" y="${Y(bl.fuel_t_per_day) + 62}">R² ${dec(b.ballast.r2, 3)} · ${b.ballast.fit_days}일</text>`);
-  // key for the marks
   const valid = (pts) => pts.filter((p) => p.status === "valid").length;
   const kx = m.l + 24;
   const ky = m.t + 28;
-  parts.push(`<circle class="pt" cx="${kx}" cy="${ky - 5}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky}">1항차 만선, 유효일 ${valid(b.laden.points)}</text>`);
-  parts.push(`<rect class="pt" x="${kx - 4.5}" y="${ky + 14.5}" width="9" height="9" transform="rotate(45 ${kx} ${ky + 19})"/><text class="s-lab" x="${kx + 16}" y="${ky + 24}">2항차 공선, 유효일 ${valid(b.ballast.points)}</text>`);
+  parts.push(`<circle class="pt" cx="${kx}" cy="${ky - 5}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky}">1항차 만선(정상), 유효일 ${valid(b.normal_points)}</text>`);
+  parts.push(`<rect class="pt-fault" x="${kx - 4.5}" y="${ky + 14.5}" width="9" height="9" transform="rotate(45 ${kx} ${ky + 19})"/><text class="s-lab" x="${kx + 16}" y="${ky + 24}">3항차 만선(압축기 고장), 유효일 ${valid(b.fault_points)}</text>`);
   parts.push(`<circle class="pt-x" cx="${kx}" cy="${ky + 43}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky + 48}">제외일(양쪽에서 뺀다)</text>`);
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="기준선 곡선과 항차 실제 소모량">${parts.join("\n")}</svg>`;
 }

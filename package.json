@@ -7,6 +7,7 @@
     "gen:data": "tsx scripts/gen-data.ts",
     "check:data": "tsx scripts/lib/check-data.ts",
     "sync:data": "tsx scripts/sync-data.ts",
+    "mrv:aggregate": "uv run --with openpyxl python scripts/mrv-aggregate.py",
     "typecheck": "tsc --noEmit",
     "localnet": "bash scripts/localnet.sh",
     "setup:localnet": "tsx scripts/setup-cluster.ts --cluster localnet",
@@ -17,7 +18,8 @@
     "e2e:devnet": "tsx scripts/e2e.ts --cluster devnet",
     "tx-links:localnet": "tsx scripts/tx-links.ts --cluster localnet",
     "tx-links:devnet": "tsx scripts/tx-links.ts --cluster devnet",
-    "deploy:devnet": "bash scripts/deploy-devnet.sh"
+    "deploy:devnet": "bash scripts/deploy-devnet.sh",
+    "fund:relayer": "tsx scripts/fund-relayer.ts --cluster devnet"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

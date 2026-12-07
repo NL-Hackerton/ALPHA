@@ -64,7 +64,10 @@ export function withUnit(value: string, unit: string): string {
   return `${value}${NBSP}${unit}`;
 }
 
-// Tonnes are floored to one decimal so a headline never overstates a saving.
+// Every tonnage derived from kilograms is floored to one decimal, so a
+// headline never overstates a saving: 532,543 kg is 532.5 t and 17,575 kg is
+// 17.5 t. Noon report rows are the exception: they show the source figure,
+// which is recorded to 0.01 t.
 function flooredTonnes(kg: number): number {
   return Math.floor(kg / 100) / 10;
 }
@@ -107,6 +110,16 @@ export function percent(basisPoints: number): string {
   const value = Math.round(basisPoints) / 100;
   const fmt = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
   return `${sign(fmt.format(value))}%`;
+}
+
+/**
+ * Share of `part` in `part + other` as a percent figure without the sign,
+ * at most two decimals: shareOf(8075, 1425) is "85".
+ */
+export function shareOf(part: number, other: number): string {
+  const whole = part + other;
+  const fmt = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
+  return fmt.format(whole > 0 ? (part / whole) * 100 : 0);
 }
 
 /** Ratio 0..1 -> percent with one decimal. */

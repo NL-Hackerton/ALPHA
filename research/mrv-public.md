@@ -153,9 +153,40 @@ Korean Register 검증 벌크선의 회사명에는 POS SM Co Ltd, POS MARITIME 
 - 검증된 보고서의 값이지만 파일은 계속 갱신된다. 2025년분은 2026-12-06에 v106이 생성되었다. 인용할 때 버전과 받은 날짜를 함께 적어야 한다.
 - 회사는 EU MRV상 책임 회사(주로 ISM 관리회사)다. 선주나 용선주가 아닐 수 있다.
 
-## 6. 출처
+## 6. 재현
 
-1. EMSA THETIS-MRV, "2025-v106-06122026-EU MRV Publication of information.xlsx", 보고 연도 2025, 버전 106, 2026-12-06 생성, 2026-12-08 받음. https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106 (공개 화면 https://mrv.emsa.europa.eu/#public/emission-report). 사본: `research/sources/2025-v106-06122026-EU-MRV-Publication-of-information.xlsx`.
+`data/mrv-public.json`은 `scripts/mrv-aggregate.py`가 원본 Excel 한 개에서 만든다. 원본 Excel은 저장소에 넣지 않았으므로 먼저 내려받는다.
+
+1. 원본을 받는다. 로그인은 필요하지 않다. 저장할 위치는 자유롭게 정한다.
+
+   ```sh
+   curl -L -A "Mozilla/5.0" -o thetis-mrv-2025-v106.xlsx \
+     "https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106"
+   ```
+
+2. 받은 파일의 SHA-256이 아래 값과 같은지 확인한다. 크기는 11,951,346바이트다.
+
+   ```sh
+   shasum -a 256 thetis-mrv-2025-v106.xlsx
+   # fb566e2f19643b8501fb8aee7b65e820433e881c661011addd4e2d6dc199da06
+   ```
+
+3. 집계한다. 받은 파일의 위치를 인자로 넘긴다. `uv`가 있어야 하며 `openpyxl`은 실행할 때만 일회성으로 받는다.
+
+   ```sh
+   pnpm mrv:aggregate thetis-mrv-2025-v106.xlsx
+   # 같은 명령: uv run --with openpyxl python scripts/mrv-aggregate.py thetis-mrv-2025-v106.xlsx
+   ```
+
+- 결과는 `data/mrv-public.json`에 쓰인다. 다른 위치에 쓰려면 `--out <경로>`를 붙인다.
+- 스크립트는 입력 파일의 SHA-256이 위 값과 다르면 집계하지 않고 끝낸다. 쓰는 열의 이름이 기대와 다를 때도 끝낸다. EMSA가 같은 연도의 파일을 다시 생성하면 버전 번호가 올라가고 값이 달라지기 때문이다. v106이 내려간 뒤에는 `/api/public-emission-report/downloadable-files`가 알려 주는 최신 버전을 받아 스크립트의 버전, SHA-256, 생성일, 받은 날짜 상수를 함께 고쳐야 한다. v106 주소가 그 뒤에도 열리는지는 확인하지 못했다.
+- 2026-12-08에 받은 v106으로 스크립트를 돌린 결과는 저장소의 `data/mrv-public.json`과 바이트 단위로 같았다(`cmp`로 확인, JSON의 SHA-256 `c2a5bd3f8d5f5c43cac360f3aa8cf41d50f1f1b5295042b63f2ae7796815406f`).
+- JSON의 `source.retrieved`(받은 날짜)와 `source.file_name_local`은 스크립트의 상수이며 실행한 날짜나 인자로 넘긴 위치를 따르지 않는다.
+- EUA 84.01유로와 환율 1,425.78원도 스크립트의 상수다.
+
+## 7. 출처
+
+1. EMSA THETIS-MRV, "2025-v106-06122026-EU MRV Publication of information.xlsx", 보고 연도 2025, 버전 106, 2026-12-06 생성, 2026-12-08 받음. https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106 (공개 화면 https://mrv.emsa.europa.eu/#public/emission-report). 저장소에는 넣지 않았다.
 2. EMSA THETIS-MRV 공개 API, `/api/public-emission-report/downloadable-files` 응답(연도별 최신 버전과 생성 시각), 2026-12-08 조회.
 3. EU ETS 지침 개정 2023/959, 3ga조(적용 범위 50%·100%)와 3gb조(2024년 40%, 2025년 70%, 2026년부터 100%). `research/sources/ets-directive-2023-959.txt`.
 4. EUA 84.01유로/tCO2, 환율 1,425.78원/유로: `research/domain-esd.md` 3절의 값을 그대로 썼다.

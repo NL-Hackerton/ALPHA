@@ -47,6 +47,7 @@ import {
   kst,
   kstWithZone,
   percent,
+  shareOf,
   ratio,
   route,
   tonnes,
@@ -284,12 +285,17 @@ function Body({ pool }: { pool: PoolView }) {
           <BlockHead title="분배 구조" />
           <PlainList
             label="분배 구조"
-            head={["항목", "비율"]}
+            head={["순서", "대상", "비율"]}
+            // The payment is split in this order; each step takes its share
+            // of what the step before left.
             rows={[
-              ["수수료", percent(pool.feeBps)],
-              ["준비금", percent(pool.reserveBps)],
-              ["투자자", percent(pool.investorBps)],
-              ["선주", percent(pool.ownerBps)],
+              ["1", "수수료", percent(pool.feeBps)],
+              ["2", "준비금 · 목표까지", percent(pool.reserveBps)],
+              [
+                "3",
+                "투자자 : 선주",
+                `${shareOf(pool.investorBps, pool.ownerBps)} : ${shareOf(pool.ownerBps, pool.investorBps)}`,
+              ],
             ]}
           />
         </Tile>

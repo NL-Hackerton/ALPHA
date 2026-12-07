@@ -8,7 +8,9 @@ export const eok = (x, d = 1) => comma(x / EOK, d);
 export const man = (x) => comma(Math.round(x / 1e4));
 export const signedEok = (x, d = 2) => `${x < 0 ? "−" : "+"}${comma(Math.abs(x) / EOK, d)}`;
 export const pct = (x, d = 1) => `${x < 0 ? "−" : ""}${comma(Math.abs(x) * 100, d)}%`;
-export const tonnes = (kg, d = 1) => comma(kg / 1000, d);
+// kg → t, one decimal, floored: the same rule as the product screen (web/src/lib/format.ts)
+export const tonnes = (kg) => (Math.floor(kg / 100) / 10).toLocaleString("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const bpsFloor = (ratio) => `${(Math.floor(ratio * 10000) / 100).toFixed(2)}%`;
 // 1조 750억 (rounded to the given step in 억)
 export const joEok = (x, stepEok = 10) => {
   const e = Math.round(x / EOK / stepEok) * stepEok;

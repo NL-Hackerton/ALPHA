@@ -36,3 +36,15 @@ test("addresses, signatures, time", () => {
   assert.equal(f.ymd(20261205), "2026-12-05");
   assert.equal(f.sol(5000), "0.000005\u00a0SOL");
 });
+
+test("tonnes never round up", () => {
+  assert.equal(f.tonnes(532543), "532.5\u00a0t");
+  assert.equal(f.tonnes(17575), "17.5\u00a0t");
+  assert.equal(f.tonnesCell(17599), "17.5");
+});
+
+test("shares of the remainder add up to one hundred", () => {
+  assert.equal(f.shareOf(8075, 1425), "85");
+  assert.equal(f.shareOf(1425, 8075), "15");
+  assert.equal(f.shareOf(0, 0), "0");
+});

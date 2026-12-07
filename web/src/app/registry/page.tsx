@@ -21,6 +21,7 @@ import {
   DataBlock,
   Field,
   Fields,
+  NoteTag,
   PendingTag,
   PoolTag,
   ui,
@@ -82,6 +83,8 @@ function Activation({ pool }: { pool: PoolView }) {
     <Tile>
       <BlockHead title="풀 상태">
         <PoolTag status={pool.status} />
+        {/* The program takes pool activation from the operator, not from this screen's role. */}
+        <NoteTag>운영자 키로 서명</NoteTag>
       </BlockHead>
       <div className={ui.stack}>
         <Fields>
