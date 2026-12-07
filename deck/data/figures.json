@@ -1,0 +1,1349 @@
+{
+  "generated_by": "deck/calc.mjs",
+  "prices": {
+    "usd_krw": 1326.2,
+    "usd_krw_as_of": "2026-12-02",
+    "eur_krw": 1425.78,
+    "eur_krw_as_of": "2026-12-07",
+    "vlsfo_usd": 801,
+    "vlsfo_basis": "싱가포르 VLSFO 2026-12 월중 평균(12-04까지)",
+    "eua_eur": 84.01,
+    "eua_as_of": "2026-12-04",
+    "fuel_krw_per_t": 1062286,
+    "eua_krw_per_t": 119780
+  },
+  "lit": {
+    "kr_flag_ships_2025": 200,
+    "kr_flag_eua_cost_2025_eok": 970,
+    "ets_phase_in_2025_pct": 70,
+    "eet_cost_usd_low_man": 300,
+    "eet_cost_usd_high_man": 500,
+    "feet_fund_usd_man": 3500,
+    "feet_target_usd_eok": 5,
+    "feet_target_ships": 200,
+    "rotor_sail_saving_pct": 8.2,
+    "air_lub_saving_pct": [
+      4.3,
+      3.8
+    ],
+    "sto_law_effective": "2027-02-04",
+    "subordinate_notice_period": "2026-10-02~11-11",
+    "issuer_account_min_capital_eok": 40,
+    "otc_retail_net_buy_cap_eok": 1,
+    "model_code_date": "2026-09-04",
+    "model_code_cap_man": 3000,
+    "model_code_cap_pct": 5,
+    "otc_prelim_license": "2026-02-13",
+    "bimco_addendum_date": "2026-10-21",
+    "organizer_issue_example_eok": 30,
+    "organizer_fee_example_man": 6000,
+    "organizer_legal_cost_eok": 1,
+    "organizer_pilot_start": "2026-05",
+    "pays_share_pct": 90,
+    "gs_r2_min": 0.8,
+    "gs_bau_pct": 1,
+    "program_commands": 12,
+    "verify_cu_40_reports": 32000,
+    "kobc_self_pay_pct": 20,
+    "kobc_guarantee_years": 6
+  },
+  "scale": {
+    "all_ships": 17528,
+    "ships": 369,
+    "by_ship_type": {
+      "General cargo ship": 93,
+      "Bulk carrier": 56,
+      "Container ship": 48,
+      "Vehicle carrier": 48,
+      "Chemical tanker": 37,
+      "Oil tanker": 33,
+      "LNG carrier": 26,
+      "Gas carrier": 12,
+      "Other ship types": 10,
+      "Ro-ro ship": 3,
+      "Refrigerated cargo carrier": 3
+    },
+    "fuel_t": 1012030.29,
+    "co2_t": 3077495.71,
+    "ets_co2_t": 1692873.37,
+    "fuel_cost_krw": 1075065811048.9982,
+    "ets_cost_krw_100": 202771996102.1372,
+    "ets_cost_krw_70": 141940397271.49603,
+    "kr_bulk": {
+      "ships": 56,
+      "fuel_median_t": 954.72
+    },
+    "bulk_fuel_gt0_ships": 3748,
+    "source": {
+      "version": 106,
+      "generated": "2026-12-06",
+      "retrieved": "2026-12-08",
+      "reporting_period": 2025
+    }
+  },
+  "mock": {
+    "voyages": [
+      {
+        "key": "9900014-1",
+        "imo": 9900014,
+        "vessel_ko": "알파 가람(모의)",
+        "device_ko": "로터세일 2기",
+        "loading_condition": "laden",
+        "scenario": "normal",
+        "route": "Richards Bay → Rotterdam",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "LFO",
+        "device_saving_bps": 800,
+        "valid_days": 20,
+        "excluded_days": 5,
+        "excluded_reasons": {
+          "weather": 2,
+          "short_hours": 2,
+          "speed_out_of_range": 1
+        },
+        "baseline_fuel_kg": 532543,
+        "adjusted_baseline_kg": 518465,
+        "actual_fuel_kg": 500890,
+        "creditable_saving_kg": 17575,
+        "creditable_rate": 0.03300202988303292,
+        "avoided_co2_kg": 55378,
+        "fuel_saving_krw": 18669676,
+        "ets_saving_krw": 3316588,
+        "payable_krw": 19787637,
+        "bau_bps": 100,
+        "uncertainty_bps": 166,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900014-2",
+        "imo": 9900014,
+        "vessel_ko": "알파 가람(모의)",
+        "device_ko": "로터세일 2기",
+        "loading_condition": "ballast",
+        "scenario": "normal",
+        "route": "Rotterdam → Santos",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "LFO",
+        "device_saving_bps": 800,
+        "valid_days": 13,
+        "excluded_days": 5,
+        "excluded_reasons": {
+          "weather": 1,
+          "short_hours": 2,
+          "speed_out_of_range": 2
+        },
+        "baseline_fuel_kg": 336426,
+        "adjusted_baseline_kg": 327532,
+        "actual_fuel_kg": 311500,
+        "creditable_saving_kg": 16032,
+        "creditable_rate": 0.047653867418094915,
+        "avoided_co2_kg": 50516,
+        "fuel_saving_krw": 17030569,
+        "ets_saving_krw": 3025403,
+        "payable_krw": 18050374,
+        "bau_bps": 100,
+        "uncertainty_bps": 166,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900026-1",
+        "imo": 9900026,
+        "vessel_ko": "알파 나래(모의)",
+        "device_ko": "공기윤활 장치",
+        "loading_condition": "laden",
+        "scenario": "normal",
+        "route": "Constanta → Rotterdam",
+        "eu_coverage_bps": 10000,
+        "fuel_grade": "LFO",
+        "device_saving_bps": 400,
+        "valid_days": 9,
+        "excluded_days": 4,
+        "excluded_reasons": {
+          "weather": 1,
+          "short_hours": 2,
+          "speed_out_of_range": 1
+        },
+        "baseline_fuel_kg": 186190,
+        "adjusted_baseline_kg": 181581,
+        "actual_fuel_kg": 176770,
+        "creditable_saving_kg": 4811,
+        "creditable_rate": 0.025839196519684193,
+        "avoided_co2_kg": 15159,
+        "fuel_saving_krw": 5110657,
+        "ets_saving_krw": 1815745,
+        "payable_krw": 6233761,
+        "bau_bps": 100,
+        "uncertainty_bps": 149,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900026-2",
+        "imo": 9900026,
+        "vessel_ko": "알파 나래(모의)",
+        "device_ko": "공기윤활 장치",
+        "loading_condition": "ballast",
+        "scenario": "normal",
+        "route": "Rotterdam → New Orleans",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "LFO",
+        "device_saving_bps": 400,
+        "valid_days": 12,
+        "excluded_days": 5,
+        "excluded_reasons": {
+          "weather": 2,
+          "short_hours": 2,
+          "speed_out_of_range": 1
+        },
+        "baseline_fuel_kg": 256437,
+        "adjusted_baseline_kg": 250089,
+        "actual_fuel_kg": 245990,
+        "creditable_saving_kg": 4099,
+        "creditable_rate": 0.015984432823656494,
+        "avoided_co2_kg": 12915,
+        "fuel_saving_krw": 4354310,
+        "ets_saving_krw": 773479,
+        "payable_krw": 4615010,
+        "bau_bps": 100,
+        "uncertainty_bps": 149,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900026-3",
+        "imo": 9900026,
+        "vessel_ko": "알파 나래(모의)",
+        "device_ko": "공기윤활 장치",
+        "loading_condition": "laden",
+        "scenario": "device_fault",
+        "route": "New Orleans → Rotterdam",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "LFO",
+        "device_saving_bps": 400,
+        "valid_days": 14,
+        "excluded_days": 4,
+        "excluded_reasons": {
+          "weather": 1,
+          "short_hours": 2,
+          "speed_out_of_range": 1
+        },
+        "baseline_fuel_kg": 285366,
+        "adjusted_baseline_kg": 278302,
+        "actual_fuel_kg": 278420,
+        "creditable_saving_kg": 0,
+        "creditable_rate": 0,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 0,
+        "ets_saving_krw": 0,
+        "payable_krw": 0,
+        "bau_bps": 100,
+        "uncertainty_bps": 149,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900038-1",
+        "imo": 9900038,
+        "vessel_ko": "알파 다솜(모의)",
+        "device_ko": "PBCF(프로펠러 보스 캡 핀)",
+        "loading_condition": "laden",
+        "scenario": "normal",
+        "route": "Rosario → Amsterdam",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "HFO",
+        "device_saving_bps": 350,
+        "valid_days": 19,
+        "excluded_days": 5,
+        "excluded_reasons": {
+          "weather": 1,
+          "short_hours": 2,
+          "speed_out_of_range": 2
+        },
+        "baseline_fuel_kg": 313543,
+        "adjusted_baseline_kg": 307024,
+        "actual_fuel_kg": 303490,
+        "creditable_saving_kg": 3534,
+        "creditable_rate": 0.011271181305275513,
+        "avoided_co2_kg": 11004,
+        "fuel_saving_krw": 2840194,
+        "ets_saving_krw": 659029,
+        "payable_krw": 3149300,
+        "bau_bps": 100,
+        "uncertainty_bps": 109,
+        "charterer_share_bps": 9000
+      },
+      {
+        "key": "9900038-2",
+        "imo": 9900038,
+        "vessel_ko": "알파 다솜(모의)",
+        "device_ko": "PBCF(프로펠러 보스 캡 핀)",
+        "loading_condition": "ballast",
+        "scenario": "normal",
+        "route": "Amsterdam → Houston",
+        "eu_coverage_bps": 5000,
+        "fuel_grade": "HFO",
+        "device_saving_bps": 350,
+        "valid_days": 14,
+        "excluded_days": 5,
+        "excluded_reasons": {
+          "weather": 2,
+          "short_hours": 2,
+          "speed_out_of_range": 1
+        },
+        "baseline_fuel_kg": 225707,
+        "adjusted_baseline_kg": 221014,
+        "actual_fuel_kg": 219680,
+        "creditable_saving_kg": 1334,
+        "creditable_rate": 0.005910317358345111,
+        "avoided_co2_kg": 4154,
+        "fuel_saving_krw": 1072105,
+        "ets_saving_krw": 248783,
+        "payable_krw": 1188799,
+        "bau_bps": 100,
+        "uncertainty_bps": 109,
+        "charterer_share_bps": 9000
+      }
+    ],
+    "valid_days": 101,
+    "all_days": 134,
+    "valid_day_ratio": 0.753731343283582,
+    "valid_fuel_ratio": 0.8150807180989427,
+    "price_date": 20261204,
+    "fuel_price_krw_per_tonne": {
+      "LFO": 1062286,
+      "HFO": 803677
+    },
+    "eua_price_krw_per_tonne": 119780
+  },
+  "baseline_chart": {
+    "vessel_ko": "알파 가람(모의)",
+    "device_ko": "로터세일 2기",
+    "size_class": "Kamsarmax",
+    "max_beaufort": 6,
+    "min_hours": 23,
+    "bau_bps": 100,
+    "uncertainty_bps": 166,
+    "laden": {
+      "curve": [
+        {
+          "speed_kn": 10.41,
+          "fuel_t_per_day": 14.762
+        },
+        {
+          "speed_kn": 10.7,
+          "fuel_t_per_day": 16.078
+        },
+        {
+          "speed_kn": 10.99,
+          "fuel_t_per_day": 17.472
+        },
+        {
+          "speed_kn": 11.28,
+          "fuel_t_per_day": 18.946
+        },
+        {
+          "speed_kn": 11.57,
+          "fuel_t_per_day": 20.502
+        },
+        {
+          "speed_kn": 11.86,
+          "fuel_t_per_day": 22.142
+        },
+        {
+          "speed_kn": 12.15,
+          "fuel_t_per_day": 23.869
+        },
+        {
+          "speed_kn": 12.44,
+          "fuel_t_per_day": 25.685
+        },
+        {
+          "speed_kn": 12.73,
+          "fuel_t_per_day": 27.593
+        },
+        {
+          "speed_kn": 13.02,
+          "fuel_t_per_day": 29.595
+        },
+        {
+          "speed_kn": 13.31,
+          "fuel_t_per_day": 31.693
+        },
+        {
+          "speed_kn": 13.6,
+          "fuel_t_per_day": 33.889
+        },
+        {
+          "speed_kn": 13.89,
+          "fuel_t_per_day": 36.187
+        },
+        {
+          "speed_kn": 14.18,
+          "fuel_t_per_day": 38.588
+        },
+        {
+          "speed_kn": 14.47,
+          "fuel_t_per_day": 41.095
+        },
+        {
+          "speed_kn": 14.76,
+          "fuel_t_per_day": 43.71
+        }
+      ],
+      "r2": 0.9788,
+      "fit_days": 103,
+      "points": [
+        {
+          "speed_kn": 12.4,
+          "fuel_t_per_day": 20.770909090909093,
+          "hours": 5.5,
+          "beaufort": 2,
+          "status": "short_hours"
+        },
+        {
+          "speed_kn": 13,
+          "fuel_t_per_day": 27.25,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.68,
+          "fuel_t_per_day": 27.08,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.52,
+          "fuel_t_per_day": 24.03,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 11.7,
+          "fuel_t_per_day": 20.03,
+          "hours": 24,
+          "beaufort": 7,
+          "status": "weather"
+        },
+        {
+          "speed_kn": 11.88,
+          "fuel_t_per_day": 24.02,
+          "hours": 24,
+          "beaufort": 8,
+          "status": "weather"
+        },
+        {
+          "speed_kn": 12.3,
+          "fuel_t_per_day": 23.31,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.83,
+          "fuel_t_per_day": 28,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.55,
+          "fuel_t_per_day": 26.43,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.68,
+          "fuel_t_per_day": 26.7,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.71,
+          "fuel_t_per_day": 26.84,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.63,
+          "fuel_t_per_day": 23.42,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.53,
+          "fuel_t_per_day": 24.04,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.41,
+          "fuel_t_per_day": 22.73,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.33,
+          "fuel_t_per_day": 21.57,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 9.67,
+          "fuel_t_per_day": 11.13,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "speed_out_of_range"
+        },
+        {
+          "speed_kn": 12.19,
+          "fuel_t_per_day": 24.24,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.75,
+          "fuel_t_per_day": 27.57,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.28,
+          "fuel_t_per_day": 22.6,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.33,
+          "fuel_t_per_day": 22.05,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.58,
+          "fuel_t_per_day": 23.09,
+          "hours": 24,
+          "beaufort": 4,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.58,
+          "fuel_t_per_day": 25.29,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.67,
+          "fuel_t_per_day": 25.22,
+          "hours": 24,
+          "beaufort": 4,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.04,
+          "fuel_t_per_day": 29.43,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.72,
+          "fuel_t_per_day": 26.957575757575757,
+          "hours": 9.9,
+          "beaufort": 6,
+          "status": "short_hours"
+        }
+      ]
+    },
+    "ballast": {
+      "curve": [
+        {
+          "speed_kn": 10.92,
+          "fuel_t_per_day": 14.698
+        },
+        {
+          "speed_kn": 11.2,
+          "fuel_t_per_day": 15.837
+        },
+        {
+          "speed_kn": 11.48,
+          "fuel_t_per_day": 17.034
+        },
+        {
+          "speed_kn": 11.76,
+          "fuel_t_per_day": 18.288
+        },
+        {
+          "speed_kn": 12.04,
+          "fuel_t_per_day": 19.602
+        },
+        {
+          "speed_kn": 12.32,
+          "fuel_t_per_day": 20.977
+        },
+        {
+          "speed_kn": 12.6,
+          "fuel_t_per_day": 22.414
+        },
+        {
+          "speed_kn": 12.88,
+          "fuel_t_per_day": 23.915
+        },
+        {
+          "speed_kn": 13.16,
+          "fuel_t_per_day": 25.481
+        },
+        {
+          "speed_kn": 13.44,
+          "fuel_t_per_day": 27.113
+        },
+        {
+          "speed_kn": 13.72,
+          "fuel_t_per_day": 28.813
+        },
+        {
+          "speed_kn": 14,
+          "fuel_t_per_day": 30.582
+        },
+        {
+          "speed_kn": 14.28,
+          "fuel_t_per_day": 32.421
+        },
+        {
+          "speed_kn": 14.56,
+          "fuel_t_per_day": 34.332
+        },
+        {
+          "speed_kn": 14.84,
+          "fuel_t_per_day": 36.316
+        },
+        {
+          "speed_kn": 15.12,
+          "fuel_t_per_day": 38.374
+        }
+      ],
+      "r2": 0.9728,
+      "fit_days": 123,
+      "points": [
+        {
+          "speed_kn": 13.14,
+          "fuel_t_per_day": 24.16,
+          "hours": 21,
+          "beaufort": 4,
+          "status": "short_hours"
+        },
+        {
+          "speed_kn": 13.4,
+          "fuel_t_per_day": 26.81,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.97,
+          "fuel_t_per_day": 22.58,
+          "hours": 24,
+          "beaufort": 7,
+          "status": "weather"
+        },
+        {
+          "speed_kn": 13.13,
+          "fuel_t_per_day": 22.57,
+          "hours": 24,
+          "beaufort": 3,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.76,
+          "fuel_t_per_day": 24.62,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.06,
+          "fuel_t_per_day": 23.78,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.31,
+          "fuel_t_per_day": 24.65,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.16,
+          "fuel_t_per_day": 23.93,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.07,
+          "fuel_t_per_day": 21.97,
+          "hours": 24,
+          "beaufort": 2,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 15.44,
+          "fuel_t_per_day": 38.47,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "speed_out_of_range"
+        },
+        {
+          "speed_kn": 13.03,
+          "fuel_t_per_day": 23.45,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.12,
+          "fuel_t_per_day": 22.81,
+          "hours": 24,
+          "beaufort": 4,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.56,
+          "fuel_t_per_day": 25.65,
+          "hours": 24,
+          "beaufort": 4,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 10.5,
+          "fuel_t_per_day": 12.63,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "speed_out_of_range"
+        },
+        {
+          "speed_kn": 12.67,
+          "fuel_t_per_day": 20.67,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.5,
+          "fuel_t_per_day": 26.35,
+          "hours": 24,
+          "beaufort": 5,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 13.13,
+          "fuel_t_per_day": 24.24,
+          "hours": 24,
+          "beaufort": 6,
+          "status": "valid"
+        },
+        {
+          "speed_kn": 12.7,
+          "fuel_t_per_day": 22.550943396226415,
+          "hours": 10.6,
+          "beaufort": 6,
+          "status": "short_hours"
+        }
+      ]
+    }
+  },
+  "live_pool": {
+    "note_ko": "라이브 데모 풀(세션 풀과 기준 풀 공통)의 create_pool 설정값. 발행 총액은 data/vessels.json의 설비 투자비 합에서 계산한다.",
+    "unit_price_krw": 10000,
+    "investor_cap_arg_krw": 30000000,
+    "investor_cap_pct_of_issue": 5,
+    "fee_bps": 200,
+    "reserve_bps": 500,
+    "investor_bps": 8075,
+    "owner_bps": 1425,
+    "reserve_target_krw": 50000000,
+    "charterer_share_bps": 9000,
+    "name": "부산 그린 레트로핏 1호",
+    "ships": 3,
+    "issue_krw": 4710000000,
+    "target_units": 471000,
+    "investor_cap_krw": 30000000,
+    "investor_share_of_rest": 0.85,
+    "reserve_target_ratio": 0.010615711252653927
+  },
+  "issuance": {
+    "rows": [
+      {
+        "ships": 1,
+        "capex_usd": 2000000,
+        "issue_krw": 2652400000,
+        "fee_krw": 53048000,
+        "fixed_krw": 100000000,
+        "net_krw": -46952000
+      },
+      {
+        "ships": 5,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "fee_krw": 265240000,
+        "fixed_krw": 140000000,
+        "net_krw": 125240000
+      },
+      {
+        "ships": 12,
+        "capex_usd": 2000000,
+        "issue_krw": 31828800000,
+        "fee_krw": 636576000,
+        "fixed_krw": 210000000,
+        "net_krw": 426576000
+      },
+      {
+        "ships": 5,
+        "capex_usd": 3000000,
+        "issue_krw": 19893000000,
+        "fee_krw": 397860000,
+        "fixed_krw": 140000000,
+        "net_krw": 257860000
+      }
+    ],
+    "breakeven_exact": 2.090689462925107,
+    "breakeven_ships": 3,
+    "pool_gain_krw": 172192000,
+    "reference_issue_krw": 3000000000,
+    "reference_fee_krw": 60000000
+  },
+  "cashflow": {
+    "premises": {
+      "fuel_t_per_day": 30,
+      "sea_days_per_year": 250,
+      "eu_voyage_share": 0.4,
+      "eu_coverage": 0.5,
+      "fuel_grade": "LFO",
+      "bau": 0.01,
+      "uncertainty": 0.015,
+      "actual_saving_rates": [
+        0.06,
+        0.08,
+        0.1
+      ],
+      "pool_ships": 5,
+      "maturity_years": 10,
+      "payback_limit_years": 10,
+      "profiles": [
+        {
+          "key": "base",
+          "label": "일 30 t × 연 250 해상일",
+          "basis": "모의 선박과 같은 Kamsarmax 급 가정 [가정]",
+          "fuel_t_per_day": 30,
+          "sea_days_per_year": 250,
+          "capex_usd": [
+            2000000,
+            3000000
+          ]
+        },
+        {
+          "key": "metzger",
+          "label": "일 40.7 t × 연 300 해상일",
+          "basis": "Metzger(2021) 사례 선박: IFO380 일 45 t(VLSFO 환산 약 40.7 t), 연 약 300 해상일, 로터세일 2기 200만 달러 [문헌]",
+          "fuel_t_per_day": 40.7,
+          "fuel_t_per_day_ifo380": 45,
+          "sea_days_per_year": 300,
+          "capex_usd": [
+            2000000
+          ]
+        }
+      ],
+      "options": {
+        "base_profile": "base",
+        "base_capex_usd": 2000000,
+        "base_rate": 0.08,
+        "onoff_uncertainty": 0.005,
+        "onoff_basis": "센서 기반 on/off 시험으로 보수 계수를 1.5%에서 0.5%로 줄인다고 둠 [가정]"
+      },
+      "annual_fuel_t": 7500,
+      "eu_fuel_t": 3000,
+      "eu_fuel_vs_kr_bulk_median": 3.14228255404726,
+      "ef": 3.151,
+      "fuel_price_krw": 1062286,
+      "eua_price_krw": 119780,
+      "valid_day_ratio": 0.753731343283582,
+      "charterer_share": 0.9,
+      "fee_rate": 0.02,
+      "reserve_rate": 0.05,
+      "investor_share": 0.85,
+      "owner_share": 0.15000000000000002,
+      "reserve_target_ratio": 0.010615711252653927
+    },
+    "rows": [
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.06,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.035150000000000015,
+        "per_ship_payable_krw": 203470135.16155198,
+        "per_ship_gross_saving_krw": 511997110.2,
+        "pool_payable_krw": 1017350675.8077599,
+        "linked": {
+          "investor_annual_krw": 847453112.9478639,
+          "payback_years": 15.649243359161382,
+          "irr": -0.07227862936482504,
+          "within_limit": false
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 997003662.2916046,
+          "payback_years": 13.301856855287173,
+          "irr": -0.04786168844706967
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 0,
+          "investor_annual_krw": 1326200000,
+          "payback_years": 10,
+          "irr": -5.551115123125783e-17
+        }
+      },
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.08,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.05514999999999992,
+        "per_ship_payable_krw": 319242616.0500589,
+        "per_ship_gross_saving_krw": 682662813.6,
+        "pool_payable_krw": 1596213080.2502944,
+        "linked": {
+          "investor_annual_krw": 1329645495.8484952,
+          "payback_years": 9.97408710923887,
+          "irr": 0.000749553868940489,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 1564288818.6452885,
+          "payback_years": 8.477974042853038,
+          "irr": 0.02701755649718518
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 224920895.84849527,
+          "investor_annual_krw": 1551120895.8484952,
+          "payback_years": 8.54994606512951,
+          "irr": 0.029587262505320955
+        }
+      },
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.1,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.07514999999999994,
+        "per_ship_payable_krw": 435015096.9385665,
+        "per_ship_gross_saving_krw": 853328517,
+        "pool_payable_krw": 2175075484.6928325,
+        "linked": {
+          "investor_annual_krw": 1811837878.7491293,
+          "payback_years": 7.319639442109424,
+          "irr": 0.06063724550803029,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 2131573974.9989758,
+          "payback_years": 6.22169352579301,
+          "irr": 0.08619214596395952
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 707113278.7491294,
+          "investor_annual_krw": 2033313278.7491293,
+          "payback_years": 6.5223594114128,
+          "irr": 0.08569425535611497
+        }
+      },
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.06,
+        "capex_usd": 3000000,
+        "issue_krw": 19893000000,
+        "creditable_rate": 0.035150000000000015,
+        "per_ship_payable_krw": 203470135.16155198,
+        "per_ship_gross_saving_krw": 511997110.2,
+        "pool_payable_krw": 1017350675.8077599,
+        "linked": {
+          "investor_annual_krw": 847453112.9478639,
+          "payback_years": 23.473865038742073,
+          "irr": -0.12734440670531405,
+          "within_limit": false
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 997003662.2916046,
+          "payback_years": 19.952785282930762,
+          "irr": -0.10665962086671871
+        },
+        "hybrid": {
+          "floor_annual_krw": 1989300000,
+          "addon_investor_krw": 0,
+          "investor_annual_krw": 1989300000,
+          "payback_years": 10,
+          "irr": -5.551115123125783e-17
+        }
+      },
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.08,
+        "capex_usd": 3000000,
+        "issue_krw": 19893000000,
+        "creditable_rate": 0.05514999999999992,
+        "per_ship_payable_krw": 319242616.0500589,
+        "per_ship_gross_saving_krw": 682662813.6,
+        "pool_payable_krw": 1596213080.2502944,
+        "linked": {
+          "investor_annual_krw": 1329645495.8484952,
+          "payback_years": 14.961130663858302,
+          "irr": -0.06560992598550713,
+          "within_limit": false
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 1564288818.6452885,
+          "payback_years": 12.716961064279557,
+          "irr": -0.04071615179988336
+        },
+        "hybrid": {
+          "floor_annual_krw": 1989300000,
+          "addon_investor_krw": 0,
+          "investor_annual_krw": 1989300000,
+          "payback_years": 10,
+          "irr": -5.551115123125783e-17
+        }
+      },
+      {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.1,
+        "capex_usd": 3000000,
+        "issue_krw": 19893000000,
+        "creditable_rate": 0.07514999999999994,
+        "per_ship_payable_krw": 435015096.9385665,
+        "per_ship_gross_saving_krw": 853328517,
+        "pool_payable_krw": 2175075484.6928325,
+        "linked": {
+          "investor_annual_krw": 1811837878.7491293,
+          "payback_years": 10.979459163164137,
+          "irr": -0.016072195770828024,
+          "within_limit": false
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 2131573974.9989758,
+          "payback_years": 9.332540288689517,
+          "irr": 0.011061000392548093
+        },
+        "hybrid": {
+          "floor_annual_krw": 1989300000,
+          "addon_investor_krw": 154750978.74912944,
+          "investor_annual_krw": 2144050978.7491295,
+          "payback_years": 9.278230880315105,
+          "irr": 0.013928988727670233
+        }
+      },
+      {
+        "profile": "metzger",
+        "annual_fuel_t": 12210,
+        "actual_rate": 0.06,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.035150000000000015,
+        "per_ship_payable_krw": 331249380.04300654,
+        "per_ship_gross_saving_krw": 833531295.4056001,
+        "pool_payable_krw": 1656246900.2150326,
+        "linked": {
+          "investor_annual_krw": 1379653667.8791223,
+          "payback_years": 9.612557345922227,
+          "irr": 0.007422114396834378,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 1623121962.210732,
+          "payback_years": 8.170673744033893,
+          "irr": 0.03345346459661702
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 274929067.87912214,
+          "investor_annual_krw": 1601129067.8791223,
+          "payback_years": 8.282905023744918,
+          "irr": 0.035773531709047623
+        }
+      },
+      {
+        "profile": "metzger",
+        "annual_fuel_t": 12210,
+        "actual_rate": 0.08,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.05514999999999992,
+        "per_ship_payable_krw": 519726978.9294958,
+        "per_ship_gross_saving_krw": 1111375060.5408,
+        "pool_payable_krw": 2598634894.647479,
+        "linked": {
+          "investor_annual_krw": 2164662867.24135,
+          "payback_years": 6.126589133439109,
+          "irr": 0.09974557416768326,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 2546662196.7545295,
+          "payback_years": 5.207600763423243,
+          "irr": 0.12599103122096167
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 1059938267.24135,
+          "investor_annual_krw": 2386138267.24135,
+          "payback_years": 5.557934417326283,
+          "irr": 0.12302775515660869
+        }
+      },
+      {
+        "profile": "metzger",
+        "annual_fuel_t": 12210,
+        "actual_rate": 0.1,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.07514999999999994,
+        "per_ship_payable_krw": 708204577.8159862,
+        "per_ship_gross_saving_krw": 1389218825.676,
+        "pool_payable_krw": 3541022889.079931,
+        "linked": {
+          "investor_annual_krw": 2949672066.6035824,
+          "payback_years": 4.496093023408737,
+          "irr": 0.17830629572969448,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 3470202431.298332,
+          "payback_years": 3.821679069897427,
+          "irr": 0.2074004773588921
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 1844947466.6035824,
+          "investor_annual_krw": 3171147466.6035824,
+          "payback_years": 4.182082397512752,
+          "irr": 0.1991127640965752
+        }
+      }
+    ],
+    "decomposition": {
+      "actual_rate": 0.08,
+      "recognition_factor": 0.689374999999999,
+      "valid_day_ratio": 0.753731343283582,
+      "charterer_share": 0.9,
+      "after_fee": 0.98,
+      "investor_share": 0.85,
+      "steps": {
+        "gross": 100,
+        "recognised": 68.9374999999999,
+        "valid_days": 51.960354477611865,
+        "payable": 46.76431902985068,
+        "after_fee": 45.82903264925367,
+        "investor": 38.95467775186562
+      },
+      "owner": 6.874354897388052,
+      "fee": 0.9352863805970131,
+      "charterer_keeps": 53.23568097014932,
+      "not_recognised": 48.039645522388135
+    },
+    "options": {
+      "base": {
+        "profile": "base",
+        "annual_fuel_t": 7500,
+        "actual_rate": 0.08,
+        "capex_usd": 2000000,
+        "issue_krw": 13262000000,
+        "creditable_rate": 0.05514999999999992,
+        "per_ship_payable_krw": 319242616.0500589,
+        "per_ship_gross_saving_krw": 682662813.6,
+        "pool_payable_krw": 1596213080.2502944,
+        "linked": {
+          "investor_annual_krw": 1329645495.8484952,
+          "payback_years": 9.97408710923887,
+          "irr": 0.000749553868940489,
+          "within_limit": true
+        },
+        "sequential": {
+          "investor_annual_before_recovery_krw": 1564288818.6452885,
+          "payback_years": 8.477974042853038,
+          "irr": 0.02701755649718518
+        },
+        "hybrid": {
+          "floor_annual_krw": 1326200000,
+          "addon_investor_krw": 224920895.84849527,
+          "investor_annual_krw": 1551120895.8484952,
+          "payback_years": 8.54994606512951,
+          "irr": 0.029587262505320955
+        }
+      },
+      "sequential": {
+        "investor_annual_before_recovery_krw": 1564288818.6452885,
+        "payback_years": 8.477974042853038,
+        "irr": 0.02701755649718518
+      },
+      "onoff": {
+        "uncertainty": 0.005,
+        "creditable_rate": 0.06504999999999994,
+        "investor_annual_krw": 1568330725.3843093,
+        "payback_years": 8.4561245822371,
+        "irr": 0.03154097738381478,
+        "within_limit": true
+      },
+      "hybrid": {
+        "floor_annual_krw": 1326200000,
+        "addon_investor_krw": 224920895.84849527,
+        "investor_annual_krw": 1551120895.8484952,
+        "payback_years": 8.54994606512951,
+        "irr": 0.029587262505320955
+      }
+    }
+  },
+  "business": {
+    "registration_fee_krw": 30000000,
+    "registration_fee_share_of_gain": 0.17422412191042558,
+    "per_ship_payable_krw": 319242616.0500589,
+    "per_ship_fee_krw": 6384852.321001179,
+    "stages": [
+      {
+        "key": "pilot",
+        "ships": 3,
+        "penetration": null,
+        "population": null,
+        "settled_krw": 957727848.1501768,
+        "fee_krw": 19154556.963003535
+      },
+      {
+        "key": "domestic",
+        "ships": 37,
+        "penetration": 0.1,
+        "population": 369,
+        "settled_krw": 11811976793.852179,
+        "fee_krw": 236239535.87704358
+      },
+      {
+        "key": "overseas",
+        "ships": 375,
+        "penetration": 0.1,
+        "population": 3748,
+        "settled_krw": 119715981018.7721,
+        "fee_krw": 2394319620.375442
+      }
+    ]
+  },
+  "evidence": {
+    "archived_sources": 39
+  },
+  "spec_reproduction": {
+    "note_ko": "SPEC의 식과 전제를 그대로 넣은 값. 장표에는 쓰지 않는다.",
+    "table1": {
+      "fuel_cost_eok": 10750.658110489981,
+      "ets_cost_eok": 2027.719961021372
+    },
+    "table5": [
+      {
+        "ships": 1,
+        "capex_usd": 2000000,
+        "issue_eok": 26.524,
+        "fee_eok": 0.53048,
+        "fixed_eok": 1,
+        "net_eok": -0.46952
+      },
+      {
+        "ships": 5,
+        "capex_usd": 2000000,
+        "issue_eok": 132.62,
+        "fee_eok": 2.6524,
+        "fixed_eok": 1.4,
+        "net_eok": 1.2524
+      },
+      {
+        "ships": 12,
+        "capex_usd": 2000000,
+        "issue_eok": 318.288,
+        "fee_eok": 6.36576,
+        "fixed_eok": 2.1,
+        "net_eok": 4.26576
+      },
+      {
+        "ships": 5,
+        "capex_usd": 3000000,
+        "issue_eok": 198.93,
+        "fee_eok": 3.9786,
+        "fixed_eok": 1.4,
+        "net_eok": 2.5786
+      }
+    ],
+    "table5_breakeven": 2.090689462925107,
+    "table6": [
+      {
+        "actual_rate": 0.06,
+        "creditable_rate": 0.034999999999999996,
+        "per_ship_payable_eok": 2.6858907747000003,
+        "pool_investor_eok": 11.186735076625503,
+        "payback_years": 11.844385255610153
+      },
+      {
+        "actual_rate": 0.08,
+        "creditable_rate": 0.05500000000000001,
+        "per_ship_payable_eok": 4.2206855031,
+        "pool_investor_eok": 17.5791551204115,
+        "payback_years": 7.537336071751916
+      },
+      {
+        "actual_rate": 0.1,
+        "creditable_rate": 0.07500000000000001,
+        "per_ship_payable_eok": 5.755480231500001,
+        "pool_investor_eok": 23.971575164197503,
+        "payback_years": 5.527379785951405
+      }
+    ],
+    "table8": [
+      {
+        "ships": 3,
+        "settled_eok": 12.662056509300003,
+        "fee_eok": 0.25324113018600003
+      },
+      {
+        "ships": 37,
+        "settled_eok": 156.16536361470003,
+        "fee_eok": 3.123307272294001
+      },
+      {
+        "ships": 375,
+        "settled_eok": 1582.7570636625003,
+        "fee_eok": 31.655141273250006
+      }
+    ],
+    "example_route": {
+      "days": 32.375,
+      "saved_fuel_t": 77.7,
+      "ets_saving_krw": 14663003.20208703,
+      "fuel_saving_krw": 82539637.74000001
+    }
+  }
+}

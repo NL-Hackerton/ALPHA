@@ -1,0 +1,161 @@
+# EU MRV 공개 배출 보고서(THETIS-MRV) 2025년 보고분 집계
+
+작성일 2026-12-08. 이 문서의 모든 값은 아래 1절의 원본 Excel 한 개에서 직접 뽑았다. 2차 가공 사이트의 값은 쓰지 않았다. 계산값에는 [계산]을 붙이고 식을 적었다. 기계가 읽는 형태는 `data/mrv-public.json`에 있다.
+
+## 1. 원본 파일
+
+| 항목 | 값 |
+|---|---|
+| 공개 주체 | EMSA THETIS-MRV 공개 화면 (EU MRV 규정 2015/757 21조에 따른 공개) |
+| 공개 화면 | https://mrv.emsa.europa.eu/#public/emission-report |
+| 내려받은 주소 | https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106 |
+| 서버가 준 파일명 | `2025-v106-06122026-EU MRV Publication of information.xlsx` |
+| 저장한 경로 | `research/sources/2025-v106-06122026-EU-MRV-Publication-of-information.xlsx` (빈칸만 붙임표로 바꿈. 원본 사본은 저장소에 넣지 않았다. 위 주소와 SHA-256으로 대조한다) |
+| 보고 연도 | 2025 |
+| 버전 | 106 (생성 시각 2026-12-06 05:14:35, 서버 표기) |
+| 받은 날짜 | 2026-12-08 (한국 시각) |
+| 크기 | 11,951,346바이트 |
+| SHA-256 | `fb566e2f19643b8501fb8aee7b65e820433e881c661011addd4e2d6dc199da06` |
+
+<p>표 1. 원본 파일의 식별 정보</p>
+
+받은 방법은 다음과 같다. 공개 화면은 자바스크립트 앱(Ext JS)이다. `app.json`이 가리키는 `app.js`에서 공개 경로 `/api/public-emission-report/downloadable-files`(연도별 최신 버전 목록)와 `/api/public-emission-report/reporting-period-document/binary/{reportingPeriod}/{version}`을 찾았다. 목록 응답이 2025년 최신 버전을 106으로 알려 주어 그 주소를 curl로 받았다. 로그인과 보안문자는 필요하지 않았다. 버전 번호 없이 연도만 넣은 주소는 404를 돌려준다.
+
+같은 목록 응답에 따르면 다른 연도의 최신 버전은 2024년 v257(2026-11-28), 2023년 v92(2026-09-29), 2022년 v241, 2021년 v219다. 파일은 수시로 다시 생성되므로 `research/domain-esd.md` 6절이 2차 자료에서 옮긴 v67(전체 연도 보고 17,386건, 부분 연도 보고 1,533건)과 건수가 다르다.
+
+### 시트
+
+| 시트 | 자료 행 수 | 내용 |
+|---|---|---|
+| `2025 Full ERs` | 17,528 | 2025년 전체 기간 보고. IMO 번호 중복 없음 |
+| `2025 Partial ERs` | 1,535 | 연중 회사가 바뀐 선박의 부분 기간 보고. `Reporting Period` 열이 "2025 (1/1 - 11/4)" 같은 기간 표기 |
+
+<p>표 2. 시트 목록</p>
+
+두 시트 모두 머리글이 3줄(1행 묶음, 2행 소묶음, 3행 열 이름)이고 자료는 4행부터다. 열은 113개이며 두 시트의 열 이름이 같다. 이 문서의 집계는 모두 `2025 Full ERs` 시트만 썼다.
+
+### 열 목록 (3행 열 이름, 괄호 안은 열 번호)
+
+- Ship (1~8): `IMO Number`, `Name`, `Ship type`, `Reporting Period`, `Technical efficiency`, `Port of Registry`, `Home Port`, `Ice Class`
+- Company (9~10): `IMO Number`, `Name`
+- DoC (11~12): `DoC issue date`, `DoC expiry date`
+- Verifier (13~18): `Verifier Name`, `Verifier Address`, `Verifier City`, `Verifier Country`, `Verifier Accreditation number`, `Verifier NAB`
+- Monitoring methods (19~23): `A`, `B`, `C`, `D`, `D` (해당하면 "Yes")
+- Fuel consumption (24~28): `Total fuel consumption [m tonnes]`, `Total fuel benefitting from a derogation in accordance with Part C, point 1.2, of Annex II to Regulation (EU) 2015/757 (voluntary) [m tonnes]`, `Fuel consumptions assigned to On laden [m tonnes]`, `Fuel consumptions assigned to Cargo heating [m tonnes]`, `Fuel consumptions assigned to Dynamic positioning [m tonnes]`
+- CO₂ Emissions (29~38): `Total CO₂ emissions [m tonnes]`, `CO₂ emissions from all voyages between ports under a MS jurisdiction [m tonnes]`, `CO₂ emissions from all voyages which departed from ports under a MS jurisdiction [m tonnes]`, `CO₂ emissions from all voyages to ports under a MS jurisdiction [m tonnes]`, `CO₂ emissions which occurred within ports under a MS jurisdiction at berth [m tonnes]`, `CO₂ emissions which occurred within ports under a MS jurisdiction [m tonnes]`, `CO₂ emissions assigned to On laden [m tonnes]`, `CO₂ emissions assigned to Passenger transport [m tonnes]`, `CO₂ emissions assigned to Freight transport [m tonnes]`, `CO2 emissions to be reported under Directive 2003/87/EC [m tonnes]`
+- CH₄ Emissions (39~48), N₂O Emissions (49~58): CO₂ 묶음과 같은 10개 구성(Total, between, departed, to, at berth, within ports, On laden, Passenger, Freight, Directive 2003/87/EC)
+- CO₂eq Emissions (59~69): 같은 10개 구성에 `CO₂eq emissions benefitting from a derogation ... (voluntary) [m tonnes]` 추가
+- Distance and time (70~72): `Distance through ice [n miles]`, `Time spent at sea [hours]`, `Time spent at sea through ice [hours]`
+- Average energy efficiency (73~111): `Fuel consumption per distance [kg / n mile]`(73), 같은 값의 `on laden voyages`(74), `Fuel consumption per transport work` 5종(mass, volume, dwt, pax, freight)과 각각의 `on laden voyages`(75~84), `Fuel consumption per time spent at sea [m tonnes / hour]`(85), `CO₂ emissions per distance [kg CO₂ / n mile]`(86)부터 같은 13개 구성(86~98), `CO₂eq emissions per distance [kg CO₂eq / n mile]`(99)부터 같은 13개 구성(99~111)
+- Additional voluntary reporting (112~113): `Additional information to facilitate the understanding of the reported average operational energy efficiency indicators`, `Average density of the cargo transported [m tonnes / m³]`
+
+파일에 없는 열: 총 항해 거리, 연료 종류별 소모량, 총톤수·재화중량, 건조 연도, 기국. 값이 없는 칸은 "N/A", 0으로 나눈 칸은 "Division by zero!"로 적혀 있다.
+
+### 이 문서가 쓰는 유도값 [계산]
+
+- 항해 거리(해리) = `Total fuel consumption [m tonnes]` × 1,000 ÷ `Fuel consumption per distance [kg / n mile]`. 총 거리 열이 없어서 역산했다. 해리당 연료 값이 소수 둘째 자리까지만 실려 있어 반올림 오차가 있다.
+- 평균 속력(노트) = 위 항해 거리 ÷ `Time spent at sea [hours]`.
+- 사분위수는 Python `statistics.quantiles(n=4, method='inclusive')`로 구했다.
+
+## 2. 집계 (가): Korean Register가 검증한 선박
+
+조건: 2025년 보고분, 파일 v106, 시트 `2025 Full ERs`, `Verifier Name` = "Korean Register". 이 369행의 검증기관 주소는 모두 "36, Myeongji ocean city 9-ro, Gangseo gu, Busan", 인정 번호는 D-VS-20824-01-00, 인정기구는 DAkkS로 적혀 있다.
+
+| 항목 | 값 | 쓴 열 |
+|---|---|---|
+| 척수 | 369척 (전체 17,528척의 2.1% [계산]) | `Verifier Name` |
+| 그중 연료 소모량이 0인 보고 | 8척 | `Total fuel consumption [m tonnes]` |
+| 연간 총 연료 소모량 | 1,012,030.29 t | `Total fuel consumption [m tonnes]`의 합 |
+| 연간 총 CO2 | 3,077,495.71 t | `Total CO₂ emissions [m tonnes]`의 합 |
+| 연간 총 CO2eq | 3,218,912.98 t | `Total CO₂eq emissions [m tonnes]`의 합 |
+| EU ETS 대상 CO2 | 1,692,873.37 t (총 CO2의 55.0% [계산]) | `CO2 emissions to be reported under Directive 2003/87/EC [m tonnes]`의 합 |
+| 배출권 비용 추정, ETS 대상 전량 [계산] | 1,692,873.37 × 84.01유로 = 약 1억 4,222만 유로 = 약 2,027.7억 원 (× 1,425.78원) | 위 값 |
+| 배출권 비용 추정, 2025년분 제출 비율 70% 적용 [계산] | 위 값 × 0.7 = 약 9,955만 유로 = 약 1,419.4억 원 | 위 값 |
+| 부분 기간 보고(`2025 Partial ERs`) | 24건 (위 합계에 넣지 않음) | `Verifier Name` |
+
+<p>표 3. Korean Register 검증 선박의 2025년 보고분 합계</p>
+
+선종별 척수(`Ship type` 열): General cargo ship 93, Bulk carrier 56, Container ship 48, Vehicle carrier 48, Chemical tanker 37, Oil tanker 33, LNG carrier 26, Gas carrier 12, Other ship types 10, Ro-ro ship 3, Refrigerated cargo carrier 3. 합 369.
+
+읽을 때 주의할 점은 다음과 같다.
+
+- EUA 84.01유로와 환율 1,425.78원은 `research/domain-esd.md` 3절의 값(2026-12-04 정산가, 2026-12-07 매매기준율)이다. 2025년 배출분의 실제 제출 시점 가격이 아니므로 규모 추정이다.
+- EU ETS 지침 3gb조는 2025년 보고 배출량의 70%에만 배출권 제출 의무를 둔다(`research/sources/ets-directive-2023-959.txt`). ETS 대상 열의 값이 이 70%를 적용하기 전인지는 파일에 설명이 없다. 다만 값이 0이 아닌 14,377행 가운데 11,389행에서 이 열이 "역내 항차 + 0.5 × (출발 항차 + 도착 항차) + 정박 중"과 1% 안에서 일치했다 [계산]. 이 결과로 70% 적용 전 값으로 보았다 [가정]. 그래서 두 가지 추정을 함께 실었다.
+- 이 369척의 CO2eq ETS 대상 열 합계는 CO2 ETS 대상 열 합계와 같다(1,692,873.37 t).
+- 전체 17,528척의 합은 연료 49,090,544.51 t, CO2 151,959,974.24 t, ETS 대상 CO2 88,789,629.93 t이다.
+- 회사명(`Company` 묶음의 `Name` 열) 상위는 HMM Company Limited 26척, POS SM Co Ltd 26척, G-Marine Service Co Ltd 25척, Cido Shipping Korea Co., Ltd. 21척, HMM Ocean Service Co Ltd 20척, SK shipping Co Ltd 12척, KLCSM CO., LTD. 10척, H-LINE SHIPPING CO., LTD. 10척이다.
+
+## 3. 집계 (나): Bulk carrier 전체
+
+조건: 2025년 보고분, 파일 v106, 시트 `2025 Full ERs`, `Ship type` = "Bulk carrier". 4,886척이다. 이 가운데 1,138척은 연료 소모량이 0으로 보고되었다. 아래 분포는 연료 소모량이 0보다 큰 3,748척으로 구했다. 거리와 속력은 해리당 연료와 해상 시간이 모두 있는 3,744척으로 구했다.
+
+| 항목 | 1사분위 | 중앙값 | 3사분위 | 척수 | 쓴 열 또는 식 |
+|---|---|---|---|---|---|
+| 연간 연료 소모량 (t) | 600.53 | 1,029.09 | 1,600.75 | 3,748 | `Total fuel consumption [m tonnes]` |
+| 연간 CO2 (t) | 1,890.55 | 3,229.23 | 5,025.24 | 3,748 | `Total CO₂ emissions [m tonnes]` |
+| EU ETS 대상 CO2 (t) | 896.97 | 1,653.99 | 2,673.81 | 3,748 | `CO2 emissions to be reported under Directive 2003/87/EC [m tonnes]` |
+| 연간 항해 거리 (해리) [계산] | 7,213.61 | 12,553.63 | 19,372.92 | 3,744 | 연료 × 1,000 ÷ 해리당 연료 |
+| 연간 해상 시간 (h) | 694.48 | 1,193.11 | 1,860.86 | 3,744 | `Time spent at sea [hours]` |
+| 해리당 연료 (kg/해리) | 70.68 | 83.00 | 96.28 | 3,748 | `Fuel consumption per distance [kg / n mile]` |
+| 평균 속력 (노트) [계산] | 9.86 | 10.67 | 11.26 | 3,744 | 항해 거리 ÷ 해상 시간 |
+| 평균 속력, 6~18노트만 (노트) [계산] | 9.92 | 10.69 | 11.27 | 3,670 | 같음 |
+
+<p>표 4. Bulk carrier의 2025년 보고분 분포</p>
+
+- 평균 속력이 6노트 미만인 선박이 71척, 18노트 초과가 3척이다.
+- 연료 0 보고를 포함한 4,886척 전체의 중앙값은 연료 753.96 t, CO2 2,379.75 t이다. `research/domain-esd.md` 6절의 "벌크선 척당 CO2 중앙값 2,401t"(v67, 2차 자료)은 이쪽 정의에 가깝다.
+- 해상 시간 중앙값 1,193시간은 1년(8,760시간)의 13.6%다 [계산]. 이 값이 EU 관련 항차만의 합이라는 점을 보여 준다.
+- Korean Register 검증 벌크선 56척의 합은 연료 62,027.78 t, CO2 194,252.52 t, ETS 대상 CO2 90,792.85 t이다. 연료가 0보다 큰 54척의 중앙값은 연료 954.72 t, CO2 2,988.56 t이다.
+- 부분 기간 보고 시트의 Bulk carrier는 540건이며 위 분포에 넣지 않았다.
+
+## 4. 표본 선박: Korean Register 검증 벌크선
+
+고른 규칙: `Verifier Name` = "Korean Register"이고 `Ship type` = "Bulk carrier"인 56척 가운데 연료가 0보다 크고, 유도 평균 속력이 6~18노트이며, ETS 대상 CO2가 0보다 큰 46척을 연료 소모량이 큰 순서로 늘어놓고 앞의 5척을 골랐다. 모두 2025년 보고분, 파일 v106, 시트 `2025 Full ERs`의 값이다.
+
+| 선명 | IMO 번호 | 선종 | 회사명 (파일 표기) | 연료 (t) | CO2 (t) | ETS 대상 CO2 (t) | 해상 시간 (h) | 해리당 연료 (kg/해리) | 거리 (해리) [계산] | 평균 속력 (노트) [계산] | 기술 효율 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GIANT ACE | 9501851 | Bulk carrier | KLCSM CO., LTD. | 4,421.41 | 13,780.94 | 8,257.96 | 2,546.0 | 170.20 | 25,978 | 10.20 | EEXI 2.4 gCO₂/t·nm |
+| PAN CONCORD | 9966855 | Bulk carrier | POS SM Co Ltd | 2,574.87 | 8,086.57 | 4,101.95 | 2,696.4 | 84.14 | 30,602 | 11.35 | EEDI 2.86 gCO₂/t·nm |
+| WOOYANG IVY | 9782326 | Bulk carrier | Korea Shipmanagers Co Ltd | 2,398.57 | 7,474.02 | 4,217.55 | 3,522.1 | 64.91 | 36,952 | 10.49 | EEDI 3.6 gCO₂/t·nm |
+| SM NEW ORLEANS | 9842499 | Bulk carrier | KLCSM CO., LTD. | 2,153.11 | 6,742.15 | 3,457.01 | 2,236.2 | 99.65 | 21,607 | 9.66 | EEDI 3.63 gCO₂/t·nm |
+| SM HARMONY1 | 9842528 | Bulk carrier | KLCSM CO., LTD. | 2,037.06 | 6,358.00 | 3,490.63 | 2,194.1 | 93.07 | 21,887 | 9.98 | EEDI 3.63 gCO₂/t·nm |
+
+<p>표 5. Korean Register 검증 벌크선 표본 5척 (보고 연도 2025, 검증기관 Korean Register)</p>
+
+- 선적항(`Port of Registry`)은 차례로 Panama, Panama, JEJU, MAJURO, MAJURO다.
+- 정박 중 CO2(`... at berth` 열)는 차례로 447.11, 117.34, 230.78, 156.97, 89.13 t이다.
+- 선박별 배출권 비용 추정 [계산], ETS 대상 CO2 × 84.01유로 × 1,425.78원: GIANT ACE 약 9.89억 원, PAN CONCORD 약 4.91억 원, WOOYANG IVY 약 5.05억 원, SM NEW ORLEANS 약 4.14억 원, SM HARMONY1 약 4.18억 원. 70% 제출 비율을 적용하면 각각 0.7배다.
+- 회사명은 파일에 적힌 그대로다. KLCSM이 대한해운 계열, POS SM이 팬오션 계열 선박관리회사라는 관계는 이 파일로 확인되지 않는다 [확인 못함].
+- 파일에는 재화중량이 없어 선형(케이프사이즈 등)은 알 수 없다. GIANT ACE의 해리당 연료가 다른 4척의 약 2배인 까닭도 이 파일만으로는 설명되지 않는다.
+
+뺀 선박과 이유(56척 가운데 10척):
+
+| 선명 | IMO 번호 | 뺀 이유 |
+|---|---|---|
+| LIA M | 9525625 | 유도 평균 속력 2.76노트(연료 5.15 t, 해상 시간 2.9 h, 해리당 연료 643.75 kg). 6노트 미만 |
+| ANDROUSA | 9586356 | 연료·CO2·해상 시간이 모두 0 |
+| CAPETAN COSTAS S | 9595735 | 연료·CO2·해상 시간이 모두 0 |
+| SEA NOVA, PACIFIC DIVA, KORONI, GLOBAL BRIGHT, GEORGIA ATH, ATLANTIC BONANZA, PACIFIC APEX | 9734719, 9883106, 9586344, 9714240, 9625475, 9952505, 9916226 | 총 CO2는 있으나 ETS 대상 CO2 열이 0. 값이 온전하지 않다고 보았다 |
+
+<p>표 6. 표본에서 뺀 Korean Register 검증 벌크선</p>
+
+Korean Register 검증 벌크선의 회사명에는 POS SM Co Ltd, POS MARITIME YC S.A., KLCSM CO., LTD., Korea Shipmanagers Co Ltd, HMM Ocean Service Co Ltd, DORIKO Limited, Synergy Korea Co Ltd, Cido Shipping Korea Co., Ltd. 등이 있다. 선적항이 JEJU인 선박은 WOOYANG IVY, WOOYANG BELOS, SJ BUSAN, SN SERENITY, WOOYANG DANDY, MAPLE HARBOUR, DK IONE 등이다.
+
+## 5. 이 공개값의 뜻과 한계
+
+- EU 관련 항차만의 합이다. 열 구성이 EU 회원국 항만 사이의 항차, 회원국 항만에서 출발한 항차, 회원국 항만에 도착한 항차, 회원국 항만 안으로 나뉘어 있다. 17,528행 가운데 17,491행에서 총 CO2가 이 네 값의 합과 1% 안에서 일치했다 [계산]. 선박의 전 세계 연간 운항 값이 아니며, 표본 선박의 해상 시간이 연 2,200~3,500시간에 그치는 것도 이 때문이다.
+- 항차별·일별 값은 공개되지 않는다. 선박 한 척에 연간 합계 한 행만 있다. 항차별 출발·도착 항만, 날짜, 화물량, 정오 보고 수준의 값은 이 파일에 없다. 따라서 이 자료로 설비 설치 전후의 절감량을 계산할 수 없다. ALPHA에서는 "연간 규모가 이 정도"라는 근거로만 쓴다.
+- 연료 종류 구분은 공개되지 않는다. 연료는 `Total fuel consumption [m tonnes]` 한 열의 합계뿐이며 HFO·LFO·MGO·LNG별 소모량과 배출계수는 없다. 표본 5척의 CO2 ÷ 연료는 3.12~3.14로 중유 계열의 계수 범위에 든다 [계산].
+- 총 항해 거리 열이 없다. 이 문서의 거리와 평균 속력은 연료와 해리당 연료에서 역산한 값이다. 해리당 연료는 정박 중 연료까지 포함한 총 연료를 거리로 나눈 값으로 보이므로 [가정] 항해 중 연료 효율보다 높게 나온다.
+- 화물량과 운송량이 없다. 운송량당 연료 지표(g/t·해리 등)는 실려 있으나 그 분모는 공개되지 않는다.
+- 선박 제원이 거의 없다. 기술 효율(EEDI·EIV·EEXI 가운데 하나와 값), 선적항, 빙해 등급만 있다.
+- 0 보고가 많다. Bulk carrier 4,886척 가운데 1,138척이 연료 0이다. 전체에서 총 CO2는 있는데 ETS 대상 CO2가 0인 보고도 1,048척이다. 중앙값은 0 보고를 넣는지에 따라 CO2 3,229 t과 2,380 t으로 갈린다.
+- 검증된 보고서의 값이지만 파일은 계속 갱신된다. 2025년분은 2026-12-06에 v106이 생성되었다. 인용할 때 버전과 받은 날짜를 함께 적어야 한다.
+- 회사는 EU MRV상 책임 회사(주로 ISM 관리회사)다. 선주나 용선주가 아닐 수 있다.
+
+## 6. 출처
+
+1. EMSA THETIS-MRV, "2025-v106-06122026-EU MRV Publication of information.xlsx", 보고 연도 2025, 버전 106, 2026-12-06 생성, 2026-12-08 받음. https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106 (공개 화면 https://mrv.emsa.europa.eu/#public/emission-report). 사본: `research/sources/2025-v106-06122026-EU-MRV-Publication-of-information.xlsx`.
+2. EMSA THETIS-MRV 공개 API, `/api/public-emission-report/downloadable-files` 응답(연도별 최신 버전과 생성 시각), 2026-12-08 조회.
+3. EU ETS 지침 개정 2023/959, 3ga조(적용 범위 50%·100%)와 3gb조(2024년 40%, 2025년 70%, 2026년부터 100%). `research/sources/ets-directive-2023-959.txt`.
+4. EUA 84.01유로/tCO2, 환율 1,425.78원/유로: `research/domain-esd.md` 3절의 값을 그대로 썼다.

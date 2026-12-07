@@ -609,7 +609,6 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 | `price_date` | `u32` `YYYYMMDD` | 가격 기준일은 날짜 단위다 |
 | 누계 갱신 시점 | `saved_fuel_kg`·`avoided_co2_kg`는 `verify_voyage`, `settled_krw`는 `settle_voyage` | 물량은 검증으로, 금액은 입금으로 확정된다 |
 | 테스트 위치 | 산정식 단위 테스트는 `src/math.rs`, LiteSVM 테스트는 `tests/` | 순수 함수는 프로그램 적재 없이 검증한다 |
-
 | `initialize_config` 권한 | 프로그램 업그레이드 권한자만 호출할 수 있다. 계정 `program`, `program_data`가 끝에 붙는다 | 배포 직후 제3자가 먼저 호출해 admin이 되는 것을 막는다(보안 검토) |
 | 정산 민트 제한 | Token-2022 민트는 확장이 없어야 한다(`UnsupportedSettlementMint`) | 전송 수수료·전송 훅·영구 위임자 등은 금고 잔액을 기록과 어긋나게 한다(보안 검토) |
 | 자기 이전 | `transfer_units`가 `SelfTransfer`로 명시적으로 거절한다. 받는 쪽 Investor와 토큰 계정은 `dup`으로 표시해 Anchor의 암묵적 중복 검사 대신 이 검사가 적용된다 | 거절 사유를 프로그램 오류 코드로 분명히 한다(보안 검토) |

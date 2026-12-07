@@ -33,8 +33,14 @@ export interface E2eReport {
   sessionCreateMs: number;
   /** Relayer lamports spent by createSession: fees plus rent of every account it creates. */
   sessionLamports: number;
-  /** Relayer lamports spent by the whole run. */
+  /** Relayer lamports spent by the demo flow with one voyage, rejections included. */
   totalLamports: number;
+  /**
+   * Relayer lamports spent by a session taken to the end: the flow above plus
+   * the remaining voyages (submit, verify, settle), a second claim and the
+   * approval of the unapproved wallet.
+   */
+  fullSessionLamports: number;
   voyage: { imo: number; voyageNo: number; payableKrw: number };
   steps: E2eStep[];
 }
@@ -71,7 +77,27 @@ function rejected(step: string, tx: TxResult, code: number, name: string, reason
   return tx;
 }
 
+/** Same handler for fulfilment and rejection of a promise. */
+function twice<T>(handler: T): [T, T] {
+  return [handler, handler];
+}
+
+function refusedWith(step: string, expectedMessage: string): (outcome: unknown) => void {
+  return (outcome) => {
+    const actual = outcome instanceof ChainError ? `${outcome.code}: ${outcome.message}` : `sent or failed otherwise: ${String(outcome)}`;
+    equal(actual, `refused: ${expectedMessage}`, step);
+    console.log(`  거부  ${step}  트랜잭션 없음  ${expectedMessage}`);
+  };
+}
+
+async function relayerLamports(): Promise<number> {
+  const lamports = (await service.status()).relayerLamports;
+  if (lamports === null) throw new Error("relayer balance is unavailable");
+  return lamports;
+}
+
 const status = await service.status();
+const startLamports = await relayerLamports();
 check(status.rpcHealthy, "RPC is not healthy");
 check(status.sessionsOpen, `relayer balance ${status.relayerLamports} is below the session threshold`);
 console.log(`e2e on ${cluster}: program ${status.programId}, relayer ${status.roles.relayer}`);
@@ -89,8 +115,7 @@ if (outOfOrder === undefined) throw new Error("fixtures have no second voyage");
 const sessionStart = Date.now();
 const session = await service.createSession(wallet);
 const sessionCreateMs = Date.now() - sessionStart;
-const afterSession = await service.status();
-const sessionLamports = status.relayerLamports - afterSession.relayerLamports;
+const sessionLamports = startLamports - (await relayerLamports());
 session.setupTransactions.forEach((tx) => succeeded("세션 생성", tx));
 const poolId = session.poolId;
 console.log(`  pool ${poolId}, session created in ${sessionCreateMs} ms, ${sessionLamports} lamports`);
@@ -233,7 +258,13 @@ equal(pool.totalDistributedKrw, toInvestors, "total distributed");
 equal(pool.totals.settledKrw, payable, "settled total");
 equal(pool.totals.settledVoyages, 1, "settled voyages");
 
-rejected("정산된 항차 재정산", await service.settleVoyage(poolId, first.imo, first.voyage_no), 6009, "AlreadySettled", "이미 정산된 항차");
+// Repeats that could change nothing are refused before sending.
+const beforeRepeats = await relayerLamports();
+await service.settleVoyage(poolId, first.imo, first.voyage_no).then(...twice(refusedWith("정산된 항차 재정산", "이미 정산된 항차")));
+await service.verifyVoyage(poolId, first.imo, first.voyage_no, true).then(...twice(refusedWith("검증된 항차 재검증", "이미 검증된 항차")));
+await service.submitVoyage(poolId, first.imo, first.voyage_no).then(...twice(refusedWith("제출된 항차 재제출", "이미 제출된 항차")));
+await service.activatePool(poolId).then(...twice(refusedWith("활성화된 풀 재활성화", "이미 활성화된 풀")));
+equal(await relayerLamports(), beforeRepeats, "refused repeats cost the relayer nothing");
 
 // Claim: the investor receives the investors' share in proportion to units held.
 const accPerUnit = (BigInt(toInvestors) * 1_000_000_000_000n) / BigInt(soldUnits);
@@ -367,7 +398,30 @@ equal(
 );
 check(records.every((record, index) => index === 0 || records[index - 1].blockTime >= record.blockTime), "most recent first");
 
-const totalLamports = status.relayerLamports - (await service.status()).relayerLamports;
+const totalLamports = startLamports - (await relayerLamports());
+
+// Take the session to its end to measure what one visitor can cost the relayer.
+const serverKeyAsVisitor = await service.createSession(status.roles.admin).then(
+  () => null,
+  (error: unknown) => (error instanceof ChainError ? error.code : String(error)),
+);
+equal(serverKeyAsVisitor, "invalid_request", "a server key is refused as the visitor wallet");
+for (const fixture of VOYAGES.slice(1)) {
+  succeeded(`${fixture.key} 운항보고 제출`, await service.submitVoyage(poolId, fixture.imo, fixture.voyage_no));
+  succeeded(`${fixture.key} 검증 승인`, await service.verifyVoyage(poolId, fixture.imo, fixture.voyage_no, true));
+  succeeded(`${fixture.key} 정산`, await service.settleVoyage(poolId, fixture.imo, fixture.voyage_no));
+}
+succeeded("미승인 지갑 적격 승인", await service.setEligibility(poolId, session.unapprovedWallet, true));
+succeeded("분배금 청구(2차)", await signAndSend(service, await service.buildClaim(poolId, wallet), investor));
+pool = await service.getPool(poolId);
+equal(pool.totals.settledVoyages, VOYAGES.length, "every fixture voyage settled");
+check(pool.voyages.every((entry) => entry.matchesReference === true), "every voyage matches the reference implementation");
+equal(
+  pool.totals.settledKrw,
+  [...EXPECTED.values()].reduce((sum, result) => sum + result.payable_krw, 0),
+  "settled total equals the expected payables",
+);
+const fullSessionLamports = startLamports - (await relayerLamports());
 const report: E2eReport = {
   cluster,
   programId: status.programId,
@@ -378,6 +432,7 @@ const report: E2eReport = {
   sessionCreateMs,
   sessionLamports,
   totalLamports,
+  fullSessionLamports,
   voyage: { imo: first.imo, voyageNo: first.voyage_no, payableKrw: payable },
   steps,
 };
@@ -388,6 +443,7 @@ const rejectedCount = steps.filter((entry) => entry.expected === "거절").lengt
 console.log(
   `e2e passed: ${checks} checks, ${steps.length - rejectedCount} successful and ${rejectedCount} rejected transactions, ` +
     `verify ${verifyTx.computeUnits} CU, settle ${settleTx.computeUnits} CU, ` +
-    `session ${(sessionLamports / 1e9).toFixed(6)} SOL, run ${(totalLamports / 1e9).toFixed(6)} SOL`,
+    `session ${(sessionLamports / 1e9).toFixed(6)} SOL, one-voyage flow ${(totalLamports / 1e9).toFixed(6)} SOL, ` +
+    `full session ${(fullSessionLamports / 1e9).toFixed(6)} SOL`,
 );
 console.log(`report: ${reportFile}`);

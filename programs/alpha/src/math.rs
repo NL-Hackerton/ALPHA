@@ -148,7 +148,7 @@ pub fn voyage_totals(
     })
 }
 
-/// Applies the saving calculation to the voyage sums. Each line floors once and feeds the
+/// Applies the saving formulas to the voyage sums. Each line floors once and feeds the
 /// stored integer of the previous line into the next, so any stored value
 /// can be recomputed from the stored values before it.
 pub fn compute_saving(
@@ -199,7 +199,7 @@ pub fn compute_saving(
     })
 }
 
-/// Splits `payable` per the settlement split. `reserve_room` is `reserve_target − reserve
+/// Splits `payable` into fee, reserve, investors and owner. `reserve_room` is `reserve_target − reserve
 /// balance`, floored at zero. The owner share is the remainder, so the four
 /// parts always sum to `payable`.
 pub fn split_payable(

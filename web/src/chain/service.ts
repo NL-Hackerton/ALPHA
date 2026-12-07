@@ -73,6 +73,8 @@ export interface ChainConfig {
   referencePoolId: string | null;
   /** New sessions are refused while the relayer holds less than this. */
   sessionMinLamports: number;
+  /** Changes to existing sessions are refused while the relayer holds less than this. */
+  mutationMinLamports: number;
   /** 64-byte secret keys of the server-held demo keys. */
   secretKeys: Record<ServerKeyName, Uint8Array>;
 }
@@ -111,7 +113,12 @@ export const SESSION_TERMS = {
   visitorTkrw: 50_000_000,
 } as const;
 
-const DEFAULT_SESSION_MIN_LAMPORTS = 500_000_000;
+// A session costs the relayer about 0.12 SOL from creation to the last
+// voyage (measured by scripts/e2e.ts), so the session threshold leaves room
+// to finish sessions that are already open.
+const DEFAULT_SESSION_MIN_LAMPORTS = 300_000_000;
+const DEFAULT_MUTATION_MIN_LAMPORTS = 20_000_000;
+const MAX_TX_LIMIT = 100;
 const DEFAULT_TX_LIMIT = 50;
 const TX_BATCH_SIZE = 25;
 const TX_SINGLE_CONCURRENCY = 5;
@@ -138,11 +145,12 @@ export function loadChainConfigFromEnv(env: Record<string, string | undefined>):
   if (cluster !== "localnet" && cluster !== "devnet") {
     throw new Error(`ALPHA_CLUSTER는 localnet 또는 devnet이어야 함: ${cluster}`);
   }
-  const minLamports = optional("ALPHA_SESSION_MIN_LAMPORTS");
-  const sessionMinLamports = minLamports === null ? DEFAULT_SESSION_MIN_LAMPORTS : Number(minLamports);
-  if (!Number.isSafeInteger(sessionMinLamports) || sessionMinLamports < 0) {
-    throw new Error(`ALPHA_SESSION_MIN_LAMPORTS가 정수가 아님: ${minLamports}`);
-  }
+  const lamports = (name: string, fallback: number): number => {
+    const text = optional(name);
+    const value = text === null ? fallback : Number(text);
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${name}가 0 이상의 정수가 아님: ${text}`);
+    return value;
+  };
 
   const secretKeys = {} as Record<ServerKeyName, Uint8Array>;
   for (const [role, name] of Object.entries(KEY_ENV) as [ServerKeyName, string][]) {
@@ -157,7 +165,8 @@ export function loadChainConfigFromEnv(env: Record<string, string | undefined>):
     rpcFallbackUrl: optional("ALPHA_RPC_FALLBACK_URL"),
     settlementMint: required("ALPHA_SETTLEMENT_MINT"),
     referencePoolId: optional("ALPHA_REFERENCE_POOL_ID"),
-    sessionMinLamports,
+    sessionMinLamports: lamports("ALPHA_SESSION_MIN_LAMPORTS", DEFAULT_SESSION_MIN_LAMPORTS),
+    mutationMinLamports: lamports("ALPHA_MUTATION_MIN_LAMPORTS", DEFAULT_MUTATION_MIN_LAMPORTS),
     secretKeys,
   };
 }
@@ -262,8 +271,10 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
-  async function submit(raw: Uint8Array, signature: string): Promise<TxResult> {
-    const response = await rpc.sendAndConfirm(raw, signature);
+  async function submit(tx: Transaction): Promise<TxResult> {
+    if (tx.signature === null || tx.recentBlockhash === undefined) throw new Error("서명되지 않은 트랜잭션");
+    const signature = utils.bytes.bs58.encode(tx.signature);
+    const response = await rpc.sendAndConfirm(tx.serialize(), signature, tx.recentBlockhash);
     let described = describeTx(response, null);
     if (described.error?.name === "InvestorCapExceeded" && described.pool !== null) {
       described = describeTx(response, await investorCap(described.pool));
@@ -288,9 +299,7 @@ export function createChainService(config: ChainConfig): ChainService {
   }
 
   async function sendServerTx(instructions: TransactionInstruction[], signers: ServerKeyName[]): Promise<TxResult> {
-    const tx = await buildTx(instructions, signers);
-    if (tx.signature === null) throw new Error("서버 서명에 실패함");
-    return submit(tx.serialize(), utils.bytes.bs58.encode(tx.signature));
+    return submit(await buildTx(instructions, signers));
   }
 
   async function buildInvestorTx(
@@ -359,20 +368,22 @@ export function createChainService(config: ChainConfig): ChainService {
   }
 
   async function status(): Promise<ServiceStatus> {
-    let relayerLamports = 0;
-    let rpcHealthy = true;
-    try {
-      relayerLamports = await rpc.call((connection) => connection.getBalance(relayer));
-    } catch {
-      rpcHealthy = false;
-    }
+    // A failed balance read is reported as unknown, never as an empty relayer.
+    const relayerLamports = await rpc.call((connection) => connection.getBalance(relayer)).catch(() => null);
     const roles = Object.fromEntries([...roleByAddress].map(([address, role]) => [role, address])) as Record<RoleName, string>;
+    const closedBelow = (threshold: number) =>
+      relayerLamports === null ? "rpc_unavailable" : relayerLamports < threshold ? "relayer_low" : null;
+    const sessionsClosedReason = closedBelow(config.sessionMinLamports);
+    const mutationsClosedReason = closedBelow(config.mutationMinLamports);
     return {
       cluster: config.cluster,
       programId: PROGRAM_ID.toBase58(),
-      rpcHealthy,
+      rpcHealthy: relayerLamports !== null,
       relayerLamports,
-      sessionsOpen: rpcHealthy && relayerLamports >= config.sessionMinLamports,
+      sessionsOpen: sessionsClosedReason === null,
+      sessionsClosedReason,
+      mutationsOpen: mutationsClosedReason === null,
+      mutationsClosedReason,
       referencePoolId: config.referencePoolId,
       settlementMint: settlementMint.toBase58(),
       roles,
@@ -381,6 +392,10 @@ export function createChainService(config: ChainConfig): ChainService {
 
   async function createSession(investorAddressText: string): Promise<SessionInfo> {
     const visitor = pubkey(investorAddressText, "투자자");
+    // A server-held key as the visitor would mix the visitor's holdings with a role or a preset investor.
+    if (Object.values(keys).some((key) => key.publicKey.equals(visitor))) {
+      throw new ChainError("invalid_request", "서버가 보관하는 키의 주소는 방문자 지갑으로 쓸 수 없음");
+    }
     const [{ tokenProgram }, relayerLamports] = await Promise.all([
       boot(),
       rpc.call((connection) => connection.getBalance(relayer)),
@@ -691,8 +706,10 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
-  // Bodies are fetched in JSON-RPC batches; endpoints that refuse batch
-  // requests are served one signature at a time with bounded concurrency.
+  // Bodies are fetched in JSON-RPC batches. Only an endpoint that refuses
+  // batch requests as such is served one signature at a time; after a rate
+  // limit or a timeout more requests would make things worse, so those
+  // records are returned without a body.
   async function fetchTransactions(signatures: string[]): Promise<(VersionedTransactionResponse | null)[]> {
     const options = { commitment: "confirmed", maxSupportedTransactionVersion: 0 } as const;
     const responses: (VersionedTransactionResponse | null)[] = [];
@@ -700,12 +717,19 @@ export function createChainService(config: ChainConfig): ChainService {
       const chunk = signatures.slice(start, start + TX_BATCH_SIZE);
       try {
         responses.push(...(await rpc.call((connection) => connection.getTransactions(chunk, options))));
-      } catch {
+      } catch (error) {
+        const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : String(error);
+        if (!/batch/i.test(cause)) {
+          responses.push(...chunk.map(() => null));
+          continue;
+        }
         for (let offset = 0; offset < chunk.length; offset += TX_SINGLE_CONCURRENCY) {
           const group = chunk.slice(offset, offset + TX_SINGLE_CONCURRENCY);
           responses.push(
             ...(await Promise.all(
-              group.map((signature) => rpc.call((connection) => connection.getTransaction(signature, options))),
+              group.map((signature) =>
+                rpc.call((connection) => connection.getTransaction(signature, options)).catch(() => null),
+              ),
             )),
           );
         }
@@ -716,7 +740,11 @@ export function createChainService(config: ChainConfig): ChainService {
 
   // Confirmed transactions never change, so decoded records are kept by signature.
   const recordCache = new Map<string, TxRecord>();
-  async function listTransactions(poolId: string, limit: number = DEFAULT_TX_LIMIT): Promise<TxRecord[]> {
+  async function listTransactions(poolId: string, requested: number = DEFAULT_TX_LIMIT): Promise<TxRecord[]> {
+    if (!Number.isSafeInteger(requested) || requested < 1) {
+      throw new ChainError("invalid_request", `조회 건수는 1 이상의 정수여야 함: ${requested}`);
+    }
+    const limit = Math.min(requested, MAX_TX_LIMIT);
     const pool = poolAddresses(parsePoolId(poolId)).pool;
     const [cap, signatures] = await Promise.all([
       investorCap(pool.toBase58()),
@@ -732,8 +760,8 @@ export function createChainService(config: ChainConfig): ChainService {
       if (cached !== undefined) return cached;
       const response = fetched.get(entry.signature) ?? null;
       if (response === null) {
-        // The node lists the signature but cannot serve the body yet; report
-        // what the list itself says and do not cache.
+        // The body is not available (not served yet, rate limit, timeout);
+        // report what the list itself says and do not cache.
         return {
           signature: entry.signature,
           explorerUrl: explorerTx(entry.signature),
@@ -768,10 +796,23 @@ export function createChainService(config: ChainConfig): ChainService {
     });
   }
 
+  // State of a voyage account as the lower-case variant name, or null while it does not exist.
+  async function voyageState(voyage: PublicKey): Promise<string | null> {
+    const info = await rpc.call((connection) => connection.getAccountInfo(voyage));
+    return info === null ? null : Object.keys(decode<VoyageAccount>("voyage", info).status)[0];
+  }
+
+  // The role actions below refuse a call that could change nothing (already
+  // submitted, verified, settled or active) before sending, so that repeats
+  // cannot drain the relayer. Every other rejection is left to the program
+  // and lands on chain.
   async function submitVoyage(poolId: string, imo: number, voyageNo: number): Promise<TxResult> {
     const input = requireVoyageFixture(imo, voyageNo).program_input;
     const pool = poolAddresses(parsePoolId(poolId)).pool;
     const vessel = vesselAddress(pool, imo);
+    if ((await voyageState(voyageAddress(vessel, voyageNo))) !== null) {
+      throw new ChainError("refused", "이미 제출된 항차");
+    }
     const instruction = await program.methods
       .submitVoyage({
         voyageNo: input.voyage_no,
@@ -817,6 +858,9 @@ export function createChainService(config: ChainConfig): ChainService {
     if (fuelPrice === undefined) throw new Error(`가격 자료에 없는 연료 등급: ${grade}`);
     const pool = poolAddresses(parsePoolId(poolId)).pool;
     const vessel = vesselAddress(pool, imo);
+    const state = await voyageState(voyageAddress(vessel, voyageNo));
+    if (state === "rejected") throw new ChainError("refused", "이미 반려된 항차");
+    if (state !== null && state !== "submitted") throw new ChainError("refused", "이미 검증된 항차");
     const instruction = await program.methods
       .verifyVoyage(approve, reasonCode, new BN(fuelPrice), new BN(PRICES.eua_price_krw_per_tonne), PRICES.price_date)
       .accountsStrict({
@@ -832,6 +876,9 @@ export function createChainService(config: ChainConfig): ChainService {
     const addresses = poolAddresses(parsePoolId(poolId));
     const { tokenProgram, feeVault } = await boot();
     const vessel = vesselAddress(addresses.pool, imo);
+    if ((await voyageState(voyageAddress(vessel, voyageNo))) === "settled") {
+      throw new ChainError("refused", "이미 정산된 항차");
+    }
     const owner = keys.owner.publicKey;
     const ownerToken = ataAddress(owner, settlementMint, tokenProgram);
     const instruction = await program.methods
@@ -860,6 +907,11 @@ export function createChainService(config: ChainConfig): ChainService {
   async function activatePool(poolId: string): Promise<TxResult> {
     const addresses = poolAddresses(parsePoolId(poolId));
     const { tokenProgram } = await boot();
+    const info = await rpc.call((connection) => connection.getAccountInfo(addresses.pool));
+    if (info === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
+    if (poolStatus(decode<PoolAccount>("pool", info).status) !== "Subscribing") {
+      throw new ChainError("refused", "이미 활성화된 풀");
+    }
     const instruction = await program.methods
       .activatePool()
       .accountsStrict({
@@ -1010,7 +1062,7 @@ export function createChainService(config: ChainConfig): ChainService {
     // An expired transaction can never land; fail now instead of waiting for the confirmation timeout.
     const valid = await rpc.call((connection) => connection.isBlockhashValid(blockhash, { commitment: "processed" }));
     if (!valid.value) throw new ChainError("refused", "만료된 트랜잭션(블록해시 만료): 다시 만들어 서명해야 함");
-    return submit(tx.serialize(), utils.bytes.bs58.encode(tx.signature));
+    return submit(tx);
   }
 
   return {

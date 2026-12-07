@@ -1,4 +1,4 @@
-// Reference implementation of the saving calculation (docs/PROGRAM.md).
+// Reference implementation of the saving calculation (docs/PROGRAM.md section 4).
 // Integer arithmetic only: every product is exact in BigInt and every
 // division floors, in the same order as `programs/alpha/src/math.rs`.
 

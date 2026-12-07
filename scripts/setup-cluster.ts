@@ -10,7 +10,6 @@
 // 5. web/.env.local and .private/env.<cluster> (cluster settings, role keys, session secret)
 
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { BN } from "@anchor-lang/core";
@@ -40,11 +39,13 @@ import {
 } from "../web/src/chain/program.ts";
 import { KEY_ENV, type ServerKeyName } from "../web/src/chain/service.ts";
 import {
+  DEPLOYER_RESERVE_LAMPORTS,
+  FULL_SESSION_SOL,
   ROLE_KEY_DIR,
-  ROOT,
   WEB_ENV_FILE,
   clusterEnvFile,
   clusterFromArgs,
+  deployerKeypair,
   loadOrCreateKeypair,
   readEnvFile,
   writeEnvFile,
@@ -53,7 +54,8 @@ import {
 const FEE_BPS = 200;
 const BPF_LOADER_UPGRADEABLE = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");
 const DEFAULT_RPC = { localnet: "http://127.0.0.1:8899", devnet: "https://api.devnet.solana.com" } as const;
-const DEFAULT_RELAYER_SOL = { localnet: 100, devnet: 2 } as const;
+// devnet: the session threshold (0.3 SOL) plus about 15 full sessions.
+const DEFAULT_RELAYER_SOL = { localnet: 100, devnet: 0.3 + 15 * FULL_SESSION_SOL } as const;
 
 const KEY_FILE: Record<ServerKeyName, string> = {
   admin: "admin.json",
@@ -96,11 +98,6 @@ if (programDataInfo === null || !programInfo.owner.equals(BPF_LOADER_UPGRADEABLE
   throw new Error("the program is not upgradeable: deploy it with the upgradeable loader (scripts/localnet.sh, scripts/deploy-devnet.sh)");
 }
 const upgradeAuthority = programDataInfo.data[12] === 1 ? new PublicKey(programDataInfo.data.subarray(13, 45)) : null;
-if (upgradeAuthority === null || !upgradeAuthority.equals(keys.admin.publicKey)) {
-  throw new Error(
-    `the program's upgrade authority is ${upgradeAuthority?.toBase58() ?? "none"}, expected the admin role key ${keys.admin.publicKey.toBase58()}`,
-  );
-}
 
 // Relayer SOL.
 const targetLamports = Math.round(relayerSol * LAMPORTS_PER_SOL);
@@ -110,18 +107,29 @@ if (balance < targetLamports) {
     const signature = await connection.requestAirdrop(relayer.publicKey, targetLamports - balance);
     await connection.confirmTransaction({ signature, ...(await connection.getLatestBlockhash()) }, "confirmed");
   } else {
-    const deployerFile = join(ROOT, ".private", "keys", "deployer.json");
-    if (!existsSync(deployerFile)) throw new Error(`missing ${deployerFile}: cannot fund the relayer on devnet`);
-    const deployer = loadOrCreateKeypair(deployerFile);
-    await sendAndConfirmTransaction(
-      connection,
-      new Transaction().add(
-        SystemProgram.transfer({ fromPubkey: deployer.publicKey, toPubkey: relayer.publicKey, lamports: targetLamports - balance }),
-      ),
-      [deployer],
-    );
+    // Send what the deployer can spare; a partly funded relayer still serves fewer sessions.
+    const deployer = deployerKeypair();
+    const spare = (await connection.getBalance(deployer.publicKey)) - DEPLOYER_RESERVE_LAMPORTS;
+    const lamports = Math.min(targetLamports - balance, Math.max(0, spare));
+    if (lamports < targetLamports - balance) {
+      console.warn(
+        `warning: the deployer can spare ${(Math.max(0, spare) / LAMPORTS_PER_SOL).toFixed(3)} SOL of the ` +
+          `${((targetLamports - balance) / LAMPORTS_PER_SOL).toFixed(3)} SOL the relayer needs; ` +
+          "top up later with `pnpm fund:relayer --sol <n>`",
+      );
+    }
+    if (lamports > 0) {
+      await sendAndConfirmTransaction(
+        connection,
+        new Transaction().add(
+          SystemProgram.transfer({ fromPubkey: deployer.publicKey, toPubkey: relayer.publicKey, lamports }),
+        ),
+        [deployer],
+      );
+    }
   }
-  console.log(`relayer funded: ${((targetLamports - balance) / LAMPORTS_PER_SOL).toFixed(3)} SOL added`);
+  const funded = await connection.getBalance(relayer.publicKey);
+  console.log(`relayer funded: ${((funded - balance) / LAMPORTS_PER_SOL).toFixed(3)} SOL added`);
 }
 
 // tKRW mint: a plain SPL Token mint, because a Token-2022 transfer fee
@@ -168,6 +176,13 @@ if (tokenInfos.some((info) => info === null)) {
 // the local role keys.
 const configInfo = await connection.getAccountInfo(CONFIG_ADDRESS);
 if (configInfo === null) {
+  // Only the first initialization needs the admin to be the upgrade
+  // authority; afterwards the authority may be moved to an offline key.
+  if (upgradeAuthority === null || !upgradeAuthority.equals(keys.admin.publicKey)) {
+    throw new Error(
+      `the program's upgrade authority is ${upgradeAuthority?.toBase58() ?? "none"}, expected the admin role key ${keys.admin.publicKey.toBase58()}`,
+    );
+  }
   const instruction = await program.methods
     .initializeConfig(keys.accountManager.publicKey, FEE_BPS)
     .accountsStrict({
@@ -215,7 +230,8 @@ const entries: Record<string, string> = {
   ...(fallbackUrl === undefined || fallbackUrl === "" ? {} : { ALPHA_RPC_FALLBACK_URL: fallbackUrl }),
   ALPHA_SETTLEMENT_MINT: mint.publicKey.toBase58(),
   ALPHA_REFERENCE_POOL_ID: referencePoolId,
-  ALPHA_SESSION_MIN_LAMPORTS: previous.ALPHA_SESSION_MIN_LAMPORTS ?? "500000000",
+  ALPHA_SESSION_MIN_LAMPORTS: previous.ALPHA_SESSION_MIN_LAMPORTS ?? "300000000",
+  ALPHA_MUTATION_MIN_LAMPORTS: previous.ALPHA_MUTATION_MIN_LAMPORTS ?? "20000000",
   // Signs the web server's session cookies; kept across runs so that open sessions survive.
   ALPHA_SESSION_SECRET: previous.ALPHA_SESSION_SECRET || randomBytes(32).toString("hex"),
 };
@@ -226,7 +242,8 @@ writeEnvFile(envFile, entries);
 writeEnvFile(WEB_ENV_FILE, entries);
 
 console.log(`cluster ${cluster} ready`);
-console.log(`  admin    ${keys.admin.publicKey.toBase58()} (config.admin and upgrade authority)`);
+console.log(`  admin    ${keys.admin.publicKey.toBase58()} (config.admin)`);
+console.log(`  upgrade  ${upgradeAuthority?.toBase58() ?? "none"} (program upgrade authority)`);
 console.log(`  rpc      ${rpcUrl}`);
 console.log(`  program  ${PROGRAM_ID.toBase58()}`);
 console.log(`  tKRW     ${mint.publicKey.toBase58()}`);

@@ -20,6 +20,11 @@
 //   (approve_investor: 적격 승인 / 적격 해제).
 // - Investor classes: tier 1 = 일반투자자 (per-investor cap applies), tier 2 =
 //   전문투자자 (no cap). InvestorView gained `tierName` and `capApplies`.
+// - ServiceStatus: `relayerLamports` is null when the balance is unknown;
+//   `mutationsOpen`, `sessionsClosedReason` and `mutationsClosedReason` added.
+// - submitVoyage, verifyVoyage, settleVoyage and activatePool reject with
+//   code "refused" and send nothing when the voyage or pool is already past
+//   that step. listTransactions caps `limit` at 100.
 // - Session composition: a professional investor and a retail counterparty
 //   subscribe before the visitor. SessionInfo gained `parties` and
 //   `unapprovedWallet`; `ineligibleWallet` now has an Investor account marked
@@ -307,8 +312,16 @@ export interface ServiceStatus {
   cluster: Cluster;
   programId: string;
   rpcHealthy: boolean;
-  relayerLamports: number;
-  sessionsOpen: boolean; // false when the relayer balance is below the threshold
+  // null when the balance could not be read (rpcHealthy is false then).
+  relayerLamports: number | null;
+  // New sessions: relayer balance at or above the session threshold.
+  sessionsOpen: boolean;
+  sessionsClosedReason: "relayer_low" | "rpc_unavailable" | null;
+  // Changes to existing sessions: relayer balance at or above the (lower)
+  // mutation threshold, so that open sessions can still be finished after
+  // new ones are stopped.
+  mutationsOpen: boolean;
+  mutationsClosedReason: "relayer_low" | "rpc_unavailable" | null;
   referencePoolId: string | null;
   settlementMint: string;
   roles: Record<RoleName, string>; // public keys

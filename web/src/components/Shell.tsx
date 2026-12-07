@@ -97,6 +97,11 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
     startSession,
     busy,
   } = useSession();
+  // Why the server takes no new session or no change at all right now.
+  const closed = !status
+    ? null
+    : (status.sessionsClosedReason ??
+      (status.mutationsOpen ? null : status.rpcHealthy ? "relayer_low" : "rpc_unavailable"));
   // Without a usable session nothing can be changed; starting one is then
   // the main action of every screen.
   const usable = session !== null && !sessionExpired;
@@ -136,6 +141,11 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
             </Button>
           ) : null}
           <span className={styles.poolBarSpacer} />
+          {closed ? (
+            <Tag type="red" size="md">
+              {closed === "rpc_unavailable" ? "RPC 응답 없음" : "릴레이어 잔액 부족"}
+            </Tag>
+          ) : null}
           <Button
             ref={launcher}
             kind={status && !usable ? "primary" : "tertiary"}

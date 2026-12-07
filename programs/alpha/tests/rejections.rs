@@ -1,4 +1,4 @@
-//! Every rejection path listed in docs/PROGRAM.md plus the input validations.
+//! Every rejection path of the instructions plus the input validations.
 
 mod common;
 

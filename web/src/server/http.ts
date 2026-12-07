@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import type { ChainErrorCode } from "@/chain/contract";
 import { ChainError } from "@/chain/failures";
 import { guardStatus } from "@/server/chain";
-import { createCallLimiter } from "./limits.ts";
+import { createCallLimiter, createSessionLimiter } from "./limits.ts";
+import { postRejection } from "./origin.ts";
 import { normalizePoolId, samePoolId } from "./pool-id.ts";
 import { signSession, verifySession, type SessionClaims } from "./token.ts";
 
@@ -22,19 +23,6 @@ export class RequestError extends Error {
   ) {
     super(reason);
   }
-}
-
-// The chain layer words its own failures in Korean, ready for display. Any
-// other message comes from the RPC client or the network stack and is logged
-// on the server instead of being shown.
-function reasonOf(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
-  const line = message.split("\n")[0].trim().slice(0, 200);
-  if (/[가-힣]/.test(line)) return line;
-  const cluster = process.env.ALPHA_CLUSTER ?? "";
-  return /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|socket|timed? ?out|network/i.test(message)
-    ? `${cluster} RPC 응답 없음`.trim()
-    : `${cluster} RPC 요청 실패`.trim();
 }
 
 /** Runs a handler and maps every failure to { error: { reason } }. */
@@ -58,12 +46,21 @@ export async function respond<T>(
         { status: CHAIN_ERROR_STATUS[cause.code] },
       );
     }
+    // Anything else is a fault of this server. Its message may name hosts,
+    // paths or keys, so it stays in the server log.
     console.error(cause);
-    return NextResponse.json({ error: { reason: reasonOf(cause) } }, { status: 502 });
+    return NextResponse.json({ error: { reason: "서버 오류" } }, { status: 500 });
   }
 }
 
+/**
+ * JSON object body of a POST. Refuses requests that do not come from this
+ * site's own pages or do not carry JSON before reading anything.
+ */
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  const rejection = postRejection(request.headers, host);
+  if (rejection) throw new RequestError(rejection.reason, rejection.status);
   try {
     const body: unknown = await request.json();
     if (body && typeof body === "object" && !Array.isArray(body)) {
@@ -168,7 +165,7 @@ export function sessionOf(request: Request): SessionClaims | null {
  * Gate for every state-changing route. The caller must hold a valid session
  * token, may only touch the pool the token was issued for, never the
  * reference pool, and is held to the per-session call allowance. Nothing is
- * sent while the relayer balance is below the session threshold.
+ * sent while the chain layer reports changes closed.
  */
 export async function authorizeMutation(
   request: Request,
@@ -183,8 +180,13 @@ export async function authorizeMutation(
   if (samePoolId(claims.poolId, status.referencePoolId)) {
     throw new RequestError("기준 풀은 조회 전용", 403);
   }
-  if (!status.sessionsOpen) {
-    throw new RequestError("트랜잭션 일시 중단 · 릴레이어 잔액 부족", 503);
+  if (!status.mutationsOpen) {
+    throw new RequestError(
+      status.rpcHealthy
+        ? "트랜잭션 일시 중단 · 릴레이어 잔액 부족"
+        : "트랜잭션 일시 중단 · RPC 응답 없음",
+      503,
+    );
   }
   takeCall ??= createCallLimiter(
     limitOf("SESSION_CALLS_PER_MINUTE", 30),
@@ -196,11 +198,6 @@ export async function authorizeMutation(
   return claims;
 }
 
-// Per-IP daily allowance for new sessions. Counters live in process memory:
-// each server instance enforces the limit on its own.
-const DAY_MS = 86_400_000;
-const sessionCounts = new Map<string, { day: number; count: number }>();
-
 // Only headers written by the hosting platform identify the client;
 // x-forwarded-for is client-controlled and is ignored.
 function clientIp(request: Request): string {
@@ -208,15 +205,25 @@ function clientIp(request: Request): string {
   return vercel?.split(",")[0].trim() || request.headers.get("x-real-ip")?.trim() || "local";
 }
 
-export function takeSessionSlot(request: Request): void {
-  const limit = limitOf("SESSION_DAILY_LIMIT", 10);
-  const ip = clientIp(request);
-  const day = Math.floor(Date.now() / DAY_MS);
-  const entry = sessionCounts.get(ip);
-  const count = entry && entry.day === day ? entry.count : 0;
-  if (count >= limit) throw new RequestError(`새 데모 하루 한도 도달 · ${limit}회`, 429);
-  sessionCounts.set(ip, { day, count: count + 1 });
-  if (sessionCounts.size > 10_000) {
-    for (const [key, value] of sessionCounts) if (value.day !== day) sessionCounts.delete(key);
+let takeSession: ReturnType<typeof createSessionLimiter> | null = null;
+
+/**
+ * Takes one new-session slot for the caller and returns its release, to be
+ * called when the creation fails. Counters live in process memory: each
+ * server instance enforces the limits on its own.
+ */
+export function takeSessionSlot(request: Request): () => void {
+  const daily = limitOf("SESSION_DAILY_LIMIT", 20);
+  const hourly = limitOf("SESSION_HOURLY_GLOBAL_LIMIT", 30);
+  takeSession ??= createSessionLimiter(daily, hourly);
+  const slot = takeSession(clientIp(request), Date.now());
+  if (slot.verdict !== "ok") {
+    throw new RequestError(
+      slot.verdict === "ip"
+        ? `새 데모 하루 한도 도달 · ${daily}회`
+        : "새 데모 시간당 한도 도달 · 잠시 뒤 재시도",
+      429,
+    );
   }
+  return slot.release;
 }

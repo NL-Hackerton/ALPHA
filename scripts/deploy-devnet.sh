@@ -23,6 +23,11 @@ ADMIN_KEY="$ROOT/.private/keys/roles/admin.json"
 # A fixed buffer keypair lets a rerun resume an interrupted upload.
 BUFFER_KEY="$ROOT/.private/keys/deploy-buffer.json"
 MARGIN_LAMPORTS=500000000
+# Relayer budget written by setup-cluster: the 0.3 SOL session threshold plus
+# 15 full sessions at 0.125 SOL each (measured by scripts/e2e.ts).
+RELAYER_TARGET_LAMPORTS=2175000000
+SESSION_LAMPORTS=125000000
+SESSION_THRESHOLD_LAMPORTS=300000000
 
 for file in "$PROGRAM_SO" "$DEPLOYER_KEY" "$PROGRAM_KEY"; do
   if [ ! -f "$file" ]; then
@@ -68,6 +73,18 @@ if [ "$BALANCE_LAMPORTS" -lt "$REQUIRED_LAMPORTS" ]; then
   exit 1
 fi
 
+# After the deploy one rent stays locked in the program; the rest can go to
+# the relayer. setup-cluster sends what is available and warns when short.
+AFTER_DEPLOY_LAMPORTS=$((BALANCE_LAMPORTS - RENT_LAMPORTS - 20000000))
+if [ "$AFTER_DEPLOY_LAMPORTS" -lt "$RELAYER_TARGET_LAMPORTS" ]; then
+  SESSIONS=$(( (AFTER_DEPLOY_LAMPORTS - SESSION_THRESHOLD_LAMPORTS) / SESSION_LAMPORTS ))
+  if [ "$SESSIONS" -lt 0 ]; then SESSIONS=0; fi
+  echo "warning: about $(lamports_to_sol "$AFTER_DEPLOY_LAMPORTS") SOL will be left for the relayer," >&2
+  echo "  short of its $(lamports_to_sol "$RELAYER_TARGET_LAMPORTS") SOL budget: roughly $SESSIONS full sessions (0.125 SOL each)" >&2
+  echo "  before new sessions stop. Deploy + full budget needs $(lamports_to_sol $((RENT_LAMPORTS + 20000000 + RELAYER_TARGET_LAMPORTS))) SOL;" >&2
+  echo "  top up later with: pnpm fund:relayer --sol <n>" >&2
+fi
+
 if ! solana program deploy \
   --url "$RPC_URL" \
   --keypair "$DEPLOYER_KEY" \
@@ -92,3 +109,22 @@ solana program show --url "$RPC_URL" "$PROGRAM_ID"
 cd "$ROOT"
 ALPHA_RPC_URL="$RPC_URL" pnpm -s setup:devnet
 echo "deployed and initialized: config.admin = $ADMIN"
+
+cat <<EOF
+
+Upgrade authority
+  The admin role key is the program's upgrade authority right now, and the
+  same key is in the web server's environment (ALPHA_KEY_ADMIN). Whoever
+  reads that environment could replace the program. Now that initialize_config
+  has run, move the authority to the offline deployer key (not run for you):
+
+    solana program set-upgrade-authority $PROGRAM_ID \\
+      --url $RPC_URL --keypair $DEPLOYER_KEY \\
+      --upgrade-authority $ADMIN_KEY \\
+      --new-upgrade-authority $DEPLOYER_KEY
+
+  Nothing else depends on the upgrade authority: create_pool, register_vessel
+  and activate_pool check config.admin only, and only initialize_config reads
+  the program data account. The server keeps working with the admin key, and
+  setup-cluster and later upgrades (signed by the deployer) are unaffected.
+EOF

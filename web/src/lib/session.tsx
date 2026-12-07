@@ -218,7 +218,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       recheckSession,
       dropSession,
       // Off until the server has confirmed the session.
-      canMutate: !isReference && poolId !== null && grant !== undefined && !sessionExpired,
+      canMutate:
+        !isReference &&
+        poolId !== null &&
+        grant !== undefined &&
+        !sessionExpired &&
+        status?.mutationsOpen === true,
       creating,
       createError,
       setupTransactions,

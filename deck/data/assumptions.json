@@ -1,0 +1,96 @@
+{
+  "note_ko": "장표의 계산 전제. tag는 SPEC의 표시 규칙을 따른다(문헌, 문헌-요약, 가정). calc.mjs가 이 값과 ../data/*.json만으로 figures.json을 만든다.",
+  "issuance": {
+    "capex_usd_base": 2000000,
+    "capex_usd_base_basis": "Metzger(2021)의 로터세일 2기 가정값 [가정]",
+    "capex_usd_high": 3000000,
+    "capex_usd_high_basis": "GCMD가 밝힌 통상 설치비 300만~500만 달러의 하한 [문헌-요약]",
+    "fee_rate": 0.02,
+    "fee_rate_basis": "조각투자 샌드박스 사례의 공모·주관 수수료 합 약 2% 발언 [문헌]",
+    "fixed_cost_pool_krw": 100000000,
+    "fixed_cost_per_extra_ship_krw": 10000000,
+    "fixed_cost_basis": "법률 자문 등 1억 원 이상 발언에서 풀당 1억 원, 선박 1척 추가마다 1,000만 원 [가정]",
+    "pool_sizes": [
+      1,
+      5,
+      12
+    ],
+    "reference_issue_krw": 3000000000
+  },
+  "cashflow": {
+    "fuel_t_per_day": 30,
+    "sea_days_per_year": 250,
+    "eu_voyage_share": 0.4,
+    "eu_coverage": 0.5,
+    "fuel_grade": "LFO",
+    "bau": 0.01,
+    "uncertainty": 0.015,
+    "actual_saving_rates": [
+      0.06,
+      0.08,
+      0.1
+    ],
+    "pool_ships": 5,
+    "maturity_years": 10,
+    "payback_limit_years": 10,
+    "profiles": [
+      {
+        "key": "base",
+        "label": "일 30 t × 연 250 해상일",
+        "basis": "모의 선박과 같은 Kamsarmax 급 가정 [가정]",
+        "fuel_t_per_day": 30,
+        "sea_days_per_year": 250,
+        "capex_usd": [
+          2000000,
+          3000000
+        ]
+      },
+      {
+        "key": "metzger",
+        "label": "일 40.7 t × 연 300 해상일",
+        "basis": "Metzger(2021) 사례 선박: IFO380 일 45 t(VLSFO 환산 약 40.7 t), 연 약 300 해상일, 로터세일 2기 200만 달러 [문헌]",
+        "fuel_t_per_day": 40.7,
+        "fuel_t_per_day_ifo380": 45,
+        "sea_days_per_year": 300,
+        "capex_usd": [
+          2000000
+        ]
+      }
+    ],
+    "options": {
+      "base_profile": "base",
+      "base_capex_usd": 2000000,
+      "base_rate": 0.08,
+      "onoff_uncertainty": 0.005,
+      "onoff_basis": "센서 기반 on/off 시험으로 보수 계수를 1.5%에서 0.5%로 줄인다고 둠 [가정]"
+    }
+  },
+  "business": {
+    "registration_fee_krw": 30000000,
+    "base_saving_rate": 0.08,
+    "stages": [
+      {
+        "key": "pilot",
+        "ships": 3
+      },
+      {
+        "key": "domestic",
+        "penetration": 0.1,
+        "population_key": "kr_verified_ships"
+      },
+      {
+        "key": "overseas",
+        "penetration": 0.1,
+        "population_key": "bulk_fuel_gt0_ships"
+      }
+    ]
+  },
+  "example_route": {
+    "distance_nm": 10878,
+    "speed_kn": 14,
+    "fuel_t_per_day": 30,
+    "saving_rate": 0.08,
+    "ef": 3.151,
+    "eu_coverage": 0.5
+  }
+}

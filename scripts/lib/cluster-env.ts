@@ -13,6 +13,20 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const ROLE_KEY_DIR = join(ROOT, ".private", "keys", "roles");
 export const WEB_ENV_FILE = join(ROOT, "web", ".env.local");
 
+// Relayer SOL one session costs when taken to the end (9 setup transactions,
+// 7 voyages submitted, verified and settled, claims, transfers, approvals),
+// as measured by scripts/e2e.ts on localnet: 0.122 SOL, almost all of it
+// rent. Rounded up.
+export const FULL_SESSION_SOL = 0.125;
+/** Smallest balance the deployer keeps for its own fees. */
+export const DEPLOYER_RESERVE_LAMPORTS = 10_000_000;
+
+export function deployerKeypair(): Keypair {
+  const file = join(ROOT, ".private", "keys", "deployer.json");
+  if (!existsSync(file)) throw new Error(`missing ${file}: the deployer funds the relayer on devnet`);
+  return loadOrCreateKeypair(file);
+}
+
 export function clusterEnvFile(cluster: Cluster): string {
   return join(ROOT, ".private", `env.${cluster}`);
 }

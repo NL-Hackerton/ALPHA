@@ -47,8 +47,13 @@ export function guardStatus(): Promise<ServiceStatus> {
   if (guard && now - guard.at < GUARD_TTL_MS) return guard.value;
   const value = chain().status();
   guard = { at: now, value };
-  value.catch(() => {
+  const drop = () => {
     if (guard?.value === value) guard = null;
-  });
+  };
+  // An answer taken while the RPC was down says nothing about the balance;
+  // the next request asks again.
+  value.then((status) => {
+    if (!status.rpcHealthy) drop();
+  }, drop);
   return value;
 }

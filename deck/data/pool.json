@@ -1,0 +1,12 @@
+{
+  "note_ko": "라이브 데모 풀(세션 풀과 기준 풀 공통)의 create_pool 설정값. 발행 총액은 data/vessels.json의 설비 투자비 합에서 계산한다.",
+  "unit_price_krw": 10000,
+  "investor_cap_arg_krw": 30000000,
+  "investor_cap_pct_of_issue": 5,
+  "fee_bps": 200,
+  "reserve_bps": 500,
+  "investor_bps": 8075,
+  "owner_bps": 1425,
+  "reserve_target_krw": 50000000,
+  "charterer_share_bps": 9000
+}
