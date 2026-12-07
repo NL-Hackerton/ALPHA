@@ -21,11 +21,20 @@ type Body = Record<string, unknown>;
 
 // Each entry validates its own input and forwards to one ChainService method.
 // Wallet inputs are limited to the wallets created for the caller's session.
-const sessionWallets = (s: SessionClaims) => [s.investor, s.counterparty, s.ineligibleWallet];
+const sessionWallets = (s: SessionClaims) => [
+  s.investor,
+  s.counterparty,
+  s.ineligibleWallet,
+  s.unapprovedWallet,
+];
 const self = (value: unknown, s: SessionClaims) =>
   walletOf(value, [s.investor], "세션 투자자 지갑만 가능");
 const recipient = (value: unknown, s: SessionClaims) =>
-  walletOf(value, [s.counterparty, s.ineligibleWallet], "받는 지갑은 세션의 상대 지갑만 가능");
+  walletOf(
+    value,
+    [s.counterparty, s.ineligibleWallet, s.unapprovedWallet],
+    "받는 지갑은 세션의 상대 지갑만 가능",
+  );
 
 const ACTIONS: Record<
   string,

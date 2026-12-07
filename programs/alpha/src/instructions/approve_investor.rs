@@ -53,6 +53,26 @@ pub struct ApproveInvestor<'info> {
 }
 
 pub fn handle_approve_investor(ctx: Context<ApproveInvestor>, eligible: bool, tier: u8) -> Result<()> {
+    require!(
+        tier == TIER_RETAIL || tier == TIER_PROFESSIONAL,
+        AlphaError::InvalidTier
+    );
+    // A holder above the cap cannot be reclassified as retail; the excess
+    // must be transferred out first. A new Investor holds zero units.
+    if tier == TIER_RETAIL {
+        let pool = &ctx.accounts.pool;
+        let holding_krw = ctx
+            .accounts
+            .investor
+            .units
+            .checked_mul(pool.unit_price_krw)
+            .ok_or(AlphaError::MathOverflow)?;
+        require!(
+            holding_krw <= pool.investor_cap_krw,
+            AlphaError::InvestorCapExceeded
+        );
+    }
+
     // DefaultAccountState(Frozen) on the mint makes the new account frozen;
     // it stays frozen outside program instructions.
     associated_token::create_idempotent(CpiContext::new(

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Button,
   Dropdown,
   NumberInput,
   SkeletonText,
@@ -12,72 +11,79 @@ import {
   Tabs,
   Tile,
 } from "@carbon/react";
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { InvestorView, PoolView } from "@/chain/contract";
-import { Address, BlockHead, BoolTag, Cell, Field, Fields, NoteTag, ui } from "@/components/basics";
+import {
+  Address,
+  BlockHead,
+  BoolTag,
+  carbonText,
+  Cell,
+  Field,
+  Fields,
+  NoteTag,
+  TAB_SCROLL,
+  ui,
+} from "@/components/basics";
 import { Screen, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { byInstruction, TxTable } from "@/components/TxTable";
-import { TxAction } from "@/components/TxAction";
+import { ActionGroup, TxAction } from "@/components/TxAction";
 import { PlainList } from "@/components/voyage";
 import { investorAction, useInvestor } from "@/lib/data";
 import { DASH, int, krw, shortAddress, units } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
+// Value shown where the per-investor cap does not apply to the investor class.
+const NO_CAP = "해당 없음";
+// Units offered for a transfer until the visitor types another quantity.
+const TRANSFER_UNITS = 100;
+
 function Account({ pool, investor }: { pool: PoolView; investor: InvestorView | undefined }) {
-  const { session, status, creating, startSession, busy } = useSession();
+  const { session } = useSession();
   if (session && !investor) {
     return (
       <Tile className={ui.tile}>
         <BlockHead title="내 계정" />
-        <SkeletonText paragraph lineCount={9} />
+        <SkeletonText paragraph lineCount={10} />
       </Tile>
     );
   }
   return (
     <Tile className={ui.tile}>
       <BlockHead title="내 계정" />
-      <div className={ui.stack}>
-        <PlainList
-          label="내 계정"
-          head={["항목", "값"]}
-          rows={
-            investor
-              ? [
-                  ["지갑", <Address key="w" value={investor.wallet} />],
-                  ["적격", <BoolTag key="e" value={investor.eligible} yes="적격" no="미적격" />],
-                  ["tKRW 잔액", krw(investor.tkrwBalance)],
-                  ["보유 좌수", units(investor.units)],
-                  ["청약액", krw(investor.subscribedKrw)],
-                  ["1인 한도", krw(pool.investorCapKrw)],
-                  ["남은 한도", krw(investor.remainingCapKrw)],
-                  ["청구 가능액", krw(investor.claimableKrw)],
-                  ["청구 누계", krw(investor.claimedKrw)],
-                ]
-              : [
-                  ["지갑", DASH],
-                  ["적격", <BoolTag key="e" value={false} yes="적격" no="미적격" />],
-                ]
-          }
-        />
-        {session ? null : (
-          <div>
-            <Button
-              kind="primary"
-              size="md"
-              disabled={!status?.sessionsOpen || creating || busy}
-              onClick={() => void startSession()}
-            >
-              투자자 계정 만들기
-            </Button>
-          </div>
-        )}
-      </div>
+      <PlainList
+        label="내 계정"
+        head={["항목", "값"]}
+        rows={
+          investor
+            ? [
+                ["지갑", <Address key="w" value={investor.wallet} />],
+                ["투자자 구분", investor.tierName ?? DASH],
+                ["적격", <BoolTag key="e" value={investor.eligible} yes="적격" no="미적격" />],
+                ["tKRW 잔액", krw(investor.tkrwBalance)],
+                ["보유 좌수", units(investor.units)],
+                ["청약액", krw(investor.subscribedKrw)],
+                ["1인 한도", investor.capApplies ? krw(pool.investorCapKrw) : NO_CAP],
+                ["남은 한도", investor.capApplies ? krw(investor.remainingCapKrw) : NO_CAP],
+                ["청구 가능액", krw(investor.claimableKrw)],
+                ["청구 누계", krw(investor.claimedKrw)],
+              ]
+            : [
+                ["지갑", DASH],
+                ["투자자 구분", DASH],
+                ["적격", <BoolTag key="e" value={false} yes="적격" no="미적격" />],
+              ]
+        }
+      />
     </Tile>
   );
 }
 
 function Subscribe({ pool, investor }: { pool: PoolView; investor: InvestorView }) {
-  const [count, setCount] = useState(1);
+  // Starts at the largest quantity the cap and the unsold remainder allow.
+  const room = Math.max(1, Math.floor(investor.remainingCapKrw / pool.unitPriceKrw));
+  const [edited, setEdited] = useState<number | null>(null);
+  const count = edited ?? room;
   const amount = count * pool.unitPriceKrw;
   const over = amount - investor.remainingCapKrw;
   return (
@@ -89,14 +95,19 @@ function Subscribe({ pool, investor }: { pool: PoolView; investor: InvestorView 
         step={1}
         value={count}
         allowEmpty={false}
-        onChange={(_event, state) => setCount(Math.max(1, Math.trunc(Number(state.value) || 1)))}
-        warn={over > 0}
+        translateWithId={carbonText}
+        onChange={(_event, state) => setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))}
+        // Only a typed quantity is flagged; the request still goes to the
+        // program, which is what rejects it.
+        warn={edited !== null && over > 0}
         warnText={`한도 초과 ${krw(over)}`}
       />
       <Fields>
         <Field label="1좌 가격">{krw(pool.unitPriceKrw)}</Field>
         <Field label="청약 금액">{krw(amount)}</Field>
-        <Field label="남은 한도">{krw(investor.remainingCapKrw)}</Field>
+        <Field label="남은 한도">
+          {investor.capApplies ? krw(investor.remainingCapKrw) : NO_CAP}
+        </Field>
         <Field label="풀 잔여">{units(pool.targetUnits - pool.soldUnits)}</Field>
       </Fields>
       <TxAction
@@ -112,6 +123,8 @@ function Subscribe({ pool, investor }: { pool: PoolView; investor: InvestorView 
           )
         }
         success={() => `${units(count)} · ${krw(amount)}`}
+        next={{ href: "/registry", label: "계좌관리기관 화면" }}
+        onConfirmed={() => setEdited(null)}
       />
     </div>
   );
@@ -146,25 +159,31 @@ interface Target {
 
 function Transfer({ pool, investor }: { pool: PoolView; investor: InvestorView }) {
   const { session } = useSession();
-  // The server only accepts the two wallets created with this session.
+  // The server only accepts the wallets created with this session.
   const targets: Target[] = session
     ? [
         {
           id: "counterparty",
-          text: `상대 투자자 · 적격 · ${shortAddress(session.counterparty)}`,
+          text: `일반투자자 B · 적격 · ${shortAddress(session.counterparty)}`,
           wallet: session.counterparty,
         },
         {
           id: "ineligible",
-          text: `미적격 지갑 · ${shortAddress(session.ineligibleWallet)}`,
+          text: `적격 해제 지갑 · ${shortAddress(session.ineligibleWallet)}`,
           wallet: session.ineligibleWallet,
+        },
+        {
+          id: "unapproved",
+          text: `미승인 지갑 · ${shortAddress(session.unapprovedWallet)}`,
+          wallet: session.unapprovedWallet,
         },
       ]
     : [];
   const [targetId, setTargetId] = useState("counterparty");
-  const [count, setCount] = useState(1);
+  const [edited, setEdited] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const target = targets.find((item) => item.id === targetId) ?? targets[0];
+  const count = edited ?? Math.max(1, Math.min(TRANSFER_UNITS, investor.units));
   const tooMany = count > investor.units;
   const blocked = () => {
     setChecked(true);
@@ -174,64 +193,72 @@ function Transfer({ pool, investor }: { pool: PoolView; investor: InvestorView }
   const body = { from: investor.wallet, to, units: count };
   return (
     <div className={ui.stack}>
-      <Dropdown
-        id="transfer-target"
-        titleText="받는 지갑"
-        label="받는 지갑"
-        items={targets}
-        itemToString={(item) => item?.text ?? ""}
-        selectedItem={target ?? null}
-        disabled={targets.length === 0}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) setTargetId(selectedItem.id);
-        }}
-      />
-      <NumberInput
-        id="transfer-units"
-        label="수량 (좌)"
-        min={1}
-        step={1}
-        value={count}
-        allowEmpty={false}
-        onChange={(_event, state) => setCount(Math.max(1, Math.trunc(Number(state.value) || 1)))}
-        invalid={checked && tooMany}
-        invalidText={`보유 좌수 초과 · 보유 ${units(investor.units)}`}
-      />
-      <Fields>
-        <Field label="보유 좌수">{units(investor.units)}</Field>
-      </Fields>
-      <TxAction
-        action="명의 변경 반영"
-        label="명의 변경 반영"
-        disabled={!investor.eligible || !target}
-        blocked={blocked}
-        run={(stage) => investorAction(pool.poolId, "transfer", body, stage)}
-        success={() => `${units(count)} → ${shortAddress(to)}`}
-      />
-      <TxAction
-        action="지갑 직접 전송"
-        label="지갑 직접 전송"
-        kind="tertiary"
-        disabled={!investor.eligible || !target}
-        blocked={blocked}
-        run={(stage) => investorAction(pool.poolId, "direct-transfer", body, stage)}
-        success={() => `${units(count)} → ${shortAddress(to)}`}
-      />
+      <div className={ui.fieldRow}>
+        <Dropdown
+          id="transfer-target"
+          titleText="받는 지갑"
+          label="받는 지갑"
+          items={targets}
+          itemToString={(item) => item?.text ?? ""}
+          selectedItem={target ?? null}
+          disabled={targets.length === 0}
+          translateWithId={carbonText}
+          onChange={({ selectedItem }) => {
+            if (selectedItem) setTargetId(selectedItem.id);
+          }}
+        />
+        <NumberInput
+          id="transfer-units"
+          label="수량 (좌)"
+          min={1}
+          step={1}
+          value={count}
+          allowEmpty={false}
+          translateWithId={carbonText}
+          onChange={(_event, state) =>
+            setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))
+          }
+          invalid={checked && tooMany}
+          invalidText={`보유 좌수 초과 · 보유 ${units(investor.units)}`}
+        />
+      </div>
+      <ActionGroup>
+        <TxAction
+          action="명의 변경 반영"
+          label="명의 변경 반영"
+          disabled={!investor.eligible || !target}
+          blocked={blocked}
+          run={(stage) => investorAction(pool.poolId, "transfer", body, stage)}
+          success={() => `${units(count)} → ${shortAddress(to)}`}
+          onConfirmed={() => setEdited(null)}
+        />
+        <TxAction
+          action="지갑 직접 전송"
+          label="지갑 직접 전송"
+          kind="tertiary"
+          disabled={!investor.eligible || !target}
+          blocked={blocked}
+          run={(stage) => investorAction(pool.poolId, "direct-transfer", body, stage)}
+          success={() => `${units(count)} → ${shortAddress(to)}`}
+        />
+      </ActionGroup>
     </div>
   );
 }
 
-function Body({ pool }: { pool: PoolView }) {
+function Body({ pool, skeleton }: { pool: PoolView; skeleton: ReactNode }) {
   const { session, isReference } = useSession();
   const wallet = isReference ? null : session?.investor;
-  const { investor } = useInvestor(wallet);
+  const { investor, loading } = useInvestor(wallet);
+  // The account arrives after the pool; the screen appears once, complete.
+  if (loading) return skeleton;
   return (
     <>
       <Cell lg={10}>
         <Tile className={ui.tile}>
           {investor ? (
             <Tabs>
-              <TabList aria-label="투자자 행동">
+              <TabList aria-label="투자자 행동" {...TAB_SCROLL}>
                 <Tab>청약 반영</Tab>
                 <Tab>청구</Tab>
                 <Tab>명의 변경 반영</Tab>
@@ -281,31 +308,34 @@ function Body({ pool }: { pool: PoolView }) {
   );
 }
 
+// Keyed so the finished screen mounts fresh instead of sliding into place.
+const SKELETON = (
+  <Fragment key="skeleton">
+    <Cell lg={10}>
+      <TileSkeleton lines={9} />
+    </Cell>
+    <Cell lg={6}>
+      <TileSkeleton lines={9} />
+    </Cell>
+    <Cell>
+      <TableSkeleton columns={9} />
+    </Cell>
+  </Fragment>
+);
+
 export default function InvestPage() {
   return (
     <Screen
       title="투자자"
       tags={<NoteTag>브라우저 보관 키</NoteTag>}
       next={(pool) =>
-        pool.status === "Subscribing" || pool.totals.settledVoyages > 0
-          ? { href: "/registry", label: "계좌관리기관으로" }
-          : { href: "/report", label: "데이터 제공자로" }
+        !pool || pool.status === "Subscribing" || pool.totals.settledVoyages > 0
+          ? { href: "/registry", label: "계좌관리기관 화면" }
+          : { href: "/report", label: "데이터 제공자 화면" }
       }
-      skeleton={
-        <>
-          <Cell lg={10}>
-            <TileSkeleton />
-          </Cell>
-          <Cell lg={6}>
-            <TileSkeleton />
-          </Cell>
-          <Cell>
-            <TableSkeleton columns={9} />
-          </Cell>
-        </>
-      }
+      skeleton={SKELETON}
     >
-      {(pool) => <Body pool={pool} />}
+      {(pool) => <Body pool={pool} skeleton={SKELETON} />}
     </Screen>
   );
 }

@@ -85,7 +85,7 @@ pub fn handle_transfer_units(ctx: Context<TransferUnits>, units: u64) -> Result<
         .checked_mul(pool.unit_price_krw)
         .ok_or(AlphaError::MathOverflow)?;
     require!(
-        to_holding_krw <= pool.investor_cap_krw,
+        !to.is_capped() || to_holding_krw <= pool.investor_cap_krw,
         AlphaError::InvestorCapExceeded
     );
 

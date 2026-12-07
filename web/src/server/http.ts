@@ -1,9 +1,19 @@
 import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
+import type { ChainErrorCode } from "@/chain/contract";
+import { ChainError } from "@/chain/failures";
 import { guardStatus } from "@/server/chain";
 import { createCallLimiter } from "./limits.ts";
 import { normalizePoolId, samePoolId } from "./pool-id.ts";
 import { signSession, verifySession, type SessionClaims } from "./token.ts";
+
+const CHAIN_ERROR_STATUS: Record<ChainErrorCode, number> = {
+  not_found: 404,
+  invalid_request: 400,
+  refused: 409,
+  rpc_unavailable: 503,
+  rpc_failed: 502,
+};
 
 export class RequestError extends Error {
   constructor(
@@ -14,10 +24,17 @@ export class RequestError extends Error {
   }
 }
 
+// The chain layer words its own failures in Korean, ready for display. Any
+// other message comes from the RPC client or the network stack and is logged
+// on the server instead of being shown.
 function reasonOf(cause: unknown): string {
   const message = cause instanceof Error ? cause.message : String(cause);
   const line = message.split("\n")[0].trim().slice(0, 200);
-  return line.length > 0 ? line : "요청 처리 실패";
+  if (/[가-힣]/.test(line)) return line;
+  const cluster = process.env.ALPHA_CLUSTER ?? "";
+  return /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|socket|timed? ?out|network/i.test(message)
+    ? `${cluster} RPC 응답 없음`.trim()
+    : `${cluster} RPC 요청 실패`.trim();
 }
 
 /** Runs a handler and maps every failure to { error: { reason } }. */
@@ -33,6 +50,13 @@ export async function respond<T>(
   } catch (cause) {
     if (cause instanceof RequestError) {
       return NextResponse.json({ error: { reason: cause.reason } }, { status: cause.status });
+    }
+    if (cause instanceof ChainError) {
+      if (cause.code === "rpc_unavailable" || cause.code === "rpc_failed") console.error(cause);
+      return NextResponse.json(
+        { error: { reason: cause.message, code: cause.code } },
+        { status: CHAIN_ERROR_STATUS[cause.code] },
+      );
     }
     console.error(cause);
     return NextResponse.json({ error: { reason: reasonOf(cause) } }, { status: 502 });
@@ -107,6 +131,7 @@ export function issueSession(response: NextResponse, session: Omit<SessionClaims
     investor: session.investor,
     counterparty: session.counterparty,
     ineligibleWallet: session.ineligibleWallet,
+    unapprovedWallet: session.unapprovedWallet,
     exp,
   };
   response.cookies.set(SESSION_COOKIE, signSession(claims, sessionSecret()), {
@@ -133,6 +158,12 @@ function limitOf(name: string, fallback: number): number {
 
 let takeCall: ReturnType<typeof createCallLimiter> | null = null;
 
+/** Claims of the caller's session token when it is valid and not expired. */
+export function sessionOf(request: Request): SessionClaims | null {
+  const token = cookieOf(request, SESSION_COOKIE);
+  return token ? verifySession(token, sessionSecret(), Math.floor(Date.now() / 1000)) : null;
+}
+
 /**
  * Gate for every state-changing route. The caller must hold a valid session
  * token, may only touch the pool the token was issued for, never the
@@ -143,10 +174,7 @@ export async function authorizeMutation(
   request: Request,
   poolId: string | null,
 ): Promise<SessionClaims> {
-  const token = cookieOf(request, SESSION_COOKIE);
-  const claims = token
-    ? verifySession(token, sessionSecret(), Math.floor(Date.now() / 1000))
-    : null;
+  const claims = sessionOf(request);
   if (!claims) throw new RequestError("세션 없음 또는 만료 · 새 데모 시작 필요", 401);
   if (poolId !== null && !samePoolId(poolId, claims.poolId)) {
     throw new RequestError("이 세션의 풀이 아님", 403);

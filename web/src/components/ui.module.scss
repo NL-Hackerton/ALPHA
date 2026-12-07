@@ -15,8 +15,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: spacing.$spacing-03;
-  padding-inline: spacing.$spacing-05;
-  margin-block-end: spacing.$spacing-06;
+  // One small button tall even before the status answer fills the tags in.
+  min-block-size: spacing.$spacing-07;
+  margin-block-end: spacing.$spacing-03;
 }
 
 .poolBarSpacer {
@@ -26,11 +27,12 @@
 .headerTags {
   display: flex;
   align-items: center;
-  padding-inline-end: spacing.$spacing-03;
+  gap: spacing.$spacing-03;
+  padding-inline-end: spacing.$spacing-05;
 }
 
 .page {
-  row-gap: spacing.$spacing-07;
+  row-gap: spacing.$spacing-06;
 }
 
 .cell {
@@ -46,6 +48,9 @@
 
 .title {
   @include type.type-style('heading-04');
+
+  // The heading takes focus on route change; it is not editable.
+  caret-color: transparent;
 }
 
 .titleEnd {
@@ -98,6 +103,23 @@
   word-break: keep-all;
 }
 
+.noteTitle {
+  @include type.type-style('heading-compact-01');
+}
+
+// Buttons of an action group, optionally led by the field they act on.
+.groupRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: spacing.$spacing-03 spacing.$spacing-05;
+}
+
+.groupLead {
+  flex: 1 1 (spacing.$spacing-13 * 1.5);
+  min-inline-size: 0;
+}
+
 .rowEnd {
   display: flex;
   flex-wrap: wrap;
@@ -105,13 +127,55 @@
   gap: spacing.$spacing-05;
 }
 
+// Wide enough for the longest option text; narrower rows wrap instead of
+// truncating the selected value.
 .rowEnd > * {
-  flex: 1 1 spacing.$spacing-13;
+  flex: 1 1 (spacing.$spacing-13 * 1.8);
   min-inline-size: 0;
 }
 
+// Tags beside a row of dropdowns sit on the centre line of the 40px fields.
 .rowEnd > .fixed {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  min-block-size: spacing.$spacing-08;
+}
+
+// A button row and the result that belongs to it.
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+  min-inline-size: 0;
+}
+
+// Reserved room under an action, one notice of three lines tall, so the
+// result does not push the page.
+.resultSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-block-size: spacing.$spacing-12;
+
+  // On small screens the notice puts its action on a row of its own and the
+  // cost line wraps.
+  @include breakpoint.breakpoint-down('md') {
+    min-block-size: spacing.$spacing-13;
+  }
+}
+
+// Figures that keep their column positions but may wrap between values.
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+// Carbon gives the notice a minimum width; inside a narrow tile it follows
+// the slot instead.
+.resultSlot > :global(.cds--actionable-notification) {
+  min-inline-size: 0;
+  margin-block: 0;
 }
 
 .fields {
@@ -130,6 +194,23 @@
   @include breakpoint.breakpoint-down('md') {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+// Two fields per row, each column as wide as the other.
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: spacing.$spacing-03 spacing.$spacing-07;
+  margin: 0;
+}
+
+// Form fields side by side with their labels on one line; they stack when
+// the row is too narrow for the longest option text.
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, spacing.$spacing-13 * 1.5), 1fr));
+  align-items: start;
+  gap: spacing.$spacing-05;
 }
 
 .fieldsColumn {
@@ -215,10 +296,40 @@
   white-space: nowrap;
 }
 
+// Placeholder as tall as an address with its copy button.
+.addressEmpty {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: spacing.$spacing-07;
+}
+
+.tableTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
+
+// Holds the width of a short address and its copy button until it arrives.
+.addressReserve {
+  min-inline-size: spacing.$spacing-12 + spacing.$spacing-03;
+}
+
+// Takes its room in the layout without being shown or reachable.
+.invisible {
+  visibility: hidden;
+}
+
 .tableScroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   background: theme.$layer-01;
+}
+
+// This region is the one scroller: Carbon's inner wrapper would otherwise
+// scroll without being reachable by keyboard.
+.tableScroll > :global(.cds--data-table-content) {
+  overflow: visible;
 }
 
 .tableScroll:focus-visible {
@@ -251,6 +362,20 @@
 
 .smHide {
   @include breakpoint.breakpoint-down('md') {
+    display: none;
+  }
+}
+
+.mdHide {
+  @include breakpoint.breakpoint-down('lg') {
+    display: none;
+  }
+}
+
+// Cost columns of the transaction table: left out until the table has room
+// for the action and the reason on one line each.
+.xlgHide {
+  @include breakpoint.breakpoint-down('xlg') {
     display: none;
   }
 }

@@ -56,13 +56,14 @@ const PROGRAM_REASONS: Record<string, (context: ErrorContext) => string> = {
   InvalidBaselineCurve: () => "기준선 곡선의 간격이 0이거나 순증가가 아님",
   BaselineFitTooWeak: () => "기준선 회귀의 결정계수가 0.8 이하",
   MathOverflow: () => "산술 넘침",
+  InvalidTier: () => "투자자 구분 값이 올바르지 않음",
   SelfTransfer: () => "보내는 지갑과 받는 지갑이 같음",
   UnsupportedSettlementMint: () => "정산 토큰 민트에 Token-2022 확장이 있음",
 };
 
 // Anchor reports a missing account by the name of the accounts-struct field.
 const MISSING_ACCOUNT_REASONS: Record<string, string> = {
-  to_investor: "받는 지갑이 적격 투자자가 아님",
+  to_investor: "적격 승인을 받지 않은 지갑",
   investor: "적격 승인을 받지 않은 지갑",
   from_investor: "적격 승인을 받지 않은 지갑",
   voyage: "제출되지 않은 항차",

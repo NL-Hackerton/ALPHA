@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { PoolView } from "@/chain/contract";
 import {
   Address,
-  BlockHead,
   Cell,
   Field,
   Fields,
@@ -27,7 +26,7 @@ import {
 } from "@/components/voyage";
 import { VoyagePicker } from "@/components/VoyagePicker";
 import { roleAction, useInvestor } from "@/lib/data";
-import { DASH, int, krw, percent } from "@/lib/format";
+import { DASH, krw, percent } from "@/lib/format";
 
 function Body({ pool }: { pool: PoolView }) {
   const listed = pool.voyages.filter(
@@ -65,25 +64,43 @@ function Body({ pool }: { pool: PoolView }) {
         <>
           <Cell lg={6}>
             <Tile className={ui.tile}>
-              <BlockHead title="입금">
+              <div className={ui.blockHead}>
+                <h2 className={ui.blockTitle}>{voyageTitle(pool, voyage)}</h2>
+                <VoyageTag status={voyage.status} />
                 {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
-              </BlockHead>
+              </div>
               <div className={ui.stack}>
-                <Fields column>
-                  <Field label="항차">{voyageTitle(pool, voyage)}</Field>
-                  <Field label="상태">
-                    <VoyageTag status={voyage.status} />
-                  </Field>
+                <Fields>
                   <Field label="지급액" big>
                     {payable === null ? DASH : krw(payable)}
                   </Field>
                   <Field label="tKRW 잔액">{charterer ? krw(charterer.tkrwBalance) : DASH}</Field>
                 </Fields>
+                {/* Always present, so settling fills the amounts in without moving the page. */}
+                <section className={ui.action} aria-label="분배 결과">
+                  <div className={ui.row}>
+                    <h3 className={ui.fieldLabel}>분배 결과</h3>
+                    <NoteTag>분배 명부 기준</NoteTag>
+                  </div>
+                  <dl className={ui.fieldGrid}>
+                    <Field label={`수수료 ${percent(pool.feeBps)}`}>
+                      {d ? krw(d.feeKrw) : DASH}
+                    </Field>
+                    <Field label={`준비금 ${percent(pool.reserveBps)}`}>
+                      {d ? krw(d.reserveKrw) : DASH}
+                    </Field>
+                    <Field label={`투자자 ${percent(pool.investorBps)}`}>
+                      {d ? krw(d.investorsKrw) : DASH}
+                    </Field>
+                    <Field label={`선주 ${percent(pool.ownerBps)}`}>
+                      {d ? krw(d.ownerKrw) : DASH}
+                    </Field>
+                  </dl>
+                </section>
                 <TxAction
                   key={voyageKey(voyage)}
                   action="정산"
                   label="지급액 입금"
-                  roleSigned
                   disabled={voyage.status === "Settled"}
                   confirm={{
                     heading:
@@ -115,31 +132,11 @@ function Body({ pool }: { pool: PoolView }) {
                   success={() =>
                     payable === null ? voyageTitle(pool, voyage) : `${krw(payable)} 분배`
                   }
-                  after={<ScreenLink href="/invest">투자자 화면</ScreenLink>}
+                  next={{ href: "/invest", label: "투자자 화면" }}
                 />
               </div>
             </Tile>
           </Cell>
-          {d ? (
-            <Cell>
-              <Tile>
-                <BlockHead title="분배 결과">
-                  <NoteTag>분배 명부 기준</NoteTag>
-                </BlockHead>
-                <PlainList
-                  label="분배 결과"
-                  head={["받는 곳", "비율", "금액 (원)"]}
-                  rows={[
-                    ["수수료", percent(pool.feeBps), int(d.feeKrw)],
-                    ["준비금", percent(pool.reserveBps), int(d.reserveKrw)],
-                    ["투자자", percent(pool.investorBps), int(d.investorsKrw)],
-                    ["선주", percent(pool.ownerBps), int(d.ownerKrw)],
-                    ["합계", "", int(d.feeKrw + d.reserveKrw + d.investorsKrw + d.ownerKrw)],
-                  ]}
-                />
-              </Tile>
-            </Cell>
-          ) : null}
           <Cell>
             <SavingsResult voyage={voyage} vessel={vessel} />
           </Cell>
@@ -157,7 +154,7 @@ export default function SettlePage() {
     <Screen
       title="용선자"
       role="charterer"
-      next={() => ({ href: "/invest", label: "투자자로" })}
+      next={() => ({ href: "/invest", label: "투자자 화면" })}
       skeleton={
         <>
           <Cell lg={10}>

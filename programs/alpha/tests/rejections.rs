@@ -363,3 +363,62 @@ fn register_vessel_validates_baseline() {
     env.register_vessel(args).unwrap();
     assert_eq!(env.pool_state().vessel_count, 1);
 }
+
+#[test]
+fn approve_investor_rejects_unknown_tier() {
+    let mut env = Env::with_pool(legacy_token_program());
+    let wallet = env.new_wallet(0);
+    for tier in [0u8, 3, 255] {
+        assert_alpha_err(env.set_tier(&wallet.pubkey(), tier), "InvalidTier");
+    }
+    assert!(env.svm.get_account(&env.investor(&wallet.pubkey())).is_none());
+    env.set_tier(&wallet.pubkey(), TIER_RETAIL).unwrap();
+    assert_eq!(env.investor_state(&wallet.pubkey()).tier, TIER_RETAIL);
+}
+
+#[test]
+fn professional_investor_is_exempt_from_cap() {
+    let mut env = Env::with_pool(legacy_token_program());
+    let professional = env.new_professional(10_000_000);
+    let retail = env.new_investor(1_000_000);
+
+    // 900 units = 9,000,000 KRW against a 500,000 KRW retail cap.
+    env.subscribe(&professional, 900).unwrap();
+    assert_eq!(env.investor_state(&professional.pubkey()).units, 900);
+    assert_alpha_err(env.subscribe(&retail, 51), "InvestorCapExceeded");
+    env.subscribe(&retail, 50).unwrap();
+    // The pool target still binds a professional investor.
+    assert_alpha_err(env.subscribe(&professional, 51), "PoolFull");
+
+    // Transfers follow the receiver's tier.
+    env.transfer_units(&retail, &professional.pubkey(), 50).unwrap();
+    assert_eq!(env.investor_state(&professional.pubkey()).units, 950);
+    assert_alpha_err(
+        env.transfer_units(&professional, &retail.pubkey(), 51),
+        "InvestorCapExceeded",
+    );
+    env.transfer_units(&professional, &retail.pubkey(), 50).unwrap();
+    assert_eq!(env.token_balance(&env.security_account(&retail.pubkey())), 50);
+}
+
+#[test]
+fn tier_cannot_be_lowered_while_holding_above_cap() {
+    let mut env = Env::with_pool(legacy_token_program());
+    let professional = env.new_professional(10_000_000);
+    let retail = env.new_investor(0);
+    let key = professional.pubkey();
+    env.subscribe(&professional, 60).unwrap();
+
+    assert_alpha_err(env.set_tier(&key, TIER_RETAIL), "InvestorCapExceeded");
+    assert_eq!(env.investor_state(&key).tier, TIER_PROFESSIONAL);
+
+    // At the cap (50 units) the downgrade is allowed and the cap then binds.
+    env.transfer_units(&professional, &retail.pubkey(), 10).unwrap();
+    env.set_tier(&key, TIER_RETAIL).unwrap();
+    assert_eq!(env.investor_state(&key).tier, TIER_RETAIL);
+    assert_alpha_err(env.subscribe(&professional, 1), "InvestorCapExceeded");
+
+    // Raising a retail holder to professional is always allowed.
+    env.set_tier(&key, TIER_PROFESSIONAL).unwrap();
+    env.subscribe(&professional, 1).unwrap();
+}

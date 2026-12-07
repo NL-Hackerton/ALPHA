@@ -13,3 +13,6 @@ test-ledger/
 /web/AGENTS.md
 /deck/node_modules/
 /deck/out/
+/video/out/
+/video/node_modules/
+/assets/music/suno/

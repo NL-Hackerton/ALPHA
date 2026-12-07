@@ -1,7 +1,17 @@
 "use client";
 
 import { CheckmarkFilled, CircleDash, ErrorFilled, InProgress, Launch } from "@carbon/icons-react";
-import { Column, CopyButton, Grid, Link, Table, TableContainer, Tag } from "@carbon/react";
+import {
+  ActionableNotification,
+  Column,
+  CopyButton,
+  Grid,
+  InlineLoading,
+  Link,
+  Table,
+  TableContainer,
+  Tag,
+} from "@carbon/react";
 import {
   useEffect,
   useRef,
@@ -34,6 +44,10 @@ export function Cell({ lg = 16, md = 8, children }: { lg?: Span; md?: Span; chil
   );
 }
 
+// The first screen of a document keeps focus at the top of the page; only a
+// later route change moves it to the new heading.
+let routeChanged = false;
+
 /** Screen title. Takes focus on route change and names the document. */
 export function PageTitle({
   title,
@@ -47,21 +61,101 @@ export function PageTitle({
   end?: ReactNode;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  const name = documentTitle ?? title;
   useEffect(() => {
-    document.title = `${name} · ALPHA`;
-  }, [name]);
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
+    if (routeChanged) ref.current?.focus({ preventScroll: true });
+    routeChanged = true;
   }, []);
   return (
     <div className={styles.titleRow}>
+      {/* React hoists this into <head>; it is the only title of the page. */}
+      <title>{`${documentTitle ?? title} · ALPHA`}</title>
       <h1 ref={ref} tabIndex={-1} className={styles.title}>
         {title}
       </h1>
       {children}
       {end ? <div className={styles.titleEnd}>{end}</div> : null}
     </div>
+  );
+}
+
+// Korean wording for the texts Carbon components speak or show by default.
+const CARBON_TEXT: Record<string, string> = {
+  "carbon.progress-step.complete": "완료",
+  "carbon.progress-step.incomplete": "시작 전",
+  "carbon.progress-step.current": "진행 중",
+  "carbon.progress-step.invalid": "반려",
+  "increment.number": "수량 늘리기",
+  "decrement.number": "수량 줄이기",
+  "open.menu": "목록 열기",
+  "close.menu": "목록 닫기",
+};
+
+export function carbonText(id: string): string {
+  return CARBON_TEXT[id] ?? id;
+}
+
+export const TAB_SCROLL = {
+  leftOverflowButtonProps: { "aria-label": "앞쪽 탭 보기" },
+  rightOverflowButtonProps: { "aria-label": "뒤쪽 탭 보기" },
+};
+
+const PROGRESS_ICON = { active: "진행 중", finished: "확정", error: "오류", inactive: "대기" };
+
+/** Inline transaction progress with a Korean icon name. */
+export function Progress({
+  status,
+  text,
+}: {
+  status: "active" | "finished" | "error";
+  text: string;
+}) {
+  return <InlineLoading status={status} description={text} iconDescription={PROGRESS_ICON[status]} />;
+}
+
+/** Inline result or failure notice: title line, then one line per child, and one action. */
+export function Notice({
+  kind,
+  title,
+  code,
+  actionLabel,
+  onAction,
+  children,
+}: {
+  kind: "success" | "error";
+  title: string;
+  // Program error name, shown beside the title.
+  code?: string;
+  actionLabel: string;
+  onAction: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <ActionableNotification
+      inline
+      lowContrast
+      hideCloseButton
+      closeOnEscape={false}
+      className={styles.fadeIn}
+      kind={kind}
+      // A plain live region: focus stays on the button that started the action.
+      role={kind === "success" ? "status" : "alert"}
+      statusIconDescription={kind === "success" ? "확정" : "오류"}
+      actionButtonLabel={actionLabel}
+      onActionButtonClick={onAction}
+    >
+      <span className={styles.noteLines}>
+        <span>
+          <strong className={styles.noteTitle}>{title}</strong>
+          {code ? (
+            <>
+              {" · "}
+              <code className={styles.mono}>{code}</code>
+            </>
+          ) : null}
+        </span>
+        {children}
+      </span>
+    </ActionableNotification>
   );
 }
 
@@ -111,9 +205,21 @@ export function Term({ ko, en }: { ko: string; en: string }) {
   );
 }
 
-export function Address({ value }: { value: string | null | undefined }) {
+export function Address({
+  value,
+  reserve,
+  copy = true,
+}: {
+  value: string | null | undefined;
+  // Keep the width of a loaded address while the value is still unknown.
+  reserve?: boolean;
+  // Dense tables leave the copy button out to keep their rows one line tall.
+  copy?: boolean;
+}) {
   const { status } = useSession();
-  if (!value) return <>—</>;
+  if (!value) {
+    return <span className={cx(styles.addressEmpty, reserve && styles.addressReserve)}>—</span>;
+  }
   const cluster =
     status?.cluster === "localnet" ? "custom&customUrl=http%3A%2F%2Flocalhost%3A8899" : "devnet";
   return (
@@ -127,12 +233,14 @@ export function Address({ value }: { value: string | null | undefined }) {
       >
         {shortAddress(value)}
       </Link>
-      <CopyButton
-        size="sm"
-        iconDescription="주소 복사"
-        feedback="복사"
-        onClick={() => void navigator.clipboard.writeText(value)}
-      />
+      {copy ? (
+        <CopyButton
+          size="sm"
+          iconDescription="주소 복사"
+          feedback="복사"
+          onClick={() => void navigator.clipboard.writeText(value)}
+        />
+      ) : null}
     </span>
   );
 }
@@ -250,17 +358,31 @@ export function useSmallScreen(): boolean {
 /** Table inside its own horizontal scroll region. */
 export function DataBlock({
   title,
+  tag,
   size = "md",
   minWidth,
   children,
 }: {
   title: string;
+  // Shown beside the table title, e.g. the mock-data mark.
+  tag?: ReactNode;
   size?: "sm" | "md";
   minWidth?: keyof typeof WIDTHS;
   children: ReactNode;
 }) {
   return (
-    <TableContainer title={title}>
+    <TableContainer
+      title={
+        tag ? (
+          <span className={styles.tableTitle}>
+            {title}
+            {tag}
+          </span>
+        ) : (
+          title
+        )
+      }
+    >
       <div className={styles.tableScroll} tabIndex={0} role="region" aria-label={title}>
         <Table size={size} className={minWidth ? WIDTHS[minWidth] : undefined}>
           {children}

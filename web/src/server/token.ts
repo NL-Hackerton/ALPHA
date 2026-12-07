@@ -8,6 +8,7 @@ export interface SessionClaims {
   investor: string;
   counterparty: string;
   ineligibleWallet: string;
+  unapprovedWallet: string;
   /** Expiry, unix seconds. */
   exp: number;
 }
@@ -39,16 +40,17 @@ export function verifySession(
   } catch {
     return null;
   }
-  const { poolId, investor, counterparty, ineligibleWallet, exp } = claims;
+  const { poolId, investor, counterparty, ineligibleWallet, unapprovedWallet, exp } = claims;
   if (
     typeof poolId !== "string" ||
     typeof investor !== "string" ||
     typeof counterparty !== "string" ||
     typeof ineligibleWallet !== "string" ||
+    typeof unapprovedWallet !== "string" ||
     typeof exp !== "number" ||
     exp <= nowSeconds
   ) {
     return null;
   }
-  return { poolId, investor, counterparty, ineligibleWallet, exp };
+  return { poolId, investor, counterparty, ineligibleWallet, unapprovedWallet, exp };
 }

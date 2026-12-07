@@ -14,8 +14,8 @@ import type { ReactNode } from "react";
 import type { TxRecord } from "@/chain/contract";
 import { useTransactions } from "@/lib/data";
 import { computeUnits, DASH, kstSeconds, sol } from "@/lib/format";
-import { instructionLabel, instructionRole } from "@/lib/labels";
-import { DataBlock, SignatureLink, ui } from "./basics";
+import { instructionRole } from "@/lib/labels";
+import { cx, DataBlock, SignatureLink, ui } from "./basics";
 
 const HEADERS = [
   "시각 (KST)",
@@ -57,7 +57,10 @@ export function TxTable({
       <TableHead>
         <TableRow>
           {HEADERS.map((header, i) => (
-            <TableHeader key={header} className={i === 6 || i === 7 ? ui.numCell : undefined}>
+            <TableHeader
+              key={header}
+              className={i === 6 || i === 7 ? cx(ui.numCell, ui.xlgHide) : undefined}
+            >
               {header}
             </TableHeader>
           ))}
@@ -77,7 +80,15 @@ export function TxTable({
         {rows.map((record) => (
           <TableRow key={record.signature}>
             <TableCell className={ui.num}>{kstSeconds(record.blockTime)}</TableCell>
-            <TableCell className={ui.nowrap}>{instructionLabel(record.instruction)}</TableCell>
+            <TableCell>
+              <span className={ui.nowrap}>{record.label}</span>
+              {record.summary ? (
+                <>
+                  {" · "}
+                  <span className={ui.nowrap}>{record.summary}</span>
+                </>
+              ) : null}
+            </TableCell>
             <TableCell className={ui.nowrap}>{instructionRole(record.instruction)}</TableCell>
             <TableCell>
               <Tag
@@ -90,9 +101,13 @@ export function TxTable({
               </Tag>
             </TableCell>
             <TableCell>{record.error?.reason ?? DASH}</TableCell>
-            <TableCell className={ui.mono}>{record.error?.name ?? DASH}</TableCell>
-            <TableCell className={ui.numCell}>{sol(record.feeLamports)}</TableCell>
-            <TableCell className={ui.numCell}>{computeUnits(record.computeUnits)}</TableCell>
+            <TableCell className={record.error ? ui.mono : undefined}>
+              {record.error?.name ?? DASH}
+            </TableCell>
+            <TableCell className={cx(ui.numCell, ui.xlgHide)}>{sol(record.feeLamports)}</TableCell>
+            <TableCell className={cx(ui.numCell, ui.xlgHide)}>
+              {computeUnits(record.computeUnits)}
+            </TableCell>
             <TableCell>
               <SignatureLink signature={record.signature} url={record.explorerUrl} />
             </TableCell>

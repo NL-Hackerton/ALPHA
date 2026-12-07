@@ -189,7 +189,7 @@ function Body({ pool }: { pool: PoolView }) {
             <TableRow>
               <TableHeader>선박</TableHeader>
               <TableHeader>항차</TableHeader>
-              <TableHeader className={ui.smHide}>구간</TableHeader>
+              <TableHeader className={ui.mdHide}>구간</TableHeader>
               <TableHeader className={ui.smHide}>도착 (KST)</TableHeader>
               <TableHeader>상태</TableHeader>
               <TableHeader className={cx(ui.numCell, ui.smHide)}>인정 절감량 (t)</TableHeader>
@@ -221,7 +221,7 @@ function Body({ pool }: { pool: PoolView }) {
                     항차 {voyage.voyageNo}
                   </ScreenLink>
                 </TableCell>
-                <TableCell className={cx(ui.nowrap, ui.smHide)}>
+                <TableCell className={cx(ui.nowrap, ui.mdHide)}>
                   {route(voyage.departurePort, voyage.arrivalPort)}
                 </TableCell>
                 <TableCell className={cx(ui.num, ui.smHide)}>{kst(voyage.arrivalTs)}</TableCell>

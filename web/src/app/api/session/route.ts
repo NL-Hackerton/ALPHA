@@ -5,6 +5,7 @@ import {
   readBody,
   RequestError,
   respond,
+  sessionOf,
   sessionSecret,
   takeSessionSlot,
 } from "@/server/http";
@@ -12,6 +13,17 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+// Tells the browser what its session cookie authorises: the cookie is
+// httpOnly, so the screens cannot see whether it is still there.
+export function GET(request: Request) {
+  return respond(async () => {
+    const claims = sessionOf(request);
+    return claims
+      ? { poolId: claims.poolId, expiresAt: claims.exp * 1000 }
+      : { poolId: null, expiresAt: null };
+  });
+}
 
 export function POST(request: Request) {
   return respond(

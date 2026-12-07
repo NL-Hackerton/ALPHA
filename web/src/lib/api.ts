@@ -5,6 +5,8 @@ export class ApiError extends Error {
   constructor(
     public readonly reason: string,
     public readonly status: number,
+    // Machine-readable cause when the server names one, e.g. "not_found".
+    public readonly code: string | null = null,
   ) {
     super(reason);
   }
@@ -18,9 +20,8 @@ async function parse<T>(response: Response): Promise<T> {
     // Non-JSON bodies only occur when the server itself is unreachable.
   }
   if (!response.ok) {
-    const reason =
-      (body as { error?: { reason?: string } } | null)?.error?.reason ?? "네트워크 응답 없음";
-    throw new ApiError(reason, response.status);
+    const error = (body as { error?: { reason?: string; code?: string } } | null)?.error;
+    throw new ApiError(error?.reason ?? "네트워크 응답 없음", response.status, error?.code ?? null);
   }
   return body as T;
 }

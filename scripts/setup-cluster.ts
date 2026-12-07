@@ -64,6 +64,7 @@ const KEY_FILE: Record<ServerKeyName, string> = {
   owner: "owner.json",
   relayer: "relayer.json",
   counterparty: "counterparty.json",
+  institution: "institution.json",
 };
 
 const cluster = clusterFromArgs(process.argv);
@@ -147,7 +148,7 @@ if ((await connection.getAccountInfo(mint.publicKey)) === null) {
 // (admin), the proceeds and owner-share account, the charterer and the
 // counterparty investor.
 const feeVault = ataAddress(keys.admin.publicKey, mint.publicKey, TOKEN_PROGRAM_ID);
-const tokenOwners = [keys.admin, keys.owner, keys.charterer, keys.counterparty].map((key) => key.publicKey);
+const tokenOwners = [keys.admin, keys.owner, keys.charterer, keys.counterparty, keys.institution].map((key) => key.publicKey);
 const tokenAccounts = tokenOwners.map((owner) => ataAddress(owner, mint.publicKey, TOKEN_PROGRAM_ID));
 const tokenInfos = await connection.getMultipleAccountsInfo(tokenAccounts);
 if (tokenInfos.some((info) => info === null)) {

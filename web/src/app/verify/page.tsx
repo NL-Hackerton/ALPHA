@@ -3,7 +3,7 @@
 import { Tab, TabList, TabPanel, TabPanels, Tabs, Tile } from "@carbon/react";
 import { useState } from "react";
 import type { PoolView } from "@/chain/contract";
-import { Cell, NoteTag, PendingTag, ui, VoyageTag } from "@/components/basics";
+import { Cell, NoteTag, PendingTag, TAB_SCROLL, ui, VoyageTag } from "@/components/basics";
 import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { byInstruction, TxTable } from "@/components/TxTable";
 import { TxAction } from "@/components/TxAction";
@@ -25,8 +25,12 @@ import { roleAction } from "@/lib/data";
 import { count, krw, tonnes } from "@/lib/format";
 import { LOADING_LABELS } from "@/lib/labels";
 
+const RESULT_TAB = 3;
+
 function Body({ pool }: { pool: PoolView }) {
   const [picked, setPicked] = useState<string | null>(null);
+  // Tab chosen by hand; it lasts until the voyage or its status changes.
+  const [chosenTab, setChosenTab] = useState<{ of: string; index: number } | null>(null);
   // The voyage just verified stays listed so its result remains on screen.
   const listed = pool.voyages.filter(
     (voyage) => voyage.status === "Submitted" || voyageKey(voyage) === picked,
@@ -34,9 +38,12 @@ function Body({ pool }: { pool: PoolView }) {
   const voyage = listed.find((item) => voyageKey(item) === picked) ?? listed[0];
   const waiting = pool.voyages.filter((item) => item.status === "Submitted").length;
   const vessel = voyage ? vesselOf(pool, voyage.imo) : undefined;
+  const tabOf = voyage ? `${voyageKey(voyage)}:${voyage.status}` : "";
+  // Once verified, the computed result replaces the report in the same panel.
+  const tab = chosenTab?.of === tabOf ? chosenTab.index : voyage?.savings ? RESULT_TAB : 0;
   return (
     <>
-      <Cell>
+      <Cell lg={10}>
         <VoyagePicker
           title={`검증 대기 · ${count(waiting, "건")}`}
           name="verify-voyage"
@@ -55,7 +62,7 @@ function Body({ pool }: { pool: PoolView }) {
       </Cell>
       {voyage && vessel ? (
         <>
-          <Cell>
+          <Cell lg={6}>
             <Tile className={ui.tile}>
               <div className={ui.stack}>
                 <div className={ui.blockHead}>
@@ -65,32 +72,10 @@ function Body({ pool }: { pool: PoolView }) {
                   {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
                 </div>
                 <TotalsCheck voyage={voyage} />
-                <Tabs>
-                  <TabList aria-label="검토">
-                    <Tab>운항보고</Tab>
-                    <Tab>기준선 계수</Tab>
-                    <Tab>항차 요약</Tab>
-                  </TabList>
-                  <TabPanels>
-                    <TabPanel>
-                      <NoonTable voyage={voyage} />
-                    </TabPanel>
-                    <TabPanel>
-                      <div className={ui.stack}>
-                        <BaselineChart vessel={vessel} voyage={voyage} />
-                        <BaselineFacts vessel={vessel} voyage={voyage} />
-                      </div>
-                    </TabPanel>
-                    <TabPanel>
-                      <VoyageSummary voyage={voyage} vessel={vessel} />
-                    </TabPanel>
-                  </TabPanels>
-                </Tabs>
                 <TxAction
                   key={voyageKey(voyage)}
                   action="검증"
                   label="검증 승인"
-                  roleSigned
                   disabled={voyage.status !== "Submitted"}
                   confirm={{
                     heading: `${voyageTitle(pool, voyage)} 검증 승인`,
@@ -120,19 +105,48 @@ function Body({ pool }: { pool: PoolView }) {
                   success={() => {
                     const fresh = voyage.savings;
                     return fresh
-                      ? `인정 절감량 ${tonnes(fresh.creditableSavingKg)} · 지급액 ${krw(fresh.payableKrw)}`
+                      ? `절감 ${tonnes(fresh.creditableSavingKg)} · 지급액 ${krw(fresh.payableKrw)}`
                       : voyageTitle(pool, voyage);
                   }}
-                  after={<ScreenLink href="/settle">용선자 화면</ScreenLink>}
+                  next={{ href: "/settle", label: "용선자 화면" }}
                 />
               </div>
             </Tile>
           </Cell>
-          {voyage.savings ? (
-            <Cell>
-              <SavingsResult voyage={voyage} vessel={vessel} />
-            </Cell>
-          ) : null}
+          <Cell>
+            <Tabs
+              selectedIndex={tab}
+              onChange={({ selectedIndex }) => setChosenTab({ of: tabOf, index: selectedIndex })}
+            >
+              <TabList aria-label="검토" {...TAB_SCROLL}>
+                <Tab>운항보고</Tab>
+                <Tab>기준선 계수</Tab>
+                <Tab>항차 요약</Tab>
+                <Tab>절감량 산정</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel>
+                  <NoonTable voyage={voyage} />
+                </TabPanel>
+                <TabPanel>
+                  <Tile>
+                    <div className={ui.stack}>
+                      <BaselineChart vessel={vessel} voyage={voyage} />
+                      <BaselineFacts vessel={vessel} voyage={voyage} />
+                    </div>
+                  </Tile>
+                </TabPanel>
+                <TabPanel>
+                  <Tile>
+                    <VoyageSummary voyage={voyage} vessel={vessel} />
+                  </Tile>
+                </TabPanel>
+                <TabPanel>
+                  <SavingsResult voyage={voyage} vessel={vessel} />
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </Cell>
         </>
       ) : null}
       <Cell>
@@ -147,14 +161,17 @@ export default function VerifyPage() {
     <Screen
       title="검증기관"
       role="verifier"
-      next={() => ({ href: "/settle", label: "용선자로" })}
+      next={() => ({ href: "/settle", label: "용선자 화면" })}
       skeleton={
         <>
-          <Cell>
+          <Cell lg={10}>
             <TableSkeleton columns={5} rows={3} />
           </Cell>
-          <Cell>
+          <Cell lg={6}>
             <TileSkeleton />
+          </Cell>
+          <Cell>
+            <TableSkeleton columns={8} rows={10} />
           </Cell>
         </>
       }

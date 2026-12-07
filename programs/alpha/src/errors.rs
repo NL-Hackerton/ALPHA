@@ -66,4 +66,6 @@ pub enum AlphaError {
     SelfTransfer,
     #[msg("Settlement mint must not carry Token-2022 extensions")]
     UnsupportedSettlementMint,
+    #[msg("Tier must be 1 (retail) or 2 (professional)")]
+    InvalidTier,
 }

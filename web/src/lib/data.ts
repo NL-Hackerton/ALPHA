@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import useSWR, { mutate } from "swr";
 import type { InvestorView, PoolView, TxRecord, UnsignedTx, TxResult } from "@/chain/contract";
 import { ApiError, getJson, poolUrl, postJson } from "@/lib/api";
@@ -9,16 +10,23 @@ import { signWithInvestor } from "@/lib/wallet";
 const OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 
 export function usePool() {
-  const { poolId, status, statusError } = useSession();
+  const { poolId, status, statusError, isReference, dropSession } = useSession();
   const swr = useSWR<PoolView, ApiError>(poolId ? poolUrl(poolId) : null, getJson, OPTIONS);
   const waitingForStatus = !status && !statusError;
+  // A session pool that the chain no longer has (the cluster was reset)
+  // cannot come back; the screens fall back to the reference pool.
+  const gone = !isReference && swr.error?.code === "not_found";
+  useEffect(() => {
+    if (gone) dropSession();
+  }, [gone, dropSession]);
   return {
     pool: swr.data,
     // No pool at all (no session, no reference pool) is an answer, not a wait.
     loading: waitingForStatus || (poolId !== null && !swr.data && !swr.error),
     error: statusError ?? swr.error?.reason ?? null,
     empty: !waitingForStatus && !statusError && poolId === null,
-    reload: () => swr.mutate(),
+    // The failure may sit in the status answer or in the pool answer.
+    reload: () => mutate(() => true),
   };
 }
 

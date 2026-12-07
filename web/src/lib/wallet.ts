@@ -15,10 +15,12 @@ export function loadInvestorKeypair(): Keypair | null {
   }
 }
 
-export function createInvestorKeypair(): Keypair {
-  const keypair = Keypair.generate();
+export function newInvestorKeypair(): Keypair {
+  return Keypair.generate();
+}
+
+export function saveInvestorKeypair(keypair: Keypair): void {
   window.localStorage.setItem(KEY_STORAGE, Buffer.from(keypair.secretKey).toString("base64"));
-  return keypair;
 }
 
 export function signWithInvestor(txBase64: string): string {

@@ -8,8 +8,32 @@
 //   2^53). u128 accumulators are decimal strings.
 // - Timestamps are unix seconds (0 = not set). priceDate is YYYYMMDD.
 // - Every string in `reason` fields is a single Korean line ready for display.
+// - Methods reject with ChainError (web/src/chain/failures.ts): `message` is
+//   one Korean line and `code` is a ChainErrorCode. A transaction the program
+//   rejects is not an error; it resolves to a TxResult with `ok: false`.
+//
+// Changes
+// - ChainErrorCode added; lookups of a missing pool, vessel or voyage reject
+//   with code "not_found", RPC outages with "rpc_unavailable".
+// - TxRecord gained `label`, `summary` and `args` (decoded instruction
+//   arguments), so that one instruction can be shown as two actions
+//   (approve_investor: 적격 승인 / 적격 해제).
+// - Investor classes: tier 1 = 일반투자자 (per-investor cap applies), tier 2 =
+//   전문투자자 (no cap). InvestorView gained `tierName` and `capApplies`.
+// - Session composition: a professional investor and a retail counterparty
+//   subscribe before the visitor. SessionInfo gained `parties` and
+//   `unapprovedWallet`; `ineligibleWallet` now has an Investor account marked
+//   not eligible, so a transfer to it fails with the program error
+//   NotEligible, while `unapprovedWallet` has no Investor account at all.
 
 export type Cluster = "localnet" | "devnet";
+
+export type ChainErrorCode =
+  | "not_found" // pool, vessel, voyage or fixture does not exist
+  | "invalid_request" // malformed id, address, amount or transaction
+  | "refused" // well-formed, but the current state makes the call pointless
+  | "rpc_unavailable" // no response from the primary or the fallback RPC
+  | "rpc_failed"; // the RPC answered with an error
 
 export type PoolStatus = "Subscribing" | "Active" | "Closed";
 export type VoyageStatus =
@@ -203,10 +227,19 @@ export interface InvestorView {
   wallet: string;
   exists: boolean;
   eligible: boolean;
-  tier: number;
+  tier: number; // 1 = 일반투자자, 2 = 전문투자자, 0 while no Investor account exists
+  tierName: string | null; // Korean class name, null while no Investor account exists
+  capApplies: boolean; // false for 전문투자자
   subscribedKrw: number;
   units: number;
   holdingKrw: number; // units * unitPriceKrw
+  // Room left for a further subscription, computed as the program checks it:
+  // subscribe requires both subscribedKrw + amount <= cap and
+  // (units + new units) * unitPriceKrw <= cap, so this is the smaller of the
+  // two margins. Transferring units away lowers the holding but not
+  // subscribedKrw, which the program never decreases; the margin therefore
+  // does not grow back after a transfer. The unsold remainder of the pool
+  // bounds it as well, and is the only bound when capApplies is false.
   remainingCapKrw: number;
   claimableKrw: number; // settled + pending accrual
   claimedKrw: number;
@@ -215,24 +248,58 @@ export interface InvestorView {
   tokenAccountFrozen: boolean | null;
 }
 
+// Arguments decoded from the transaction's instruction. A field is present
+// only for the instructions that carry it.
+export interface TxArgs {
+  wallet?: string; // approve_investor: the wallet whose eligibility changed
+  eligible?: boolean; // approve_investor
+  tier?: number; // approve_investor
+  tierName?: string; // approve_investor, Korean investor class
+  units?: number; // subscribe, transfer_units, direct token transfer
+  registrySupply?: number; // supply reconciliation: units in the legal registry
+  approve?: boolean; // verify_voyage
+  amountKrw?: number; // tKRW grant
+}
+
 export interface TxRecord {
   signature: string;
   explorerUrl: string;
   blockTime: number;
   instruction: string;
+  // Korean action name; never a raw instruction name (mint_to -> 모의 원화 지급).
+  label: string;
+  // Korean one-phrase summary of the arguments (e.g. "1,000좌"), or null.
+  summary: string | null;
+  args: TxArgs;
   ok: boolean;
   error: TxError | null;
   feeLamports: number | null;
   computeUnits: number | null;
 }
 
+export interface SessionParty {
+  wallet: string;
+  tier: number;
+  tierName: string;
+  // Units subscribed for this party while the session was created.
+  subscribedUnits: number;
+}
+
 export interface SessionInfo {
   poolId: string;
   investor: string;
-  // A second eligible investor controlled by the server (transfer target) and
-  // a wallet that is not eligible (rejected transfer target).
+  // A second eligible retail investor controlled by the server: the transfer
+  // target. It can receive units only up to its own cap.
   counterparty: string;
+  // Has an Investor account marked not eligible: a transfer to it is rejected
+  // by the program with NotEligible.
   ineligibleWallet: string;
+  // Was never approved and has no Investor account: a transfer to it is
+  // rejected with Anchor AccountNotInitialized.
+  unapprovedWallet: string;
+  // Who holds the pool when the session starts. The institution is the
+  // professional investor that subscribed most of the issue.
+  parties: { investor: SessionParty; counterparty: SessionParty; institution: SessionParty };
   setupTransactions: TxResult[];
 }
 
@@ -260,8 +327,9 @@ export interface ChainService {
   explorerAddress(address: string): string;
 
   // Creates a fresh pool for one visitor: create_pool, register_vessel (all
-  // fixture vessels), approve_investor for the visitor and the counterparty,
-  // counterparty subscription, tKRW funding of the visitor and the charterer.
+  // fixture vessels), approve_investor for the visitor, the counterparty, the
+  // institution and the ineligible wallet, subscriptions of the institution
+  // and the counterparty, tKRW funding of the visitor and the charterer.
   createSession(investor: string): Promise<SessionInfo>;
 
   getPool(poolId: string): Promise<PoolView>;

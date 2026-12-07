@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { Keypair } from "@solana/web3.js";
 
 import type { TxResult } from "../web/src/chain/contract.ts";
+import { ChainError } from "../web/src/chain/failures.ts";
 import { EXPECTED, VESSELS, VOYAGES } from "../web/src/chain/fixtures.ts";
 import { SESSION_TERMS, createChainService, loadChainConfigFromEnv } from "../web/src/chain/service.ts";
 import { ROOT, clusterEnvFile, clusterFromArgs, readEnvFile, signAndSend } from "./lib/cluster-env.ts";
@@ -100,8 +101,10 @@ equal(pool.status, "Subscribing", "pool status after session");
 equal(pool.vessels.length, VESSELS.length, "registered vessels");
 equal(pool.targetUnits, capexTotal / SESSION_TERMS.unitPriceKrw, "target units");
 equal(pool.investorCapKrw, SESSION_TERMS.investorCapKrw, "investor cap");
-equal(pool.soldUnits, SESSION_TERMS.counterpartyUnits, "units sold to the counterparty");
-equal(pool.mintSupply, SESSION_TERMS.counterpartyUnits, "mint supply after session");
+const presold = SESSION_TERMS.institutionUnits + SESSION_TERMS.counterpartyUnits;
+equal(pool.soldUnits, presold, "units sold to the institution and the counterparty");
+equal(pool.mintSupply, presold, "mint supply after session");
+equal(pool.targetUnits - presold, 5_000, "units left for the visitor");
 equal(pool.investorBps + pool.ownerBps + pool.reserveBps, 10000, "split");
 equal(pool.voyages.length, VOYAGES.length, "fixture voyages in the pool view");
 check(pool.voyages.every((voyage) => voyage.status === "NotSubmitted"), "voyages start as NotSubmitted");
@@ -113,8 +116,19 @@ let me = await service.getInvestor(poolId, wallet);
 check(me.exists && me.eligible, "visitor is approved");
 equal(me.tkrwBalance, SESSION_TERMS.visitorTkrw, "visitor tKRW");
 equal(me.tokenAccountFrozen, true, "visitor security token account starts frozen");
-const stranger = await service.getInvestor(poolId, session.ineligibleWallet);
-check(!stranger.exists && !stranger.eligible, "ineligible wallet has no Investor account");
+equal(me.tier, 1, "visitor tier");
+equal(me.tierName, "일반투자자", "visitor tier name");
+equal(me.remainingCapKrw, SESSION_TERMS.investorCapKrw, "visitor cap before subscribing");
+const ineligible = await service.getInvestor(poolId, session.ineligibleWallet);
+check(ineligible.exists && !ineligible.eligible, "ineligible wallet has an Investor account marked not eligible");
+const unapproved = await service.getInvestor(poolId, session.unapprovedWallet);
+check(!unapproved.exists && !unapproved.eligible, "unapproved wallet has no Investor account");
+const institution = await service.getInvestor(poolId, session.parties.institution.wallet);
+equal(institution.tierName, "전문투자자", "institution tier name");
+equal(institution.capApplies, false, "no cap for the professional investor");
+equal(institution.units, SESSION_TERMS.institutionUnits, "institution units");
+check(institution.holdingKrw > pool.investorCapKrw, "the professional investor holds more than the retail cap");
+equal(session.parties.counterparty.subscribedUnits, SESSION_TERMS.counterpartyUnits, "counterparty in session parties");
 
 // Subscription and the cap.
 const units = 1_000;
@@ -125,7 +139,8 @@ equal(me.tkrwBalance, SESSION_TERMS.visitorTkrw - units * pool.unitPriceKrw, "tK
 equal(me.remainingCapKrw, pool.investorCapKrw - units * pool.unitPriceKrw, "remaining cap");
 equal(me.tokenAccountFrozen, true, "security token account is frozen again after subscription");
 
-const overCap = pool.investorCapKrw / pool.unitPriceKrw - units + 500;
+// One unit past the cap: 3,001 units in total.
+const overCap = pool.investorCapKrw / pool.unitPriceKrw - units + 1;
 rejected(
   "한도 초과 청약",
   await signAndSend(service, await service.buildSubscribe(poolId, wallet, overCap), investor),
@@ -141,7 +156,7 @@ pool = await service.getPool(poolId);
 equal(pool.status, "Active", "pool status after activation");
 equal(pool.subscriptionVaultKrw, 0, "subscription vault is emptied on activation");
 const soldUnits = pool.soldUnits;
-equal(soldUnits, SESSION_TERMS.counterpartyUnits + units, "sold units");
+equal(soldUnits, presold + units, "sold units");
 
 // Voyage: submit, rejected settlement, verify, settle.
 rejected(
@@ -252,12 +267,30 @@ const counterparty = await service.getInvestor(poolId, session.counterparty);
 equal(counterparty.units, SESSION_TERMS.counterpartyUnits + moved, "recipient units after transfer");
 equal(counterparty.tokenAccountFrozen, true, "recipient token account is frozen after transfer");
 
+// The counterparty holds 2,600 units now; 401 more would put it one unit over its cap.
+const pastRecipientCap = pool.investorCapKrw / pool.unitPriceKrw - counterparty.units + 1;
+rejected(
+  "받는 쪽 한도 초과 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, session.counterparty, pastRecipientCap), investor),
+  6003,
+  "InvestorCapExceeded",
+  `받는 지갑의 1인 한도 ${pool.investorCapKrw.toLocaleString("ko-KR")}원 초과`,
+);
+
 rejected(
   "미적격 지갑 이전",
   await signAndSend(service, await service.buildTransfer(poolId, wallet, session.ineligibleWallet, moved), investor),
+  6002,
+  "NotEligible",
+  "받는 지갑이 적격 투자자가 아님",
+);
+
+rejected(
+  "승인된 적 없는 지갑 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, session.unapprovedWallet, moved), investor),
   3012,
   "AccountNotInitialized",
-  "받는 지갑이 적격 투자자가 아님",
+  "적격 승인을 받지 않은 지갑",
 );
 
 rejected(
@@ -268,9 +301,9 @@ rejected(
   "보내는 지갑과 받는 지갑이 같음",
 );
 
-succeeded("적격 철회", await service.setEligibility(poolId, session.counterparty, false));
+succeeded("적격 해제", await service.setEligibility(poolId, session.counterparty, false));
 rejected(
-  "적격 철회된 지갑 이전",
+  "적격 해제된 지갑 이전",
   await signAndSend(service, await service.buildTransfer(poolId, wallet, session.counterparty, moved), investor),
   6002,
   "NotEligible",
@@ -280,9 +313,14 @@ succeeded("적격 승인", await service.setEligibility(poolId, session.counterp
 // A repeated approval changes nothing and must not cost the relayer a transaction.
 const repeated = await service.setEligibility(poolId, session.counterparty, true).then(
   () => null,
-  (error: unknown) => String(error),
+  (error: unknown) => (error instanceof ChainError ? `${error.code}: ${error.message}` : String(error)),
 );
-equal(repeated, "Error: 이미 적격 승인된 지갑", "repeated eligibility approval is refused before sending");
+equal(repeated, "refused: 이미 적격 승인된 지갑", "repeated eligibility approval is refused before sending");
+const missing = await service.listTransactions("1").then(
+  () => null,
+  (error: unknown) => (error instanceof ChainError ? error.code : String(error)),
+);
+equal(missing, "not_found", "listing a pool that does not exist");
 
 rejected(
   "지갑 직접 전송",
@@ -314,9 +352,19 @@ for (const { step, tx } of steps) {
   checks++;
   equal(record.ok, tx.ok, `${step} listed ok`);
   equal(record.instruction, tx.instruction, `${step} listed instruction`);
+  check(/[가-힣]/.test(record.label), `${step} has a Korean label, got ${record.label}`);
   equal(record.error?.reason, tx.error?.reason, `${step} listed reason`);
   equal(record.feeLamports, tx.feeLamports, `${step} listed fee`);
 }
+const labels = new Set(records.map((record) => record.label));
+for (const label of ["적격 승인", "적격 해제", "모의 원화 지급", "청약 반영", "명의 변경 반영", "검증 승인", "총량 대사"]) {
+  check(labels.has(label), `listTransactions has a record labelled ${label}`);
+}
+equal(
+  records.find((record) => record.instruction === "transfer_units" && record.ok)?.summary,
+  `${moved}좌`,
+  "transfer summary",
+);
 check(records.every((record, index) => index === 0 || records[index - 1].blockTime >= record.blockTime), "most recent first");
 
 const totalLamports = status.relayerLamports - (await service.status()).relayerLamports;

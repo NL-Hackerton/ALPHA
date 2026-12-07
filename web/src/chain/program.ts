@@ -3,6 +3,7 @@
 import { Program, type IdlAccounts, type IdlTypes } from "@anchor-lang/core";
 import { Connection, PublicKey } from "@solana/web3.js";
 
+import { ChainError } from "./failures.ts";
 import type { Alpha } from "./idl/alpha.ts";
 import idl from "./idl/alpha.json" with { type: "json" };
 
@@ -80,8 +81,8 @@ export function ataAddress(owner: PublicKey, mint: PublicKey, tokenProgram: Publ
 
 /** Parses a decimal u64 pool id that crossed the contract boundary as a string. */
 export function parsePoolId(poolId: string): bigint {
-  if (!/^(0|[1-9]\d{0,19})$/.test(poolId)) throw new Error(`풀 ID 형식이 잘못됨: ${poolId}`);
+  if (!/^(0|[1-9]\d{0,19})$/.test(poolId)) throw new ChainError("invalid_request", `풀 ID 형식이 잘못됨: ${poolId}`);
   const value = BigInt(poolId);
-  if (value > 0xffff_ffff_ffff_ffffn) throw new Error(`풀 ID가 u64 범위를 넘음: ${poolId}`);
+  if (value > 0xffff_ffff_ffff_ffffn) throw new ChainError("invalid_request", `풀 ID가 u64 범위를 넘음: ${poolId}`);
   return value;
 }

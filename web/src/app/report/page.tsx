@@ -3,8 +3,8 @@
 import { Dropdown, Tile } from "@carbon/react";
 import { useState } from "react";
 import type { PoolView, VoyageView } from "@/chain/contract";
-import { BlockHead, Cell, NoteTag, ui, VoyageTag } from "@/components/basics";
-import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
+import { BlockHead, carbonText, Cell, NoteTag, ui, VoyageTag } from "@/components/basics";
+import { Screen, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { byInstruction, TxTable } from "@/components/TxTable";
 import { TxAction } from "@/components/TxAction";
 import {
@@ -47,6 +47,7 @@ function Body({ pool }: { pool: PoolView }) {
             items={pool.vessels}
             itemToString={(item) => (item ? `${item.displayName} · ${item.imo}` : "")}
             selectedItem={vessel}
+            translateWithId={carbonText}
             onChange={({ selectedItem }) => {
               const next =
                 pool.voyages.find(
@@ -62,6 +63,7 @@ function Body({ pool }: { pool: PoolView }) {
             items={vesselVoyages}
             itemToString={voyageText}
             selectedItem={voyage}
+            translateWithId={carbonText}
             onChange={({ selectedItem }) => {
               if (selectedItem) setPicked(voyageKey(selectedItem));
             }}
@@ -86,7 +88,6 @@ function Body({ pool }: { pool: PoolView }) {
               key={voyageKey(voyage)}
               action="제출"
               label="운항보고 제출"
-              roleSigned
               disabled={voyage.status !== "NotSubmitted"}
               run={(stage) => {
                 // Pin the selection so the result stays with this voyage.
@@ -101,7 +102,7 @@ function Body({ pool }: { pool: PoolView }) {
               success={() =>
                 `${voyageTitle(pool, voyage)} · ${count(voyage.noonReports.length, "행")}`
               }
-              after={<ScreenLink href="/verify">검증기관 화면</ScreenLink>}
+              next={{ href: "/verify", label: "검증기관 화면" }}
             />
           </div>
         </Tile>
@@ -121,7 +122,7 @@ export default function ReportPage() {
     <Screen
       title="데이터 제공자"
       role="dataProvider"
-      next={() => ({ href: "/verify", label: "검증기관으로" })}
+      next={() => ({ href: "/verify", label: "검증기관 화면" })}
       skeleton={
         <>
           <Cell lg={6}>

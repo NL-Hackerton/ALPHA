@@ -63,7 +63,7 @@ pub fn handle_subscribe(ctx: Context<Subscribe>, units: u64) -> Result<()> {
     let investor = &mut ctx.accounts.investor;
 
     // Check order is part of the interface: eligibility, pool status,
-    // target, per-investor cap.
+    // target, per-investor cap (retail tier only).
     require!(investor.eligible, AlphaError::NotEligible);
     require!(
         pool.status == PoolStatus::Subscribing,
@@ -93,7 +93,8 @@ pub fn handle_subscribe(ctx: Context<Subscribe>, units: u64) -> Result<()> {
         .ok_or(AlphaError::MathOverflow)?;
     // The second term covers units received through `transfer_units`.
     require!(
-        subscribed_krw <= pool.investor_cap_krw && holding_krw <= pool.investor_cap_krw,
+        !investor.is_capped()
+            || (subscribed_krw <= pool.investor_cap_krw && holding_krw <= pool.investor_cap_krw),
         AlphaError::InvestorCapExceeded
     );
 

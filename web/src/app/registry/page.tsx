@@ -10,12 +10,13 @@ import {
   TableRow,
   Tile,
 } from "@carbon/react";
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { InvestorView, PoolView } from "@/chain/contract";
 import {
   Address,
   BlockHead,
   BoolTag,
+  carbonText,
   Cell,
   DataBlock,
   Field,
@@ -24,20 +25,22 @@ import {
   PoolTag,
   ui,
 } from "@/components/basics";
-import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
+import { Screen, ScreenLink, TileSkeleton } from "@/components/gate";
 import { byInstruction, TxTable } from "@/components/TxTable";
-import { TxAction } from "@/components/TxAction";
+import { ActionGroup, TxAction } from "@/components/TxAction";
 import { roleAction, useInvestor } from "@/lib/data";
-import { count, int, krw, kstWithZone, shortAddress, units } from "@/lib/format";
+import { count, DASH, int, krw, kstWithZone, shortAddress, units } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 function Reconcile({ pool }: { pool: PoolView }) {
   const [edited, setEdited] = useState<number | null>(null);
-  const registry = edited ?? pool.mintSupply;
-  const diff = registry - pool.mintSupply;
   const reconciled = pool.reconciledAt > 0;
+  // Starts from the quantity of the last reconciliation, so the result tag,
+  // the input and the difference describe the same comparison.
+  const registry = edited ?? (reconciled ? pool.registrySupply : pool.mintSupply);
+  const diff = registry - pool.mintSupply;
   return (
-    <Tile className={ui.tile}>
+    <Tile>
       <BlockHead title="총량 대사">
         {reconciled ? (
           <BoolTag value={pool.supplyMatches} yes="일치" no="불일치" />
@@ -53,6 +56,7 @@ function Reconcile({ pool }: { pool: PoolView }) {
           step={1}
           value={registry}
           allowEmpty={false}
+          translateWithId={carbonText}
           onChange={(_event, state) => setEdited(Math.max(0, Math.trunc(Number(state.value) || 0)))}
         />
         <Fields>
@@ -63,12 +67,9 @@ function Reconcile({ pool }: { pool: PoolView }) {
         <TxAction
           action="대사"
           label="대사 실행"
-          roleSigned
           run={(stage) => roleAction(pool.poolId, "reconcile", { registrySupply: registry }, stage)}
           success={() =>
-            diff === 0
-              ? `일치 · ${units(registry)}`
-              : `불일치 · 장부 ${units(registry)} · 분배 명부 ${units(pool.mintSupply)} · 차이 ${units(diff)}`
+            diff === 0 ? `일치 · ${units(registry)}` : `불일치 · 차이 ${units(diff)}`
           }
         />
       </div>
@@ -78,7 +79,7 @@ function Reconcile({ pool }: { pool: PoolView }) {
 
 function Activation({ pool }: { pool: PoolView }) {
   return (
-    <Tile className={ui.tile}>
+    <Tile>
       <BlockHead title="풀 상태">
         <PoolTag status={pool.status} />
       </BlockHead>
@@ -93,11 +94,10 @@ function Activation({ pool }: { pool: PoolView }) {
           action="풀 활성화"
           label="풀 활성화"
           kind="tertiary"
-          roleSigned
           disabled={pool.status !== "Subscribing"}
           run={(stage) => roleAction(pool.poolId, "activate", {}, stage)}
-          success={() => `${pool.name} · ${units(pool.soldUnits)}`}
-          after={<ScreenLink href="/report">데이터 제공자 화면</ScreenLink>}
+          success={() => `청약 ${units(pool.soldUnits)}`}
+          next={{ href: "/report", label: "데이터 제공자 화면" }}
         />
       </div>
     </Tile>
@@ -108,12 +108,12 @@ function InvestorRow({ investor }: { investor: InvestorView }) {
   return (
     <TableRow>
       <TableCell>
-        <Address value={investor.wallet} />
+        <Address value={investor.wallet} copy={false} />
       </TableCell>
+      <TableCell className={ui.nowrap}>{investor.tierName ?? DASH}</TableCell>
       <TableCell>
         <BoolTag value={investor.eligible} yes="적격" no="미적격" />
       </TableCell>
-      <TableCell className={ui.numCell}>{investor.tier}</TableCell>
       <TableCell className={ui.numCell}>{int(investor.subscribedKrw)}</TableCell>
       <TableCell className={ui.numCell}>{int(investor.units)}</TableCell>
       <TableCell className={ui.numCell}>{int(investor.claimedKrw)}</TableCell>
@@ -121,49 +121,50 @@ function InvestorRow({ investor }: { investor: InvestorView }) {
   );
 }
 
-function Roster({ pool }: { pool: PoolView }) {
-  const { session, isReference } = useSession();
-  const known = isReference || !session ? null : session;
-  const a = useInvestor(known?.investor).investor;
-  const b = useInvestor(known?.counterparty).investor;
-  const c = useInvestor(known?.ineligibleWallet).investor;
-  const investors = [a, b, c].filter((item): item is InvestorView => item !== undefined);
-  const choices = known
-    ? [
-        { wallet: known.investor, text: `투자자 · ${shortAddress(known.investor)}` },
-        { wallet: known.counterparty, text: `상대 투자자 · ${shortAddress(known.counterparty)}` },
-        {
-          wallet: known.ineligibleWallet,
-          text: `미적격 지갑 · ${shortAddress(known.ineligibleWallet)}`,
-        },
-      ]
-    : [];
+interface Choice {
+  wallet: string;
+  text: string;
+}
+
+function Roster({
+  pool,
+  choices,
+  investors,
+}: {
+  pool: PoolView;
+  choices: Choice[];
+  investors: InvestorView[];
+}) {
   const [picked, setPicked] = useState<string | null>(null);
   // The server only changes eligibility of wallets created with this session.
-  const choice = choices.find((item) => item.wallet === picked) ?? choices[2] ?? null;
+  const choice = choices.find((item) => item.wallet === picked) ?? choices[0] ?? null;
   const change = (eligible: boolean) => (stage: (text: string) => void) =>
     roleAction(pool.poolId, "eligibility", { wallet: choice?.wallet, eligible }, stage);
   return (
     <div className={ui.stack}>
       <Tile>
-        <div className={ui.stack}>
-          <Dropdown
-            id="registry-wallet"
-            titleText="지갑"
-            label="지갑"
-            items={choices}
-            itemToString={(item) => item?.text ?? ""}
-            selectedItem={choice}
-            disabled={choices.length === 0}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setPicked(selectedItem.wallet);
-            }}
-          />
+        <ActionGroup
+          lead={
+            <Dropdown
+              id="registry-wallet"
+              titleText="지갑"
+              hideLabel
+              label="지갑"
+              items={choices}
+              itemToString={(item) => item?.text ?? ""}
+              selectedItem={choice}
+              disabled={choices.length === 0}
+              translateWithId={carbonText}
+              onChange={({ selectedItem }) => {
+                if (selectedItem) setPicked(selectedItem.wallet);
+              }}
+            />
+          }
+        >
           <TxAction
             action="적격 승인"
             label="적격 승인"
             kind="tertiary"
-            roleSigned
             disabled={!choice}
             run={change(true)}
             success={() => shortAddress(choice?.wallet ?? "")}
@@ -172,19 +173,18 @@ function Roster({ pool }: { pool: PoolView }) {
             action="적격 해제"
             label="적격 해제"
             kind="tertiary"
-            roleSigned
             disabled={!choice}
             run={change(false)}
             success={() => shortAddress(choice?.wallet ?? "")}
           />
-        </div>
+        </ActionGroup>
       </Tile>
       <DataBlock title={`투자자 명부 · ${count(investors.length, "명")}`} minWidth={40}>
         <TableHead>
           <TableRow>
             <TableHeader>지갑</TableHeader>
+            <TableHeader>구분</TableHeader>
             <TableHeader>적격</TableHeader>
-            <TableHeader className={ui.numCell}>등급</TableHeader>
             <TableHeader className={ui.numCell}>청약액 (원)</TableHeader>
             <TableHeader className={ui.numCell}>보유 (좌)</TableHeader>
             <TableHeader className={ui.numCell}>청구 누계 (원)</TableHeader>
@@ -210,17 +210,52 @@ function Roster({ pool }: { pool: PoolView }) {
   );
 }
 
-function Body({ pool }: { pool: PoolView }) {
+function Body({ pool, skeleton }: { pool: PoolView; skeleton: ReactNode }) {
+  const { session, isReference } = useSession();
+  const known = isReference || !session ? null : session;
+  const a = useInvestor(known?.investor);
+  const b = useInvestor(known?.counterparty);
+  const c = useInvestor(known?.ineligibleWallet);
+  const d = useInvestor(known?.unapprovedWallet);
+  const e = useInvestor(known?.institution);
+  // The pool is activated once, before anything else on this screen; from
+  // then on reconciliation is the action in use. The order is fixed for the
+  // visit so that activating does not move the tiles.
+  const [activationFirst] = useState(pool.status === "Subscribing");
+  // The roster arrives after the pool; the screen appears once, complete.
+  if (a.loading || b.loading || c.loading || d.loading || e.loading) return skeleton;
+  // Wallets whose eligibility this screen changes come first; a wallet is on
+  // the roster once it has an investor account.
+  const investors = [a.investor, b.investor, c.investor, d.investor, e.investor].filter(
+    (item): item is InvestorView => item !== undefined && item.exists,
+  );
+  const choices: Choice[] = known
+    ? [
+        {
+          wallet: known.ineligibleWallet,
+          text: `적격 해제 지갑 · ${shortAddress(known.ineligibleWallet)}`,
+        },
+        {
+          wallet: known.unapprovedWallet,
+          text: `미승인 지갑 · ${shortAddress(known.unapprovedWallet)}`,
+        },
+        { wallet: known.investor, text: `방문자 · ${shortAddress(known.investor)}` },
+        {
+          wallet: known.counterparty,
+          text: `일반투자자 B · ${shortAddress(known.counterparty)}`,
+        },
+      ]
+    : [];
   return (
     <>
       <Cell lg={6}>
         <div className={ui.stack}>
-          <Reconcile pool={pool} />
-          <Activation pool={pool} />
+          {activationFirst ? <Activation pool={pool} /> : <Reconcile pool={pool} />}
+          {activationFirst ? <Reconcile pool={pool} /> : <Activation pool={pool} />}
         </div>
       </Cell>
       <Cell lg={10}>
-        <Roster pool={pool} />
+        <Roster pool={pool} choices={choices} investors={investors} />
       </Cell>
       <Cell>
         <TxTable
@@ -237,28 +272,31 @@ function Body({ pool }: { pool: PoolView }) {
   );
 }
 
+// Keyed so the finished screen mounts fresh instead of sliding into place.
+const SKELETON = (
+  <Fragment key="skeleton">
+    <Cell lg={6}>
+      <TileSkeleton lines={14} />
+    </Cell>
+    <Cell lg={10}>
+      <TileSkeleton lines={14} />
+    </Cell>
+  </Fragment>
+);
+
 export default function RegistryPage() {
   return (
     <Screen
       title="계좌관리기관"
       role="accountManager"
       next={(pool) =>
-        pool.totals.settledVoyages > 0
-          ? { href: "/tx", label: "기록으로" }
-          : { href: "/report", label: "데이터 제공자로" }
+        pool && pool.totals.settledVoyages > 0
+          ? { href: "/tx", label: "기록 화면" }
+          : { href: "/report", label: "데이터 제공자 화면" }
       }
-      skeleton={
-        <>
-          <Cell lg={6}>
-            <TileSkeleton />
-          </Cell>
-          <Cell lg={10}>
-            <TableSkeleton columns={6} rows={3} />
-          </Cell>
-        </>
-      }
+      skeleton={SKELETON}
     >
-      {(pool) => <Body pool={pool} />}
+      {(pool) => <Body pool={pool} skeleton={SKELETON} />}
     </Screen>
   );
 }

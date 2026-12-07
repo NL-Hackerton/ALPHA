@@ -20,6 +20,10 @@ pub const MAX_NOON_REPORTS: usize = 40;
 /// Statutory share of the issue a single investor may hold, in bps.
 pub const INVESTOR_CAP_BPS: u64 = 500;
 pub const MAX_BEAUFORT: u8 = 12;
+/// Retail investor: `Pool::investor_cap_krw` applies.
+pub const TIER_RETAIL: u8 = 1;
+/// Professional investor: exempt from the per-investor cap.
+pub const TIER_PROFESSIONAL: u8 = 2;
 pub const CURVE_POINTS: usize = 16;
 /// Baseline fits at or below this R² (bps) are not accepted.
 pub const MIN_FIT_R2_BPS: u16 = 8_000;
@@ -200,6 +204,7 @@ pub struct Investor {
     pub pool: Pubkey,
     pub wallet: Pubkey,
     pub eligible: bool,
+    /// `TIER_RETAIL` or `TIER_PROFESSIONAL`.
     pub tier: u8,
     pub subscribed_krw: u64,
     pub units: u64,
@@ -210,6 +215,11 @@ pub struct Investor {
 }
 
 impl Investor {
+    /// The per-investor cap binds every tier except professional.
+    pub fn is_capped(&self) -> bool {
+        self.tier != TIER_PROFESSIONAL
+    }
+
     fn accrued(units: u64, acc_per_unit: u128) -> Result<u128> {
         Ok((units as u128)
             .checked_mul(acc_per_unit)

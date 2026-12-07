@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -12,11 +13,13 @@ import {
 import useSWR, { mutate } from "swr";
 import type { ServiceStatus, SessionInfo, TxResult } from "@/chain/contract";
 import { ApiError, getJson, postJson } from "@/lib/api";
-import { createInvestorKeypair } from "@/lib/wallet";
+import { newInvestorKeypair, saveInvestorKeypair } from "@/lib/wallet";
 
 const SESSION_STORAGE = "alpha.session";
 const VIEW_STORAGE = "alpha.view";
 const CHANGE_EVENT = "alpha:storage";
+// Longest delay a timer accepts.
+const MAX_TIMER_MS = 2_147_483_647;
 
 type View = "reference" | "mine";
 
@@ -27,6 +30,16 @@ interface StoredSession {
   investor: string;
   counterparty: string;
   ineligibleWallet: string;
+  unapprovedWallet: string;
+  institution: string;
+}
+
+// What the server's session cookie authorises; the cookie itself is not
+// readable from scripts.
+interface SessionGrant {
+  poolId: string | null;
+  // Epoch milliseconds.
+  expiresAt: number | null;
 }
 
 interface SessionContextValue {
@@ -39,6 +52,13 @@ interface SessionContextValue {
   // neither a session nor a reference pool exists.
   poolId: string | null;
   isReference: boolean;
+  // The server no longer accepts changes for the stored session (cookie
+  // missing, expired or issued for another pool); its pool stays readable.
+  sessionExpired: boolean;
+  // Asks the server again, after it has refused a change.
+  recheckSession(): void;
+  // Forgets a session whose pool is gone from the chain.
+  dropSession(): void;
   canMutate: boolean;
   creating: boolean;
   createError: string | null;
@@ -74,6 +94,23 @@ function store(key: string, value: string): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+function usePast(deadline: number | undefined): boolean {
+  const wait = useCallback(
+    (listener: () => void) => {
+      const left = deadline === undefined ? 0 : deadline - Date.now();
+      if (left <= 0) return () => {};
+      const timer = window.setTimeout(listener, Math.min(left, MAX_TIMER_MS));
+      return () => window.clearTimeout(timer);
+    },
+    [deadline],
+  );
+  return useSyncExternalStore(
+    wait,
+    () => deadline !== undefined && deadline <= Date.now(),
+    () => false,
+  );
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { data: status, error } = useSWR<ServiceStatus, ApiError>("/api/status", getJson, {
     refreshInterval: 30_000,
@@ -84,13 +121,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [createError, setCreateError] = useState<string | null>(null);
   const [setupTransactions, setSetupTransactions] = useState<TxResult[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Read by handlers that outlive the render they were created in.
+  const creatingNow = useRef(false);
 
   const session = useMemo<StoredSession | null>(() => {
     if (!rawSession || !status) return null;
     try {
       const parsed = JSON.parse(rawSession) as StoredSession;
-      // A session made against another cluster or program build is stale.
-      return parsed.cluster === status.cluster && parsed.programId === status.programId
+      // A session made against another cluster or program build, or stored
+      // by an earlier build of this app, is stale.
+      return parsed.cluster === status.cluster &&
+        parsed.programId === status.programId &&
+        parsed.unapprovedWallet &&
+        parsed.institution
         ? parsed
         : null;
     } catch {
@@ -103,16 +146,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     session && (rawView !== "reference" || !referencePoolId) ? "mine" : "reference";
   const poolId = view === "mine" && session ? session.poolId : referencePoolId;
   const isReference = view === "reference";
+  const grantKey = session ? `/api/session?pool=${session.poolId}` : null;
+  const { data: grant } = useSWR<SessionGrant, ApiError>(grantKey, getJson);
+  const lapsed = usePast(grant?.expiresAt ?? undefined);
+  const sessionExpired =
+    session !== null && grant !== undefined && (grant.poolId !== session.poolId || lapsed);
 
   const setView = useCallback((next: View) => store(VIEW_STORAGE, next), []);
 
+  const recheckSession = useCallback(() => {
+    if (grantKey) void mutate(grantKey);
+  }, [grantKey]);
+
+  const dropSession = useCallback(() => {
+    window.localStorage.removeItem(SESSION_STORAGE);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }, []);
+
   const startSession = useCallback(async () => {
-    if (!status) return;
+    if (!status || creatingNow.current) return;
+    creatingNow.current = true;
     setCreating(true);
     setCreateError(null);
     setSetupTransactions(null);
     try {
-      const keypair = createInvestorKeypair();
+      const keypair = newInvestorKeypair();
       const info = await postJson<SessionInfo>("/api/session", {
         investor: keypair.publicKey.toBase58(),
       });
@@ -123,7 +181,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         investor: info.investor,
         counterparty: info.counterparty,
         ineligibleWallet: info.ineligibleWallet,
+        unapprovedWallet: info.unapprovedWallet,
+        institution: info.parties.institution.wallet,
       };
+      // The key replaces the previous one only once its session exists.
+      saveInvestorKeypair(keypair);
       store(SESSION_STORAGE, JSON.stringify(stored));
       store(VIEW_STORAGE, "mine");
       setSetupTransactions(info.setupTransactions);
@@ -131,11 +193,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       setCreateError(cause instanceof ApiError ? cause.reason : "네트워크 응답 없음");
     } finally {
+      creatingNow.current = false;
       setCreating(false);
     }
   }, [status]);
 
   const dismissSetup = useCallback(() => {
+    // The dialog stays up until the setup transactions have an outcome.
+    if (creatingNow.current) return;
     setSetupTransactions(null);
     setCreateError(null);
   }, []);
@@ -149,7 +214,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setView,
       poolId,
       isReference,
-      canMutate: !isReference && poolId !== null,
+      sessionExpired,
+      recheckSession,
+      dropSession,
+      // Off until the server has confirmed the session.
+      canMutate: !isReference && poolId !== null && grant !== undefined && !sessionExpired,
       creating,
       createError,
       setupTransactions,
@@ -166,6 +235,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setView,
       poolId,
       isReference,
+      sessionExpired,
+      recheckSession,
+      dropSession,
+      grant,
       creating,
       createError,
       setupTransactions,

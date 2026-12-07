@@ -2,7 +2,10 @@
 
 import {
   Button,
+  Column,
   Content,
+  FeatureFlags,
+  Grid,
   Header,
   HeaderContainer,
   HeaderGlobalBar,
@@ -10,7 +13,6 @@ import {
   HeaderMenuItem,
   HeaderName,
   HeaderNavigation,
-  InlineLoading,
   Modal,
   ProgressIndicator,
   ProgressStep,
@@ -23,11 +25,12 @@ import {
 } from "@carbon/react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import type { TxResult } from "@/chain/contract";
 import { count, shortAddress } from "@/lib/format";
 import { NAV_ITEMS } from "@/lib/labels";
 import { useSession } from "@/lib/session";
+import { carbonText, Progress } from "./basics";
 import styles from "./ui.module.scss";
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -40,7 +43,7 @@ const SETUP_STEPS = [
   { label: "적격 승인", instructions: ["approve_investor", "approveInvestor"] },
 ];
 
-function SetupDialog() {
+function SetupDialog({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }) {
   const { creating, createError, setupTransactions, dismissSetup } = useSession();
   const open = creating || createError !== null || setupTransactions !== null;
   const done = setupTransactions !== null;
@@ -52,12 +55,13 @@ function SetupDialog() {
       open={open}
       passiveModal
       size="sm"
+      launcherButtonRef={launcher}
       modalHeading="새 데모 시작"
       closeButtonLabel="닫기"
       preventCloseOnClickOutside={creating}
-      onRequestClose={() => {
-        if (!creating) dismissSetup();
-      }}
+      // Carbon keeps the handler of the render that opened the dialog, so the
+      // "still creating" check lives in dismissSetup itself.
+      onRequestClose={dismissSetup}
     >
       <ProgressIndicator vertical className={styles.setupSteps}>
         {SETUP_STEPS.map((step) => (
@@ -67,58 +71,94 @@ function SetupDialog() {
             complete={done && confirmed(step).length > 0}
             current={creating}
             invalid={createError !== null}
-            secondaryLabel={done ? `확정 ${count(confirmed(step).length, "건")}` : undefined}
+            // The line is always present so the dialog keeps its height.
+            secondaryLabel={done ? `확정 ${count(confirmed(step).length, "건")}` : "대기"}
+            translateWithId={carbonText}
           />
         ))}
       </ProgressIndicator>
-      {creating ? <InlineLoading status="active" description="확정 대기" /> : null}
-      {done ? <InlineLoading status="finished" description="확정" /> : null}
-      {createError ? <InlineLoading status="error" description={createError} /> : null}
+      {creating ? <Progress status="active" text="확정 대기" /> : null}
+      {done ? <Progress status="finished" text="확정" /> : null}
+      {createError ? <Progress status="error" text={createError} /> : null}
     </Modal>
   );
 }
 
-function PoolBar() {
-  const { status, session, view, setView, isReference, poolId, creating, startSession, busy } =
-    useSession();
+function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }) {
+  const {
+    status,
+    session,
+    sessionExpired,
+    view,
+    setView,
+    isReference,
+    poolId,
+    creating,
+    startSession,
+    busy,
+  } = useSession();
+  // Without a usable session nothing can be changed; starting one is then
+  // the main action of every screen.
+  const usable = session !== null && !sessionExpired;
   return (
-    <div className={styles.poolBar}>
-      <Tag type={isReference ? "gray" : "blue"} size="md">
-        {isReference ? "기준 풀" : "내 풀"}
-      </Tag>
-      {poolId ? (
-        <Tag type="outline" size="md">
-          풀 {shortAddress(poolId)}
-        </Tag>
-      ) : null}
-      {session && status?.referencePoolId ? (
-        <Button
-          kind="ghost"
-          size="sm"
-          onClick={() => setView(view === "mine" ? "reference" : "mine")}
-        >
-          {view === "mine" ? "기준 풀 보기" : "내 풀 보기"}
-        </Button>
-      ) : null}
-      <span className={styles.poolBarSpacer} />
-      <Button
-        kind="tertiary"
-        size="sm"
-        disabled={!status || !status.sessionsOpen || creating || busy}
-        onClick={() => void startSession()}
-      >
-        새 데모 시작
-      </Button>
-    </div>
+    <Grid>
+      <Column lg={16} md={8} sm={4}>
+        <div className={styles.poolBar}>
+          {/* Which pool is shown is unknown until the status answer arrives. */}
+          {status ? (
+            <Tag
+              type={isReference ? "gray" : "blue"}
+              size="md"
+              // Dropped on small screens next to the expiry tag so the bar stays one row tall.
+              className={sessionExpired ? styles.smHide : undefined}
+            >
+              {isReference ? "기준 풀" : "내 풀"}
+            </Tag>
+          ) : null}
+          {/* Dropped on small screens so the bar stays one row tall. */}
+          {poolId ? (
+            <Tag type="outline" size="md" className={styles.smHide}>
+              풀 {shortAddress(poolId)}
+            </Tag>
+          ) : null}
+          {status && !usable ? (
+            <Tag type={sessionExpired ? "red" : "gray"} size="md">
+              {sessionExpired ? "세션 만료" : "세션 없음"}
+            </Tag>
+          ) : null}
+          {session && status?.referencePoolId ? (
+            <Button
+              kind="ghost"
+              size="sm"
+              onClick={() => setView(view === "mine" ? "reference" : "mine")}
+            >
+              {view === "mine" ? "기준 풀 보기" : "내 풀 보기"}
+            </Button>
+          ) : null}
+          <span className={styles.poolBarSpacer} />
+          <Button
+            ref={launcher}
+            kind={status && !usable ? "primary" : "tertiary"}
+            size="sm"
+            disabled={!status || !status.sessionsOpen || creating || busy}
+            onClick={() => void startSession()}
+          >
+            새 데모 시작
+          </Button>
+        </div>
+      </Column>
+    </Grid>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { status } = useSession();
+  const launcher = useRef<HTMLButtonElement>(null);
 
   return (
-    <>
+    // Dialogs keep focus inside without Carbon's English-named sentinel nodes.
+    <FeatureFlags enableFocusWrapWithoutSentinels>
       <Theme theme="g100">
         <HeaderContainer
           render={({ isSideNavExpanded, onClickSideNavExpand }) => (
@@ -184,10 +224,10 @@ export function Shell({ children }: { children: ReactNode }) {
         />
       </Theme>
       <Content id="main-content" className={styles.content}>
-        <PoolBar />
+        <PoolBar launcher={launcher} />
         {children}
       </Content>
-      <SetupDialog />
-    </>
+      <SetupDialog launcher={launcher} />
+    </FeatureFlags>
   );
 }

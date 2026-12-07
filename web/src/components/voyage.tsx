@@ -48,6 +48,7 @@ import { EXCLUSION_LABELS, FUEL_LABELS, LOADING_LABELS } from "@/lib/labels";
 import {
   Address,
   BoolTag,
+  carbonText,
   cx,
   DataBlock,
   Field,
@@ -92,21 +93,26 @@ const STEP_INDEX: Record<VoyageView["status"], number> = {
 export function VoyageSteps({ voyage, investor }: { voyage: VoyageView; investor?: InvestorView }) {
   const vertical = useSmallScreen();
   const index = STEP_INDEX[voyage.status];
+  // A settled voyage without a creditable saving pays nothing to claim.
+  const nothingDue = voyage.status === "Settled" && noSaving(voyage);
   const claimed =
-    voyage.status === "Settled" &&
-    investor !== undefined &&
-    investor.claimableKrw === 0 &&
-    investor.claimedKrw > 0;
+    nothingDue ||
+    (voyage.status === "Settled" &&
+      investor !== undefined &&
+      investor.claimableKrw === 0 &&
+      investor.claimedKrw > 0);
   const settleLabel = noSaving(voyage)
     ? "인정 절감 없음"
     : voyage.status === "Settled" && voyage.savings
       ? krw(voyage.savings.payableKrw)
       : "대기";
-  const claimLabel = claimed
-    ? "청구 완료"
-    : voyage.status === "Settled" && investor && investor.claimableKrw > 0
-      ? `청구 가능 ${krw(investor.claimableKrw)}`
-      : "대기";
+  const claimLabel = nothingDue
+    ? `지급액 ${krw(0)}`
+    : claimed
+      ? "청구 완료"
+      : voyage.status === "Settled" && investor && investor.claimableKrw > 0
+        ? `청구 가능 ${krw(investor.claimableKrw)}`
+        : "대기";
   return (
     <ProgressIndicator
       aria-label="항차 진행"
@@ -120,37 +126,49 @@ export function VoyageSteps({ voyage, investor }: { voyage: VoyageView; investor
         current={index === 0 && voyage.status !== "Rejected"}
         invalid={voyage.status === "Rejected"}
         secondaryLabel={voyage.submittedAt > 0 ? kst(voyage.submittedAt) : DASH}
+        translateWithId={carbonText}
       />
       <ProgressStep
         label="검증"
         complete={index > 1}
         current={index === 1}
         secondaryLabel={index > 1 ? kst(voyage.verifiedAt) : "대기"}
+        translateWithId={carbonText}
       />
       <ProgressStep
         label="정산"
         complete={index > 2}
         current={index === 2}
         secondaryLabel={index > 2 ? settleLabel : noSaving(voyage) ? settleLabel : "대기"}
+        translateWithId={carbonText}
       />
       <ProgressStep
         label="청구"
         complete={claimed}
         current={index === 3 && !claimed}
         secondaryLabel={claimLabel}
+        translateWithId={carbonText}
       />
     </ProgressIndicator>
   );
 }
 
-function ListRow({ cells, head }: { cells: ReactNode[]; head?: boolean }) {
+function ListRow({
+  cells,
+  head,
+  numeric,
+}: {
+  cells: ReactNode[];
+  head?: boolean;
+  numeric: number[];
+}) {
   return (
     <StructuredListRow head={head}>
       {cells.map((cell, i) => (
         <StructuredListCell
           key={i}
           head={head}
-          className={i === cells.length - 1 && cells.length > 1 ? ui.numCell : undefined}
+          className={numeric.includes(i) ? ui.numCell : undefined}
         >
           {cell}
         </StructuredListCell>
@@ -163,19 +181,23 @@ export function PlainList({
   label,
   head,
   rows,
+  numeric,
 }: {
   label: string;
   head: string[];
   rows: ReactNode[][];
+  // End-aligned columns; the last column unless stated otherwise.
+  numeric?: number[];
 }) {
+  const ends = numeric ?? (head.length > 1 ? [head.length - 1] : []);
   return (
     <StructuredListWrapper isCondensed aria-label={label}>
       <StructuredListHead>
-        <ListRow head cells={head} />
+        <ListRow head cells={head} numeric={ends} />
       </StructuredListHead>
       <StructuredListBody>
         {rows.map((cells, i) => (
-          <ListRow key={i} cells={cells} />
+          <ListRow key={i} cells={cells} numeric={ends} />
         ))}
       </StructuredListBody>
     </StructuredListWrapper>
@@ -259,7 +281,7 @@ export function VoyageSummary({ voyage, vessel }: { voyage: VoyageView; vessel?:
     rows.push(
       [
         "선박",
-        <span key="v" className={ui.row}>
+        <span key="v" className={ui.address}>
           {vessel.displayName}
           <NoteTag>모의</NoteTag>
         </span>,
@@ -324,51 +346,51 @@ export function NoonTable({ voyage }: { voyage: VoyageView }) {
   const totalHours = rows.reduce((sum, row) => sum + Math.round(row.hours * 10), 0) / 10;
   const totalNm = rows.reduce((sum, row) => sum + Math.round(row.distanceNm * 10), 0) / 10;
   return (
-    <div className={ui.stack}>
-      <div className={ui.row}>
-        <NoteTag>모의</NoteTag>
-      </div>
-      <DataBlock title={`noon report · ${count(rows.length, "행")}`} size="sm" minWidth={40}>
-        <TableHead>
-          <TableRow>
-            <TableHeader className={ui.numCell}>#</TableHeader>
-            <TableHeader>일시 (UTC)</TableHeader>
-            <TableHeader className={ui.numCell}>거리 (NM)</TableHeader>
-            <TableHeader className={ui.numCell}>시간 (h)</TableHeader>
-            <TableHeader className={ui.numCell}>속력 (kn)</TableHeader>
-            <TableHeader className={ui.numCell}>풍력 (BF)</TableHeader>
-            <TableHeader className={ui.numCell}>연료 (t)</TableHeader>
-            <TableHeader>제외 사유</TableHeader>
+    <DataBlock
+      title={`noon report · ${count(rows.length, "행")}`}
+      tag={<NoteTag>모의</NoteTag>}
+      size="sm"
+      minWidth={40}
+    >
+      <TableHead>
+        <TableRow>
+          <TableHeader className={ui.numCell}>#</TableHeader>
+          <TableHeader>일시 (UTC)</TableHeader>
+          <TableHeader className={ui.numCell}>거리 (NM)</TableHeader>
+          <TableHeader className={ui.numCell}>시간 (h)</TableHeader>
+          <TableHeader className={ui.numCell}>속력 (kn)</TableHeader>
+          <TableHeader className={ui.numCell}>풍력 (BF)</TableHeader>
+          <TableHeader className={ui.numCell}>연료 (t)</TableHeader>
+          <TableHeader>제외 사유</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row, i) => (
+          <TableRow key={row.dateUtc}>
+            <TableCell className={ui.numCell}>{i + 1}</TableCell>
+            <TableCell className={ui.num}>{utcMinute(row.dateUtc)}</TableCell>
+            <TableCell className={ui.numCell}>{fixed(row.distanceNm, 1)}</TableCell>
+            <TableCell className={ui.numCell}>{fixed(row.hours, 1)}</TableCell>
+            <TableCell className={ui.numCell}>{fixed(row.speedKn, 2)}</TableCell>
+            <TableCell className={ui.numCell}>{row.beaufort}</TableCell>
+            <TableCell className={ui.numCell}>{fixed(row.fuelTonnes, 2)}</TableCell>
+            <TableCell className={ui.nowrap}>
+              {row.excluded ? EXCLUSION_LABELS[row.excluded] : DASH}
+            </TableCell>
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, i) => (
-            <TableRow key={row.dateUtc}>
-              <TableCell className={ui.numCell}>{i + 1}</TableCell>
-              <TableCell className={ui.num}>{utcMinute(row.dateUtc)}</TableCell>
-              <TableCell className={ui.numCell}>{fixed(row.distanceNm, 1)}</TableCell>
-              <TableCell className={ui.numCell}>{fixed(row.hours, 1)}</TableCell>
-              <TableCell className={ui.numCell}>{fixed(row.speedKn, 2)}</TableCell>
-              <TableCell className={ui.numCell}>{row.beaufort}</TableCell>
-              <TableCell className={ui.numCell}>{fixed(row.fuelTonnes, 2)}</TableCell>
-              <TableCell className={ui.nowrap}>
-                {row.excluded ? EXCLUSION_LABELS[row.excluded] : DASH}
-              </TableCell>
-            </TableRow>
-          ))}
-          <TableRow>
-            <TableCell />
-            <TableCell>합계</TableCell>
-            <TableCell className={ui.numCell}>{fixed(totalNm, 1)}</TableCell>
-            <TableCell className={ui.numCell}>{fixed(totalHours, 1)}</TableCell>
-            <TableCell className={ui.numCell}>{DASH}</TableCell>
-            <TableCell className={ui.numCell}>{DASH}</TableCell>
-            <TableCell className={ui.numCell}>{fixed(noonFuelKg(rows) / 1000, 2)}</TableCell>
-            <TableCell />
-          </TableRow>
-        </TableBody>
-      </DataBlock>
-    </div>
+        ))}
+        <TableRow>
+          <TableCell />
+          <TableCell>합계</TableCell>
+          <TableCell className={ui.numCell}>{fixed(totalNm, 1)}</TableCell>
+          <TableCell className={ui.numCell}>{fixed(totalHours, 1)}</TableCell>
+          <TableCell className={ui.numCell}>{DASH}</TableCell>
+          <TableCell className={ui.numCell}>{DASH}</TableCell>
+          <TableCell className={ui.numCell}>{fixed(noonFuelKg(rows) / 1000, 2)}</TableCell>
+          <TableCell />
+        </TableRow>
+      </TableBody>
+    </DataBlock>
   );
 }
 

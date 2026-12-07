@@ -1,19 +1,18 @@
 "use client";
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Tabs,
-  Tile,
-} from "@carbon/react";
-import NextLink from "next/link";
+import { Tab, TabList, TabPanel, TabPanels, Tabs, Tile } from "@carbon/react";
 import { useParams } from "next/navigation";
 import type { PoolView } from "@/chain/contract";
-import { Address, BlockHead, Cell, NoteTag, PendingTag, ui, VoyageTag } from "@/components/basics";
+import {
+  Address,
+  BlockHead,
+  Cell,
+  NoteTag,
+  PendingTag,
+  TAB_SCROLL,
+  ui,
+  VoyageTag,
+} from "@/components/basics";
 import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { PublicCompare } from "@/components/mrv";
 import {
@@ -40,33 +39,13 @@ function Body({ pool, imo, no }: { pool: PoolView; imo: number; no: number }) {
     return (
       <Cell>
         <Tile>
-          <div className={ui.row}>
-            항차 없음
-            <ScreenLink href="/">개요</ScreenLink>
-          </div>
+          <ScreenLink href="/">개요</ScreenLink>
         </Tile>
       </Cell>
     );
   }
   return (
     <>
-      <Cell>
-        <Breadcrumb noTrailingSlash aria-label="경로">
-          <BreadcrumbItem>
-            <NextLink href="/">개요</NextLink>
-          </BreadcrumbItem>
-          <BreadcrumbItem isCurrentPage>
-            {vessel.displayName} · 항차 {voyage.voyageNo}
-          </BreadcrumbItem>
-        </Breadcrumb>
-      </Cell>
-      <Cell>
-        <div className={ui.row}>
-          <NoteTag>모의 데이터</NoteTag>
-          <VoyageTag status={voyage.status} />
-          {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
-        </div>
-      </Cell>
       <Cell>
         <Tile>
           <VoyageSteps voyage={voyage} investor={investor} />
@@ -83,9 +62,9 @@ function Body({ pool, imo, no }: { pool: PoolView; imo: number; no: number }) {
       </Cell>
       <Cell>
         <Tabs>
-          <TabList aria-label="항차 자료">
+          <TabList aria-label="항차 자료" {...TAB_SCROLL}>
             <Tab>운항보고</Tab>
-            <Tab>기준선 곡선</Tab>
+            <Tab>기준선 계수</Tab>
             <Tab>공개값 대조</Tab>
             <Tab>서명 기록</Tab>
           </TabList>
@@ -94,36 +73,40 @@ function Body({ pool, imo, no }: { pool: PoolView; imo: number; no: number }) {
               <NoonTable voyage={voyage} />
             </TabPanel>
             <TabPanel>
-              <div className={ui.stack}>
-                <BaselineChart vessel={vessel} voyage={voyage} />
-                <BaselineFacts vessel={vessel} voyage={voyage} />
-              </div>
+              <Tile>
+                <div className={ui.stack}>
+                  <BaselineChart vessel={vessel} voyage={voyage} />
+                  <BaselineFacts vessel={vessel} voyage={voyage} />
+                </div>
+              </Tile>
             </TabPanel>
             <TabPanel>
               <PublicCompare pool={pool} vessel={vessel} />
             </TabPanel>
             <TabPanel>
-              <PlainList
-                label="서명 기록"
-                head={["단계", "서명자", "시각"]}
-                rows={[
-                  [
-                    "제출",
-                    <Address key="s" value={voyage.submittedBy} />,
-                    kstWithZone(voyage.submittedAt),
-                  ],
-                  [
-                    "검증",
-                    <Address key="v" value={voyage.verifiedBy} />,
-                    kstWithZone(voyage.verifiedAt),
-                  ],
-                  [
-                    "정산",
-                    <Address key="t" value={voyage.settledBy} />,
-                    kstWithZone(voyage.settledAt),
-                  ],
-                ]}
-              />
+              <Tile>
+                <PlainList
+                  label="서명 기록"
+                  head={["단계", "서명자", "시각"]}
+                  rows={[
+                    [
+                      "제출",
+                      <Address key="s" value={voyage.submittedBy} />,
+                      kstWithZone(voyage.submittedAt),
+                    ],
+                    [
+                      "검증",
+                      <Address key="v" value={voyage.verifiedBy} />,
+                      kstWithZone(voyage.verifiedAt),
+                    ],
+                    [
+                      "정산",
+                      <Address key="t" value={voyage.settledBy} />,
+                      kstWithZone(voyage.settledAt),
+                    ],
+                  ]}
+                />
+              </Tile>
             </TabPanel>
           </TabPanels>
         </Tabs>
@@ -138,9 +121,22 @@ export default function VoyagePage() {
   const no = Number(params.no);
   return (
     <Screen
+      crumb={{ href: "/", label: "개요" }}
       title={(pool) => {
-        const vessel = pool ? vesselOf(pool, imo) : undefined;
-        return vessel ? `${vessel.displayName} · 항차 ${no}` : `항차 ${no}`;
+        if (!pool) return Number.isInteger(no) ? `항차 ${no}` : "항차";
+        const vessel = vesselOf(pool, imo);
+        const found = pool.voyages.some((item) => item.imo === imo && item.voyageNo === no);
+        return vessel && found ? `${vessel.displayName} · 항차 ${no}` : "항차 없음";
+      }}
+      tags={(pool) => {
+        const voyage = pool?.voyages.find((item) => item.imo === imo && item.voyageNo === no);
+        return voyage ? (
+          <>
+            <NoteTag>모의 데이터</NoteTag>
+            <VoyageTag status={voyage.status} />
+            {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+          </>
+        ) : null;
       }}
       skeleton={
         <>

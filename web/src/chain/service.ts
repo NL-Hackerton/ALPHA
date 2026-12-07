@@ -39,6 +39,7 @@ import type {
   UnsignedTx,
   VoyageView,
 } from "./contract.ts";
+import { ChainError } from "./failures.ts";
 import { EXPECTED, POOL_NAME, PRICES, VESSELS, VOYAGES, findVoyageFixture, protocolHash, type VoyageFixture } from "./fixtures.ts";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
@@ -59,10 +60,10 @@ import {
   type VesselAccount,
   type VoyageAccount,
 } from "./program.ts";
-import { Rpc, describeTx, type DescribedTx } from "./rpc.ts";
+import { Rpc, describeTx, investorTierName, type DescribedTx } from "./rpc.ts";
 import { pendingVoyageView, poolStatus, vesselView, voyageView } from "./views.ts";
 
-export type ServerKeyName = RoleName | "counterparty";
+export type ServerKeyName = RoleName | "counterparty" | "institution";
 
 export interface ChainConfig {
   cluster: Cluster;
@@ -86,10 +87,16 @@ export const KEY_ENV: Record<ServerKeyName, string> = {
   owner: "ALPHA_KEY_OWNER",
   relayer: "ALPHA_KEY_RELAYER",
   counterparty: "ALPHA_KEY_COUNTERPARTY",
+  institution: "ALPHA_KEY_INSTITUTION",
 };
 
+export const TIER_RETAIL = 1;
+export const TIER_PROFESSIONAL = 2;
+
 // Terms of every demo pool. Pool name, target and vessel parameters come
-// from the fixtures.
+// from the fixtures. A professional investor takes most of the issue and a
+// retail counterparty a small part, so that the visitor's share of each
+// distribution stays in a realistic range.
 export const SESSION_TERMS = {
   unitPriceKrw: 10_000,
   investorCapKrw: 30_000_000,
@@ -97,10 +104,11 @@ export const SESSION_TERMS = {
   investorBps: 8075,
   ownerBps: 1425,
   reserveTargetKrw: 50_000_000,
-  /** Leaves the counterparty room under the cap to receive transfers. */
-  counterpartyUnits: 2_000,
+  /** Professional investor (tier 2, no cap). */
+  institutionUnits: 463_500,
+  /** Retail counterparty (tier 1): 500 units below the cap, so it can receive that many. */
+  counterpartyUnits: 2_500,
   visitorTkrw: 50_000_000,
-  investorTier: 1,
 } as const;
 
 const DEFAULT_SESSION_MIN_LAMPORTS = 500_000_000;
@@ -158,12 +166,12 @@ function pubkey(value: string, label: string): PublicKey {
   try {
     return new PublicKey(value);
   } catch {
-    throw new Error(`${label} 주소 형식이 잘못됨: ${value}`);
+    throw new ChainError("invalid_request", `${label} 주소 형식이 잘못됨: ${value}`);
   }
 }
 
 function unitCount(units: number): BN {
-  if (!Number.isSafeInteger(units) || units < 0) throw new Error(`수량은 0 이상의 정수여야 함: ${units}`);
+  if (!Number.isSafeInteger(units) || units < 0) throw new ChainError("invalid_request", `수량은 0 이상의 정수여야 함: ${units}`);
   return new BN(units);
 }
 
@@ -324,9 +332,10 @@ export function createChainService(config: ChainConfig): ChainService {
     addresses: PoolAddresses,
     wallet: PublicKey,
     eligible: boolean,
+    tier: number,
   ): Promise<TransactionInstruction> {
     return program.methods
-      .approveInvestor(eligible, SESSION_TERMS.investorTier)
+      .approveInvestor(eligible, tier)
       .accountsStrict({
         accountManager: keys.accountManager.publicKey,
         payer: relayer,
@@ -345,7 +354,7 @@ export function createChainService(config: ChainConfig): ChainService {
 
   function requireVoyageFixture(imo: number, voyageNo: number): VoyageFixture {
     const fixture = findVoyageFixture(imo, voyageNo);
-    if (fixture === undefined) throw new Error(`픽스처에 없는 항차: IMO ${imo} 항차 ${voyageNo}`);
+    if (fixture === undefined) throw new ChainError("not_found", `없는 항차: IMO ${imo} ${voyageNo}항차`);
     return fixture;
   }
 
@@ -377,7 +386,8 @@ export function createChainService(config: ChainConfig): ChainService {
       rpc.call((connection) => connection.getBalance(relayer)),
     ]);
     if (relayerLamports < config.sessionMinLamports) {
-      throw new Error(
+      throw new ChainError(
+        "refused",
         `릴레이어 잔액이 부족해 새 데모를 시작할 수 없음(잔액 ${(relayerLamports / 1e9).toFixed(3)} SOL, 기준 ${(config.sessionMinLamports / 1e9).toFixed(3)} SOL)`,
       );
     }
@@ -386,6 +396,12 @@ export function createChainService(config: ChainConfig): ChainService {
     const addresses = poolAddresses(poolId);
     const admin = keys.admin.publicKey;
     const counterparty = keys.counterparty.publicKey;
+    const institution = keys.institution.publicKey;
+    // Fresh addresses whose keys are discarded: one is approved and then
+    // marked not eligible (NotEligible), the other is never approved
+    // (no Investor account).
+    const ineligible = Keypair.generate().publicKey;
+    const unapproved = Keypair.generate().publicKey;
     const charterer = keys.charterer.publicKey;
     const ownerToken = ataAddress(keys.owner.publicKey, settlementMint, tokenProgram);
     const capexTotal = VESSELS.reduce((sum, vessel) => sum + vessel.device_capex_krw, 0);
@@ -427,6 +443,7 @@ export function createChainService(config: ChainConfig): ChainService {
       [visitor, SESSION_TERMS.visitorTkrw],
       [charterer, chartererBudget],
       [counterparty, SESSION_TERMS.counterpartyUnits * SESSION_TERMS.unitPriceKrw],
+      [institution, SESSION_TERMS.institutionUnits * SESSION_TERMS.unitPriceKrw],
     ];
     for (const [owner, amount] of grants) {
       const account = ataAddress(owner, settlementMint, tokenProgram);
@@ -487,22 +504,41 @@ export function createChainService(config: ChainConfig): ChainService {
         .instruction();
       return sendServerTx([instruction], ["admin"]);
     });
-    const approveVisitor = approveInstruction(addresses, visitor, true).then((instruction) =>
-      sendServerTx([instruction], ["accountManager"]),
-    );
-    const counterpartySubscribes = Promise.all([
-      approveInstruction(addresses, counterparty, true),
-      subscribeInstruction(addresses, counterparty, new BN(SESSION_TERMS.counterpartyUnits), tokenProgram),
-    ]).then((instructions) => sendServerTx(instructions, ["accountManager", "counterparty"]));
-    const wave2 = await Promise.all([...registerVessels, approveVisitor, counterpartySubscribes]);
+    const approve = (wallet: PublicKey, eligible: boolean) =>
+      approveInstruction(addresses, wallet, eligible, TIER_RETAIL).then((instruction) =>
+        sendServerTx([instruction], ["accountManager"]),
+      );
+    const presubscribe = (name: "institution" | "counterparty", tier: number, units: number) =>
+      Promise.all([
+        approveInstruction(addresses, keys[name].publicKey, true, tier),
+        subscribeInstruction(addresses, keys[name].publicKey, new BN(units), tokenProgram),
+      ]).then((instructions) => sendServerTx(instructions, ["accountManager", name]));
+    const wave2 = await Promise.all([
+      ...registerVessels,
+      approve(visitor, true),
+      approve(ineligible, false),
+      presubscribe("institution", TIER_PROFESSIONAL, SESSION_TERMS.institutionUnits),
+      presubscribe("counterparty", TIER_RETAIL, SESSION_TERMS.counterpartyUnits),
+    ]);
     assertSetup(wave2);
 
+    const party = (wallet: PublicKey, tier: number, subscribedUnits: number) => ({
+      wallet: wallet.toBase58(),
+      tier,
+      tierName: investorTierName(tier),
+      subscribedUnits,
+    });
     return {
       poolId: poolId.toString(),
       investor: visitor.toBase58(),
       counterparty: counterparty.toBase58(),
-      // No key is kept: the address only has to be a wallet without an Investor account.
-      ineligibleWallet: Keypair.generate().publicKey.toBase58(),
+      ineligibleWallet: ineligible.toBase58(),
+      unapprovedWallet: unapproved.toBase58(),
+      parties: {
+        investor: party(visitor, TIER_RETAIL, 0),
+        counterparty: party(counterparty, TIER_RETAIL, SESSION_TERMS.counterpartyUnits),
+        institution: party(institution, TIER_PROFESSIONAL, SESSION_TERMS.institutionUnits),
+      },
       setupTransactions: [...wave1, ...wave2],
     };
   }
@@ -528,7 +564,7 @@ export function createChainService(config: ChainConfig): ChainService {
       ),
     ]);
     const [poolInfo, mintInfo, subscriptionInfo, vaultInfo, reserveInfo] = infos;
-    if (poolInfo === null) throw new Error(`풀을 찾을 수 없음: ${poolId}`);
+    if (poolInfo === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
     const pool = decode<PoolAccount>("pool", poolInfo);
     capByPool.set(addresses.pool.toBase58(), pool.investorCapKrw.toNumber());
 
@@ -591,7 +627,7 @@ export function createChainService(config: ChainConfig): ChainService {
     const vessel = vesselAddress(poolAddresses(parsePoolId(poolId)).pool, imo);
     const voyage = voyageAddress(vessel, voyageNo);
     const [vesselInfo, voyageInfo] = await rpc.call((connection) => connection.getMultipleAccountsInfo([vessel, voyage]));
-    if (vesselInfo === null) throw new Error(`풀에 등록되지 않은 선박: 풀 ${poolId}, IMO ${imo}`);
+    if (vesselInfo === null) throw new ChainError("not_found", `풀에 등록되지 않은 선박: IMO ${imo}`);
     if (voyageInfo === null) return pendingVoyageView(poolId, fixture);
     return voyageView(
       poolId,
@@ -615,7 +651,7 @@ export function createChainService(config: ChainConfig): ChainService {
         ataAddress(wallet, settlementMint, tokenProgram),
       ]),
     );
-    if (poolInfo === null) throw new Error(`풀을 찾을 수 없음: ${poolId}`);
+    if (poolInfo === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
     const pool = decode<PoolAccount>("pool", poolInfo);
     const unitPriceKrw = pool.unitPriceKrw.toNumber();
     const investorCapKrw = pool.investorCapKrw.toNumber();
@@ -624,6 +660,12 @@ export function createChainService(config: ChainConfig): ChainService {
     const units = investor?.units.toNumber() ?? 0;
     const subscribedKrw = investor?.subscribedKrw.toNumber() ?? 0;
     const holdingKrw = units * unitPriceKrw;
+    const tier = investor?.tier ?? 0;
+    // The program applies the per-investor cap to every tier except professional investors.
+    const capApplies = tier !== TIER_PROFESSIONAL;
+    // subscribe checks the subscription total and the holding against the cap separately.
+    const capRoomKrw = Math.max(0, investorCapKrw - Math.max(subscribedKrw, holdingKrw));
+    const poolRoomKrw = (pool.targetUnits.toNumber() - pool.soldUnits.toNumber()) * unitPriceKrw;
     // Same order as Investor::checkpoint: floor(units × acc / 1e12) − reward_debt + claimable.
     const accrued =
       investor === null
@@ -634,12 +676,13 @@ export function createChainService(config: ChainConfig): ChainService {
       wallet: wallet.toBase58(),
       exists: investor !== null,
       eligible: investor?.eligible ?? false,
-      tier: investor?.tier ?? 0,
+      tier,
+      tierName: investor === null ? null : investorTierName(tier),
+      capApplies,
       subscribedKrw,
       units,
       holdingKrw,
-      // subscribe checks both the subscription total and the holding against the cap.
-      remainingCapKrw: Math.max(0, investorCapKrw - Math.max(subscribedKrw, holdingKrw)),
+      remainingCapKrw: capApplies ? Math.min(capRoomKrw, poolRoomKrw) : poolRoomKrw,
       claimableKrw: Number(accrued) + (investor?.claimableKrw.toNumber() ?? 0),
       claimedKrw: investor?.claimedKrw.toNumber() ?? 0,
       tkrwBalance: tokenAmount(tkrwInfo),
@@ -675,11 +718,14 @@ export function createChainService(config: ChainConfig): ChainService {
   const recordCache = new Map<string, TxRecord>();
   async function listTransactions(poolId: string, limit: number = DEFAULT_TX_LIMIT): Promise<TxRecord[]> {
     const pool = poolAddresses(parsePoolId(poolId)).pool;
-    const signatures = await rpc.call((connection) => connection.getSignaturesForAddress(pool, { limit }, "confirmed"));
+    const [cap, signatures] = await Promise.all([
+      investorCap(pool.toBase58()),
+      rpc.call((connection) => connection.getSignaturesForAddress(pool, { limit }, "confirmed")),
+    ]);
+    if (cap === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
     const missing = signatures.filter((entry) => !recordCache.has(entry.signature)).map((entry) => entry.signature);
     const responses = await fetchTransactions(missing);
     const fetched = new Map(missing.map((signature, index) => [signature, responses[index]]));
-    const cap = signatures.some((entry) => entry.err !== null) ? await investorCap(pool.toBase58()) : null;
 
     return signatures.map((entry) => {
       const cached = recordCache.get(entry.signature);
@@ -693,6 +739,9 @@ export function createChainService(config: ChainConfig): ChainService {
           explorerUrl: explorerTx(entry.signature),
           blockTime: entry.blockTime ?? 0,
           instruction: "unknown",
+          label: "기타 트랜잭션",
+          summary: null,
+          args: {},
           ok: entry.err === null,
           error: entry.err === null ? null : { code: null, name: "Unknown", reason: "트랜잭션 실행 실패" },
           feeLamports: null,
@@ -705,6 +754,9 @@ export function createChainService(config: ChainConfig): ChainService {
         explorerUrl: explorerTx(entry.signature),
         blockTime: response.blockTime ?? entry.blockTime ?? 0,
         instruction: described.instruction,
+        label: described.label,
+        summary: described.summary,
+        args: described.args,
         ok: described.ok,
         error: described.error,
         feeLamports: described.feeLamports,
@@ -844,10 +896,13 @@ export function createChainService(config: ChainConfig): ChainService {
     // A call that would change nothing is refused before sending, so that
     // repeated requests cannot drain the relayer through fees.
     const info = await rpc.call((connection) => connection.getAccountInfo(investorAddress(addresses.pool, wallet)));
-    const current = info === null ? null : decode<InvestorAccount>("investor", info).eligible;
-    if (current === eligible) throw new Error(eligible ? "이미 적격 승인된 지갑" : "이미 적격이 철회된 지갑");
-    if (current === null && !eligible) throw new Error("적격 승인을 받은 적이 없는 지갑");
-    const instruction = await approveInstruction(addresses, wallet, eligible);
+    const current = info === null ? null : decode<InvestorAccount>("investor", info);
+    if (current?.eligible === eligible) {
+      throw new ChainError("refused", eligible ? "이미 적격 승인된 지갑" : "이미 적격 해제된 지갑");
+    }
+    if (current === null && !eligible) throw new ChainError("refused", "적격 승인을 받은 적이 없는 지갑");
+    // The investor class is kept; a wallet approved for the first time is a retail investor.
+    const instruction = await approveInstruction(addresses, wallet, eligible, current?.tier ?? TIER_RETAIL);
     return sendServerTx([instruction], ["accountManager"]);
   }
 
@@ -943,18 +998,18 @@ export function createChainService(config: ChainConfig): ChainService {
     try {
       tx = Transaction.from(Buffer.from(txBase64, "base64"));
     } catch {
-      throw new Error("트랜잭션을 해석할 수 없음");
+      throw new ChainError("invalid_request", "트랜잭션을 해석할 수 없음");
     }
     // Only transactions this service built carry the relayer as fee payer
     // with a valid relayer signature.
-    if (tx.feePayer === undefined || !tx.feePayer.equals(relayer)) throw new Error("이 서비스가 만든 트랜잭션이 아님");
+    if (tx.feePayer === undefined || !tx.feePayer.equals(relayer)) throw new ChainError("invalid_request", "이 서비스가 만든 트랜잭션이 아님");
     const blockhash = tx.recentBlockhash;
     if (tx.signature === null || blockhash === undefined || !tx.verifySignatures()) {
-      throw new Error("서명이 모두 채워지지 않았거나 유효하지 않은 트랜잭션");
+      throw new ChainError("invalid_request", "서명이 모두 채워지지 않았거나 유효하지 않은 트랜잭션");
     }
     // An expired transaction can never land; fail now instead of waiting for the confirmation timeout.
     const valid = await rpc.call((connection) => connection.isBlockhashValid(blockhash, { commitment: "processed" }));
-    if (!valid.value) throw new Error("만료된 트랜잭션(블록해시 만료): 다시 만들어 서명해야 함");
+    if (!valid.value) throw new ChainError("refused", "만료된 트랜잭션(블록해시 만료): 다시 만들어 서명해야 함");
     return submit(tx.serialize(), utils.bytes.bs58.encode(tx.signature));
   }
 

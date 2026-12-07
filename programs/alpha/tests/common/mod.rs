@@ -550,9 +550,19 @@ impl Env {
     }
 
     pub fn approve_investor_as(&mut self, signer: &Keypair, wallet: &Pubkey, eligible: bool) -> TxResult {
+        self.approve_investor_tier_as(signer, wallet, eligible, TIER_RETAIL)
+    }
+
+    pub fn approve_investor_tier_as(
+        &mut self,
+        signer: &Keypair,
+        wallet: &Pubkey,
+        eligible: bool,
+        tier: u8,
+    ) -> TxResult {
         let ix = Instruction::new_with_bytes(
             alpha::id(),
-            &alpha::instruction::ApproveInvestor { eligible, tier: 1 }.data(),
+            &alpha::instruction::ApproveInvestor { eligible, tier }.data(),
             alpha::accounts::ApproveInvestor {
                 account_manager: signer.pubkey(),
                 payer: self.payer.pubkey(),
@@ -586,7 +596,19 @@ impl Env {
         wallet
     }
 
-    /// Funded and approved investor.
+    pub fn set_tier(&mut self, wallet: &Pubkey, tier: u8) -> TxResult {
+        let manager = self.manager.insecure_clone();
+        self.approve_investor_tier_as(&manager, wallet, true, tier)
+    }
+
+    /// Funded and approved professional investor (no per-investor cap).
+    pub fn new_professional(&mut self, tkrw: u64) -> Keypair {
+        let wallet = self.new_wallet(tkrw);
+        self.set_tier(&wallet.pubkey(), TIER_PROFESSIONAL).unwrap();
+        wallet
+    }
+
+    /// Funded and approved retail investor.
     pub fn new_investor(&mut self, tkrw: u64) -> Keypair {
         let wallet = self.new_wallet(tkrw);
         self.approve_investor(&wallet.pubkey(), true).unwrap();

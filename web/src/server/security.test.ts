@@ -26,6 +26,7 @@ const claims: SessionClaims = {
   investor: "A",
   counterparty: "B",
   ineligibleWallet: "C",
+  unapprovedWallet: "D",
   exp: 2000,
 };
 

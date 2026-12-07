@@ -1994,6 +1994,11 @@ export type Alpha = {
       "code": 6031,
       "name": "unsupportedSettlementMint",
       "msg": "Settlement mint must not carry Token-2022 extensions"
+    },
+    {
+      "code": 6032,
+      "name": "invalidTier",
+      "msg": "Tier must be 1 (retail) or 2 (professional)"
     }
   ],
   "types": [
@@ -2223,6 +2228,9 @@ export type Alpha = {
           },
           {
             "name": "tier",
+            "docs": [
+              "`TIER_RETAIL` or `TIER_PROFESSIONAL`."
+            ],
             "type": "u8"
           },
           {

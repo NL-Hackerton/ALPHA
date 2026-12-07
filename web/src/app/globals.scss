@@ -1,16 +1,16 @@
 @use 'sass:string';
 
-// IBM Plex Sans/Mono (Latin) come from the IBM CDN; Turbopack does not
-// resolve Carbon's default '~@ibm/plex' font path.
+// Fonts are self-hosted and preloaded by next/font in layout.tsx, so Carbon
+// emits no @font-face rules and nothing is fetched from a font CDN.
 @use '@carbon/react/scss/config' with (
-  $use-akamai-cdn: true
+  $css--font-face: false
 );
 
 @use '@carbon/react/scss/type' with (
   $font-families: (
-    'mono': string.unquote("'IBM Plex Mono', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', monospace"),
-    'sans': string.unquote("'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', sans-serif"),
-    'sans-condensed': string.unquote("'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, sans-serif"),
+    'mono': string.unquote("var(--alpha-font-mono), 'IBM Plex Mono', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', monospace"),
+    'sans': string.unquote("var(--alpha-font-sans), 'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', sans-serif"),
+    'sans-condensed': string.unquote("var(--alpha-font-sans), 'IBM Plex Sans KR', 'IBM Plex Sans', system-ui, sans-serif"),
     'serif': string.unquote("'IBM Plex Serif', system-ui, serif")
   )
 );
@@ -39,4 +39,10 @@ body {
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+// Carbon hard-codes an English live text inside the progress bar helper; the
+// bar here shows a ratio, not a loading state.
+.cds--progress-bar__helper-text .cds--visually-hidden {
+  display: none;
 }

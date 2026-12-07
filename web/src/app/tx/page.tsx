@@ -2,7 +2,7 @@
 
 import { Button, ContentSwitcher, Switch } from "@carbon/react";
 import { useState } from "react";
-import { Address, Cell, Field, Fields } from "@/components/basics";
+import { Address, Cell, ui } from "@/components/basics";
 import { Screen, TableSkeleton } from "@/components/gate";
 import { TxTable } from "@/components/TxTable";
 import { useSession } from "@/lib/session";
@@ -49,11 +49,10 @@ export default function TxPage() {
     <Screen
       title="기록"
       end={
-        <Fields>
-          <Field label="프로그램">
-            <Address value={status?.programId} />
-          </Field>
-        </Fields>
+        <span className={ui.row}>
+          <span className={ui.fieldLabel}>프로그램</span>
+          <Address value={status?.programId} />
+        </span>
       }
       skeleton={
         <Cell>
