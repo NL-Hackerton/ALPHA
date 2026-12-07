@@ -34,7 +34,7 @@
       {
         "key": "high",
         "label": "일 40.7 t × 연 300 해상일",
-        "role": "편입 대상",
+        "role": "편입 대상: 일반화물선 사례",
         "basis": "Metzger(2021) 사례 선박: IFO380 일 45 t(VLSFO 환산 약 40.7 t), 연 약 300 해상일, 로터세일 2기 200만 달러 [문헌]",
         "fuel_t_per_day": 40.7,
         "fuel_t_per_day_ifo380": 45,
@@ -101,6 +101,11 @@
       5,
       12
     ],
+    "fuel_t_per_day": 30,
+    "sea_days_per_year": 250
+  },
+  "scrubber_example": {
+    "note_ko": "스크러버 가격차 방식의 예시 [가정]: 전 해상일 가동, 소모량 전부 고유황유",
     "fuel_t_per_day": 30,
     "sea_days_per_year": 250
   }

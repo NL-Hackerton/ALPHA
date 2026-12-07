@@ -112,9 +112,9 @@ ${closing ? `<div class="band g100"><div class="tag">전제</div><div class="tex
 
 // ---------- 12-month path ----------
 const PATH = [
-  ["0~3개월", "부산 탄소감축 STO 실증에 검증·분배 모듈 제안. 검증기관과 Schedule II 서식 맞춤"],
+  ["0~3개월", "실증 과제에 검증·분배 모듈 제안. 요청: 설비 1종의 석 달 치 운항보고로 기준선 검증"],
   ["3~9개월", "선사 1곳·설비 1종 시범 정산. 원화는 모의"],
-  ["9~12개월", "장외거래소 상품의 사후 공시 연계. 싱가포르 절감 연동 펀드로 확장"],
+  ["9~12개월", "장외거래소 상품의 사후 공시 연계"],
 ];
 
 function pathScene(step) {
@@ -126,13 +126,19 @@ function pathScene(step) {
     `<div class="kicker">경로</div>
 <div class="claim">12개월: 제안, 시범 정산, 공시 연계</div>
 <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${tiles}</div>
-<div class="note" style="font-size:28px;line-height:40px;${step >= 4 ? "" : "visibility:hidden"}">제안 단계이며 협의된 곳은 없음 · 수수료 매출은 제도 시행(2027-02-04) 뒤 · 같은 모듈을 EU 규제 대상 벌크선으로 확장</div>`,
+<div class="note" style="font-size:28px;line-height:40px;${step >= 4 ? "" : "visibility:hidden"}">제안 단계이며 협의된 곳은 없음 · 수수료 매출은 제도 시행(2027-02-04) 뒤</div>`,
   );
 }
 
 // ---------- position next to the organizer's pilot ----------
 function pilotScene(step) {
   const hide = (from) => (step >= from ? "" : "visibility:hidden;");
+  const rows =
+    step === 2
+      ? `<div>수수료</div><div>항차 1건의 검증과 정산 합계 0.00002 SOL</div>
+  <div>실측</div><div>verify_voyage와 settle_voyage, 20,000 lamports</div>`
+      : `<div>투자자</div><div>분배금이 어느 항차의 어떤 절감에서 나왔는지 직접 확인</div>
+  <div>공개 원장</div><div>항차별 입력, 계수, 결과, 분배</div>`;
   return scene(
     "g10",
     `<div class="kicker">부산 탄소감축 STO 실증과의 관계</div>
@@ -142,17 +148,30 @@ function pilotScene(step) {
   <div class="tile mark" style="${hide(1)}min-height:0;background:var(--layer-accent)"><div class="head">Solana · ALPHA</div><div class="text">항차별 절감 검증, 분배 실행, 공시</div></div>
 </div>
 <div class="rows" style="${hide(2)}margin:32px 0 auto;grid-template-columns:200px 1fr">
-  <div>투자자</div><div>분배금이 어느 항차의 어떤 절감에서 나왔는지 직접 확인</div>
-  <div>공개 원장</div><div>항차별 입력, 계수, 결과, 분배</div>
+  ${rows}
 </div>
-<div class="note">기관은 구조 설명용 후보이며 협의된 바 없음</div>`,
+<div class="note">기관은 구조 설명용 후보이며 협의된 바 없음. 수수료는 docs/TX-LINKS.md의 실측</div>`,
+  );
+}
+
+// ---------- expected return (not a promise) ----------
+function returnsScene() {
+  return scene(
+    "g10",
+    `<div class="kicker">투자자 수익과 위험</div>
+<div class="claim">예상 수익률은 편입 기준이 정한다. 확정 수익이 아니다</div>
+<div class="tiles" style="grid-template-columns:1fr 1fr">
+  <div class="tile mark"><div class="head">편입 대상 선박 기준 10년 IRR</div><div class="big" style="font-size:144px;line-height:160px">9.3%</div></div>
+  <div class="tile"><div class="head">기준 밖 규모</div><div class="big" style="font-size:144px;line-height:160px">−0.4%</div></div>
+</div>
+<div class="note">[계산, 전제는 가정] 실제 절감률 8%, 척당 설비 200만 달러, 5척 풀, 만기 10년. 편입 대상은 일 40.7t × 연 300 해상일, 기준 밖은 일 30t × 연 250 해상일. 절감이 없으면 분배도 없다</div>`,
   );
 }
 
 // ---------- issuance chart ----------
 function issuanceChart() {
   // Net result of one issuance by pool size, in 0.01 billion KRW.
-  const rows = [["1척", -0.47], ["5척", 1.25], ["12척", 4.26]];
+  const rows = [["1척", -0.47], ["5척", 1.25], ["12척", 4.27]];
   const zero = 520;
   const unit = 96;
   const bars = rows
@@ -261,7 +280,8 @@ ${issuanceChart()}
   };
   for (let step = 0; step <= 5; step += 1) scenes[`flow-${step}`] = flowScene(step);
   for (let step = 0; step <= 4; step += 1) scenes[`path-${step}`] = pathScene(step);
-  for (let step = 0; step <= 2; step += 1) scenes[`pilot-${step}`] = pilotScene(step);
+  for (let step = 0; step <= 3; step += 1) scenes[`pilot-${step}`] = pilotScene(step);
+  scenes.returns = returnsScene();
   return scenes;
 }
 

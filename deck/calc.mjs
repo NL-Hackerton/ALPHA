@@ -327,6 +327,7 @@ const cashflow = {
 // ---- 7. Business, consistent with the cash flow above ----
 const B = A.business;
 const baseRow = cashflow.rows.find((r) => r.profile === B.base_profile && r.actual_rate === B.base_saving_rate);
+const lowRow = cashflow.rows.find((r) => r.profile === "low" && r.actual_rate === B.base_saving_rate);
 const population = { kr_verified_ships: scale.ships, bulk_fuel_gt0_ships: scale.bulk_fuel_gt0_ships };
 const business = {
   registration_fee_krw: B.registration_fee_krw,
@@ -340,8 +341,25 @@ const business = {
   stages: B.stages.map((st) => {
     const ships = st.ships ?? Math.round(population[st.population_key] * st.penetration);
     const settled = ships * baseRow.per_ship_payable_krw;
-    return { key: st.key, ships, penetration: st.penetration ?? null, population: st.population_key ? population[st.population_key] : null, settled_krw: settled, fee_krw: settled * feeRate };
+    const settledLow = ships * lowRow.per_ship_payable_krw;
+    return { key: st.key, ships, penetration: st.penetration ?? null, population: st.population_key ? population[st.population_key] : null, settled_krw: settled, fee_krw: settled * feeRate, settled_low_krw: settledLow, fee_low_krw: settledLow * feeRate };
   }),
+};
+
+// ---- 7b. How the same flow attaches to a scrubber lease: price-spread method ----
+const SC = A.scrubber_example;
+const hsfoUsd = prices.fuel.HFO.price_usd_per_tonne;
+const scrubberFuel = SC.fuel_t_per_day * SC.sea_days_per_year;
+const scrubber = {
+  vlsfo_usd: vlsfoUsd,
+  hsfo_usd: hsfoUsd,
+  spread_usd: vlsfoUsd - hsfoUsd,
+  spread_krw: prices.fuel_price_krw_per_tonne.LFO - prices.fuel_price_krw_per_tonne.HFO,
+  price_basis: prices.fuel.HFO.basis_ko,
+  fuel_t_per_day: SC.fuel_t_per_day,
+  sea_days_per_year: SC.sea_days_per_year,
+  annual_fuel_t: scrubberFuel,
+  annual_spread_saving_krw: scrubberFuel * (prices.fuel_price_krw_per_tonne.LFO - prices.fuel_price_krw_per_tonne.HFO),
 };
 
 // ---- 8. Reproduction of the planning-document tables as written (for the diff report) ----
@@ -437,6 +455,7 @@ const figures = {
   issuance,
   cashflow,
   business,
+  scrubber,
   evidence,
   spec_reproduction: specReproduction,
 };

@@ -74,9 +74,9 @@ const MISSING_ACCOUNT_REASONS: Record<string, string> = {
   recipient_token: "투자자의 tKRW 계정이 없음",
   payer_token: "투자자의 tKRW 계정이 없음",
   charterer_token: "용선자의 tKRW 계정이 없음",
-  to_token: "받는 지갑의 증권 토큰 계정이 없음",
-  from_token: "보내는 지갑의 증권 토큰 계정이 없음",
-  investor_token: "투자자의 증권 토큰 계정이 없음",
+  to_token: "받는 지갑의 명부 단위 계정이 없음",
+  from_token: "보내는 지갑의 명부 단위 계정이 없음",
+  investor_token: "투자자의 명부 단위 계정이 없음",
 };
 
 const ANCHOR_ERROR_NAMES: Record<number, string> = {

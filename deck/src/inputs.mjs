@@ -5,12 +5,12 @@ import { pathToFileURL } from "node:url";
 
 // crop: the 16:9 region of the capture that is shown, in source pixels (x, y of the top-left corner and width).
 export const SCREENS = [
-  { file: "overview.png", role: "개요", does: "풀의 검증 절감 누계와 투자자 분배 누계, 최근 항차의 진행", crop: { x: 500, y: 180, w: 920 } },
-  { file: "invest.png", role: "투자자", does: "적격 확인 뒤 청약 반영. 결과가 수수료·연산량과 함께 남음", crop: { x: 40, y: 240, w: 1100 } },
-  { file: "report.png", role: "데이터 제공자", does: "noon report와 EU MRV 항차 값을 서명해 제출", crop: { x: 760, y: 385, w: 1110 } },
+  { file: "overview.png", role: "개요", does: "풀의 검증 절감 누계와 투자자 분배 누계, 최근 항차의 진행", crop: { x: 520, y: 150, w: 860 } },
+  { file: "invest.png", role: "투자자", does: "적격 확인 뒤 청약 반영. 결과가 수수료·연산량과 함께 남음", crop: { x: 50, y: 335, w: 760 } },
+  { file: "report.png", role: "데이터 제공자", does: "noon report와 EU MRV 항차 값을 서명해 제출", crop: { x: 760, y: 385, w: 760 } },
   { file: "verify.png", role: "검증기관", does: "운항보고 승인과 동시에 절감량과 지급액이 온체인에서 산정", crop: { x: 1180, y: 255, w: 700 } },
   { file: "settle.png", role: "용선자", does: "검증된 항차의 지급액 입금, 분배 순서대로 분배", crop: { x: 1190, y: 225, w: 720 } },
-  { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 225, w: 960 } },
+  { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 236, w: 640 } },
 ];
 
 export const FLOW = ["submit_voyage", "verify_voyage", "settle_voyage", "claim"];

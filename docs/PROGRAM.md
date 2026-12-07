@@ -19,6 +19,8 @@
 
 Solana는 법적 토큰증권 계좌부가 아니다. 이 프로그램은 증권의 현금흐름이 실제 절감에서 나왔는지 검증하고 분배를 실행·공시하는 계층이며, 온체인 수량은 `reconcile_supply`로 법적 장부 수량과 대사한다.
 
+이 문서는 풀이 발행하는 Token-2022 토큰을 "명부 단위", 그 민트를 "분배 명부 민트"라고 부른다. `security_mint` 같은 필드 이름은 초기 명명을 따른 것이며 이 토큰은 증권이 아니라 법적 장부 수량을 비추는 분배 명부의 단위다.
+
 ### 1.1 단위
 
 - 금액: 원 단위 정수(`u64`). 정산 토큰 tKRW는 소수 0자리여야 한다.
@@ -50,21 +52,21 @@ Solana는 법적 토큰증권 계좌부가 아니다. 이 프로그램은 증권
 | 계정 | 시드 | 비고 |
 |---|---|---|
 | Config | `["config"]` | 프로그램당 하나 |
-| Pool | `["pool", pool_id(u64 LE)]` | 증권 민트의 민트 권한·동결 권한·영구 위임자, 금고 세 개의 소유자 |
-| 증권 민트 | `["mint", pool]` | Token-2022, 소수 0자리 |
+| Pool | `["pool", pool_id(u64 LE)]` | 분배 명부 민트의 민트 권한·동결 권한·영구 위임자, 금고 세 개의 소유자 |
+| 분배 명부 민트 | `["mint", pool]` | Token-2022, 소수 0자리 |
 | 청약 금고 | `["sub_vault", pool]` | tKRW 토큰 계정 |
 | 분배 금고 | `["vault", pool]` | tKRW 토큰 계정 |
 | 준비금 금고 | `["reserve", pool]` | tKRW 토큰 계정 |
 | Vessel | `["vessel", pool, imo(u32 LE)]` | |
 | Voyage | `["voyage", vessel, voyage_no(u32 LE)]` | `voyage_no`는 1부터 |
 | Investor | `["investor", pool, wallet]` | |
-| 투자자 증권 토큰 계정 | ATA(`wallet`, Token-2022 프로그램, 증권 민트) | 항상 동결 상태 |
+| 투자자 명부 단위 계정 | ATA(`wallet`, Token-2022 프로그램, 분배 명부 민트) | 항상 동결 상태 |
 
 <p>표 3. PDA 시드. 프로그램 ID는 모두 `alpha`이고 ATA만 Associated Token 프로그램이다</p>
 
-### 1.4 증권 토큰의 동결 규칙
+### 1.4 명부 단위의 동결 규칙
 
-증권 민트는 DefaultAccountState(Frozen)와 PermanentDelegate(pool PDA) 확장을 가진다. 보유 계정은 만들어질 때부터 동결 상태이고 프로그램 명령 안에서만 잠깐 해동된다(`subscribe`: 해동 → 민트 → 동결, `transfer_units`: 양쪽 해동 → 영구 위임자 권한 이전 → 양쪽 동결). 지갑이 Token-2022 프로그램에 직접 보낸 `transfer_checked`는 Token-2022 오류 `AccountFrozen`(`Custom(17)`, 0x11)으로 실패한다.
+분배 명부 민트는 DefaultAccountState(Frozen)와 PermanentDelegate(pool PDA) 확장을 가진다. 보유 계정은 만들어질 때부터 동결 상태이고 프로그램 명령 안에서만 잠깐 해동된다(`subscribe`: 해동 → 민트 → 동결, `transfer_units`: 양쪽 해동 → 영구 위임자 권한 이전 → 양쪽 동결). 지갑이 Token-2022 프로그램에 직접 보낸 `transfer_checked`는 Token-2022 오류 `AccountFrozen`(`Custom(17)`, 0x11)으로 실패한다.
 
 ### 1.5 상태 전이
 
@@ -196,7 +198,7 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 | `eligible` | `bool` | 1 |  |
 | `tier` | `u8` | 1 | 1 = 일반투자자(1인 한도 적용), 2 = 전문투자자(한도 미적용) |
 | `subscribed_krw` | `u64` | 8 | 청약 누계(이전으로는 바뀌지 않는다) |
-| `units` | `u64` | 8 | 보유 수량(증권 토큰 잔액과 같다) |
+| `units` | `u64` | 8 | 보유 수량(명부 단위 잔액과 같다) |
 | `reward_debt` | `u128` | 16 | 마지막 확정 시점의 `units × acc_per_unit / 1e12` |
 | `claimable_krw` | `u64` | 8 | 확정됐지만 아직 청구하지 않은 분배액 |
 | `claimed_krw` | `u64` | 8 |  |
@@ -240,7 +242,7 @@ Config를 만든다. 프로그램의 업그레이드 권한자만 호출할 수 
 
 ### 3.2 `create_pool`
 
-Pool, 증권 민트, 금고 세 개를 만든다. 증권 민트는 계정 생성 → DefaultAccountState(Frozen) 초기화 → PermanentDelegate(pool) 초기화 → `initialize_mint2`(소수 0, 민트 권한·동결 권한 = pool) 순서로 CPI한다. `investor_bps + owner_bps + reserve_bps`가 10000이 아니거나 `reserve_bps`가 10000이면 `InvalidSplit`. `unit_price_krw`나 `target_units`가 0이면 `InvalidAmount`, 이름이 32바이트를 넘으면 `NameTooLong`. 저장되는 `investor_cap_krw` = `min(args.investor_cap_krw, target_units × unit_price_krw × 5%)`. 이벤트 `PoolCreated`. 계정 여섯 개를 만들므로 컴퓨트 한도 기본값(200,000 CU) 안에서 돌지만 여유를 두려면 한도 명령을 앞에 붙인다.
+Pool, 분배 명부 민트, 금고 세 개를 만든다. 분배 명부 민트는 계정 생성 → DefaultAccountState(Frozen) 초기화 → PermanentDelegate(pool) 초기화 → `initialize_mint2`(소수 0, 민트 권한·동결 권한 = pool) 순서로 CPI한다. `investor_bps + owner_bps + reserve_bps`가 10000이 아니거나 `reserve_bps`가 10000이면 `InvalidSplit`. `unit_price_krw`나 `target_units`가 0이면 `InvalidAmount`, 이름이 32바이트를 넘으면 `NameTooLong`. 저장되는 `investor_cap_krw` = `min(args.investor_cap_krw, target_units × unit_price_krw × 5%)`. 이벤트 `PoolCreated`. 계정 여섯 개를 만들므로 컴퓨트 한도 기본값(200,000 CU) 안에서 돌지만 여유를 두려면 한도 명령을 앞에 붙인다.
 
 - 인자: `args: CreatePoolArgs`
 
@@ -277,7 +279,7 @@ Pool, 증권 민트, 금고 세 개를 만든다. 증권 민트는 계정 생성
 
 ### 3.4 `approve_investor`
 
-Investor 계정과 증권 토큰 ATA를 만든다(둘 다 이미 있으면 `eligible`, `tier`만 갱신한다. 적격 철회는 `eligible = false`로 다시 호출한다). `tier`는 1(일반투자자, 1인 한도 `investor_cap_krw` 적용) 또는 2(전문투자자, 한도 미적용)이고 그 밖의 값은 `InvalidTier`다. `tier = 1`로 지정할 때 그 투자자의 보유액(`units × unit_price_krw`)이 한도를 넘으면 `InvestorCapExceeded`다(한도를 넘게 보유한 전문투자자를 일반투자자로 낮출 수 없다). ATA는 민트의 DefaultAccountState 때문에 동결 상태로 생긴다. 이벤트 `InvestorApproved`.
+Investor 계정과 명부 단위 ATA를 만든다(둘 다 이미 있으면 `eligible`, `tier`만 갱신한다. 적격 철회는 `eligible = false`로 다시 호출한다). `tier`는 1(일반투자자, 1인 한도 `investor_cap_krw` 적용) 또는 2(전문투자자, 한도 미적용)이고 그 밖의 값은 `InvalidTier`다. `tier = 1`로 지정할 때 그 투자자의 보유액(`units × unit_price_krw`)이 한도를 넘으면 `InvestorCapExceeded`다(한도를 넘게 보유한 전문투자자를 일반투자자로 낮출 수 없다). ATA는 민트의 DefaultAccountState 때문에 동결 상태로 생긴다. 이벤트 `InvestorApproved`.
 
 - 인자: `eligible: bool`, `tier: u8`
 
@@ -289,15 +291,15 @@ Investor 계정과 증권 토큰 ATA를 만든다(둘 다 이미 있으면 `elig
 | 3 | `pool` |  |  | PDA ["pool", pool.pool_id] |
 | 4 | `wallet` |  |  | 승인 대상 지갑(서명 불필요) |
 | 5 | `investor` |  | O | PDA ["investor", pool, wallet]. 없으면 만든다 |
-| 6 | `security_mint` |  |  | 증권 민트(`pool.security_mint`) |
-| 7 | `investor_token` |  | O | `wallet`의 증권 토큰 ATA(Token-2022). 없으면 만든다 |
+| 6 | `security_mint` |  |  | 분배 명부 민트(`pool.security_mint`) |
+| 7 | `investor_token` |  | O | `wallet`의 명부 단위 ATA(Token-2022). 없으면 만든다 |
 | 8 | `token_2022_program` |  |  | `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb` |
 | 9 | `associated_token_program` |  |  | `ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL` |
 | 10 | `system_program` |  |  | `11111111111111111111111111111111` |
 
 ### 3.5 `subscribe`
 
-`units × unit_price_krw`만큼 tKRW를 청약 금고로 옮기고 증권 토큰을 해동 → 민트 → 동결한다. 투자자와 계좌관리기관이 함께 서명한다. 검사 순서: `config.account_manager` 일치(`UnauthorizedAccountManager`) → 적격(`NotEligible`) → 풀 상태 Subscribing(`PoolNotOpen`) → `units > 0`(`InvalidAmount`) → `sold_units + units ≤ target_units`(`PoolFull`) → `subscribed_krw + 금액 ≤ investor_cap_krw` 그리고 `(units 보유 + units) × unit_price_krw ≤ investor_cap_krw`(`InvestorCapExceeded`). 한도 검사는 `tier = 1`(일반투자자)에만 적용하고 `tier = 2`(전문투자자)는 건너뛴다. Investor 계정이 없는 지갑은 Anchor 오류 `AccountNotInitialized`(3012)로 실패한다. 이벤트 `Subscribed`.
+`units × unit_price_krw`만큼 tKRW를 청약 금고로 옮기고 명부 단위을 해동 → 민트 → 동결한다. 투자자와 계좌관리기관이 함께 서명한다. 검사 순서: `config.account_manager` 일치(`UnauthorizedAccountManager`) → 적격(`NotEligible`) → 풀 상태 Subscribing(`PoolNotOpen`) → `units > 0`(`InvalidAmount`) → `sold_units + units ≤ target_units`(`PoolFull`) → `subscribed_krw + 금액 ≤ investor_cap_krw` 그리고 `(units 보유 + units) × unit_price_krw ≤ investor_cap_krw`(`InvestorCapExceeded`). 한도 검사는 `tier = 1`(일반투자자)에만 적용하고 `tier = 2`(전문투자자)는 건너뛴다. Investor 계정이 없는 지갑은 Anchor 오류 `AccountNotInitialized`(3012)로 실패한다. 이벤트 `Subscribed`.
 
 - 인자: `units: u64`
 
@@ -308,8 +310,8 @@ Investor 계정과 증권 토큰 ATA를 만든다(둘 다 이미 있으면 `elig
 | 2 | `config` |  |  | PDA ["config"] |
 | 3 | `pool` |  | O | PDA ["pool", pool.pool_id] |
 | 4 | `investor` |  | O | PDA ["investor", pool, wallet] |
-| 5 | `security_mint` |  | O | 증권 민트(`pool.security_mint`) |
-| 6 | `investor_token` |  | O | ATA(지갑, Token-2022, 증권 민트). 투자자의 증권 토큰 ATA |
+| 5 | `security_mint` |  | O | 분배 명부 민트(`pool.security_mint`) |
+| 6 | `investor_token` |  | O | ATA(지갑, Token-2022, 분배 명부 민트). 투자자의 명부 단위 ATA |
 | 7 | `settlement_mint` |  |  | tKRW 민트(`config.settlement_mint`) |
 | 8 | `payer_token` |  | O | 투자자의 tKRW 토큰 계정(소유자 = `wallet`) |
 | 9 | `subscription_vault` |  | O | `pool.subscription_vault` |
@@ -410,15 +412,15 @@ Investor 계정과 증권 토큰 ATA를 만든다(둘 다 이미 있으면 `elig
 | 3 | `pool` |  |  | PDA ["pool", pool.pool_id] |
 | 4 | `from_investor` |  | O | PDA ["investor", pool, wallet]. 보내는 쪽 Investor |
 | 5 | `to_investor` |  | O | PDA ["investor", pool, to_investor.wallet]. 받는 쪽 Investor |
-| 6 | `security_mint` |  |  | 증권 민트(`pool.security_mint`) |
-| 7 | `from_token` |  | O | ATA(지갑, Token-2022, 증권 민트). 보내는 쪽 증권 토큰 ATA |
-| 8 | `to_token` |  | O | ATA(지갑, Token-2022, 증권 민트). 받는 쪽 증권 토큰 ATA |
+| 6 | `security_mint` |  |  | 분배 명부 민트(`pool.security_mint`) |
+| 7 | `from_token` |  | O | ATA(지갑, Token-2022, 분배 명부 민트). 보내는 쪽 명부 단위 ATA |
+| 8 | `to_token` |  | O | ATA(지갑, Token-2022, 분배 명부 민트). 받는 쪽 명부 단위 ATA |
 | 9 | `token_2022_program` |  |  | `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb` |
 | 10 | `associated_token_program` |  |  | `ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL` |
 
 ### 3.12 `reconcile_supply`
 
-계좌관리기관이 법적 장부의 수량을 넣으면 증권 민트 공급량과 비교해 `registry_supply`, `supply_matches`, `reconciled_at`을 기록한다. 불일치도 오류가 아니라 기록이다. 이벤트 `SupplyReconciled`.
+계좌관리기관이 법적 장부의 수량을 넣으면 분배 명부 민트 공급량과 비교해 `registry_supply`, `supply_matches`, `reconciled_at`을 기록한다. 불일치도 오류가 아니라 기록이다. 이벤트 `SupplyReconciled`.
 
 - 인자: `registry_supply: u64`
 
@@ -427,7 +429,7 @@ Investor 계정과 증권 토큰 ATA를 만든다(둘 다 이미 있으면 `elig
 | 0 | `account_manager` | O |  |  |
 | 1 | `config` |  |  | PDA ["config"] |
 | 2 | `pool` |  | O | PDA ["pool", pool.pool_id] |
-| 3 | `security_mint` |  |  | 증권 민트(`pool.security_mint`) |
+| 3 | `security_mint` |  |  | 분배 명부 민트(`pool.security_mint`) |
 
 ### 3.13 트랜잭션 크기와 컴퓨트
 
@@ -588,7 +590,7 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 | Anchor `ConstraintTokenOwner` / `ConstraintTokenMint` | 2015 / 2014 | 토큰 계정의 소유자·민트 불일치 |
 | System `AccountAlreadyInUse` | `Custom(0)` | 같은 `pool_id`·IMO·항차 번호로 다시 생성 |
 | Token `InsufficientFunds` | `Custom(1)` | tKRW 잔액 부족(`subscribe`, `settle_voyage`) |
-| Token-2022 `AccountFrozen` | `Custom(17)` | 지갑이 증권 토큰을 직접 전송 |
+| Token-2022 `AccountFrozen` | `Custom(17)` | 지갑이 명부 단위을 직접 전송 |
 
 <p>표 7. 그 밖의 오류</p>
 

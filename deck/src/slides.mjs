@@ -145,28 +145,26 @@ ${foot(1, total)}
       page: 4,
       total,
       title: "Solana에는 증권을 두지 않고 검증·분배·공시만 두어, 확정된 제도와 남은 공백 3종에 각각 대응한다",
-      body: `<table class="dense roomy">
+      body: `<table class="dense">
 <colgroup><col style="width:19%"><col style="width:40.5%"><col style="width:40.5%"></colgroup>
 <thead><tr><th>구분</th><th>제도 내용${sup(1)}</th><th>ALPHA의 처리${sup(2)}</th></tr></thead>
 <tbody>
 ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></span>${name}</th><td>${rule}</td><td>${handle}</td></tr>`).join("\n")}
 </tbody></table>
-<table class="dense tight">
+<table>
 <caption>누가 무엇을 인가·등록받아야 하는가: 조사에서 확인된 것만${sup(1)}</caption>
 <colgroup><col style="width:19%"><col style="width:50%"><col style="width:31%"></colgroup>
 <thead><tr><th>역할</th><th>인가·등록</th><th>상태</th></tr></thead>
 <tbody>
 <tr><th>증권사</th><td>비금전신탁 수익증권 투자중개업 인가를 받으면 별도 등록 없이 계좌관리기관 자격. 전자등록기관과 시스템 연계 필요</td><td>토큰증권 정책방향</td></tr>
-<tr><th>발행인 계좌관리기관</th><td>발행인이 직접 계좌를 관리할 때. 상법상 주식회사, 최저자기자본 ${L.issuer_account_min_capital_eok}억 원, 전문인력 ${staff.reduce((a, b) => a + b, 0)}명(계좌관리 ${staff[0]}, 내부통제 ${staff[1]}, 전산 ${staff[2]})</td><td>입법예고안, 확정 확인 못함</td></tr>
 <tr><th>장외거래소</th><td>장외거래중개업 인가. 일반투자자 연간 순매수 한도 관리</td><td>KDX·NXT 예비인가 ${L.otc_prelim_license}, 본인가 확인 못함</td></tr>
-<tr><th>예탁결제원</th><td>전자등록기관. 모든 분산원장에 총량관리노드로 참여</td><td>예탁결제원 가이드라인</td></tr>
 <tr><th>신탁업자</th><td>수익증권 발행 주체. 비금전신탁 수익증권의 발행 근거는 자본시장법 개정 필요</td><td>통과 확인 못함. 요건은 12쪽 질문 3</td></tr>
 <tr><th>ALPHA(팀)</th><td>발행·중개·계좌관리를 하지 않고 검증·분배 소프트웨어만 공급</td><td>법률 검토 전</td></tr>
 </tbody></table>
-<p class="t-body">법적 적합성은 단정하지 않는다. 법률 검토 전이며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가다.</p>`,
+`,
       footnotes: [
         `금융위원회 보도자료 2026-10-01(하위법규 입법예고), 금융위원회 "토큰증권 정책방향"과 조각투자 모범규준 ${L.model_code_date}(지평·법률신문 2026-09-10 해설), 이데일리 2026-11-18(퍼블릭 체인·비금전신탁 발언). 2026-12-08 기준.`,
-        "ALPHA의 처리 열은 법률 검토 전 설계.",
+        "ALPHA의 처리 열은 법률 검토 전 설계. 법적 적합성은 단정하지 않으며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가.",
       ],
     }),
   );
@@ -240,7 +238,7 @@ ${calcRow(fault, "err", "3항차 만선, 공기윤활 압축기 고장")}
       slide({
         page: 6,
         total,
-        title: "여섯 역할이 각자의 화면에서 항차 한 건을 제출부터 청구까지 처리한다",
+        title: "화면 여섯 개에서 항차 한 건을 제출부터 청구까지 처리한다",
         body: `<div class="screens">
 ${product.screens.map(shot).join("\n")}
 </div>`,
@@ -320,6 +318,7 @@ ${product.screens.map(shot).join("\n")}
   }
 
   // ---------------- 8. model code and risks ----------------
+  const payback8 = C.rows.find((r) => r.profile === "high" && r.actual_rate === C.options.base_rate).linked.payback_years;
   out.push(
     slide({
       page: 8,
@@ -344,7 +343,7 @@ ${product.screens.map(shot).join("\n")}
 <colgroup><col style="width:24%"><col style="width:58%"><col style="width:18%"></colgroup>
 <thead><tr><th>위험</th><th>대응</th><th>구현</th></tr></thead>
 <tbody>
-<tr><th>용선 기간이 회수 기간보다 짧음</th><td>잔여 용선 기간이 예상 회수 기간 이상인 선박만 편입. 부속서에 승계 조항. 선주 보충 약정은 선주 신용에 의존</td><td>설계만</td></tr>
+<tr><th>용선 기간이 회수 기간보다 짧음</th><td>잔여 용선 기간이 예상 회수 기간 이상인 선박만 편입(9쪽 편입 대상 기준 ${dec(payback8)}년, 해당 선박 수는 실증에서 확인). 부속서에 승계 조항. 선주 보충 약정은 선주 신용에 의존</td><td>설계만</td></tr>
 <tr class="hl"><th>용선자 신용</th><td>준비금, 미정산 항차 공개, 이행 정지 통지. 미지급 손실률은 9쪽 수익 계산에 미포함</td><td class="mono">reserve_vault</td></tr>
 <tr><th>통화: 지급은 달러, 분배는 원화</th><td>항차의 가격 기준일 환율로 원화 확정. 확정 뒤 환차는 용선자, 항차 간 환율 변동은 투자자 부담${sup(3)}</td><td class="mono">price_date</td></tr>
 <tr><th>선박 매각, 저당권 실행, 전손</th><td>매각 시 잔여 원금 상환 조항, 설비 보험금 청구권의 신탁 편입. 저당권자와의 순위는 법률 검토 대상</td><td>설계만</td></tr>
@@ -410,13 +409,13 @@ ${I.rows.map((r) => `<tr${r.ships === I.breakeven_ships ? ' class="hl"' : ""}><t
 </div>
 <div class="c11 stack-s">
 <table class="dense tight">
-<caption>투자자 현금흐름: 시나리오 풀 ${prem.pool_ships}척(라이브 데모 풀 ${pool.ships}척·${eok(pool.issue_krw)}억 원과 다름), 비율 분배 [계산, 전제 가정${sup(3)}], 억 원. 예상이며 확정 수익이 아님</caption>
+<caption>투자자 현금흐름: 시나리오 풀 ${prem.pool_ships}척, 비율 분배 [계산, 전제 가정${sup(3)}], 억 원. 예상이며 확정 수익이 아님</caption>
 <colgroup><col style="width:27%"><col style="width:8%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:12%"></colgroup>
 <thead><tr><th>선박 전제와 설비비</th><th class="r">실제 절감률</th><th class="r">인정 절감률${sup(4)}</th><th class="r">척당 연 용선자 지급분</th><th class="r">풀 연 투자자 분배</th><th class="r">단순 회수</th><th class="r">${prem.maturity_years}년 IRR</th><th>편입 기준 [가정] IRR ${pct(prem.required_irr, 0)} 이상</th></tr></thead>
 <tbody>
 ${cfRows}
 </tbody></table>
-<p class="t-small"><span class="strong">설비비 민감도</span> 편입 대상 선박에서 설비비가 ${usdMan(sens[0].capex_usd)}만 달러(풀 ${eok(sens[0].issue_krw)}억 원)면 IRR은 ${sens.map((r) => `${pct(r.actual_rate, 0)}에서 ${irrText(r.linked.irr)}`).join(", ")}</p>
+<p class="t-small"><span class="strong">설비비 민감도</span> 편입 대상 선박에서 설비비가 통상 설치비의 하한 ${usdMan(sens[0].capex_usd)}만 달러(풀 ${eok(sens[0].issue_krw)}억 원)면 IRR은 ${sens.map((r) => `${pct(r.actual_rate, 0)}에서 ${irrText(r.linked.irr)}`).join(", ")}</p>
 </div>
 </div>
 <div>
@@ -436,22 +435,23 @@ ${cfRows}
 <thead><tr><th>분배·검증 방식</th><th>바뀌는 조건</th><th class="r">편입 대상</th><th class="r">기준 밖 예시</th><th>남는 문제</th></tr></thead>
 <tbody>
 <tr><th>비율 분배(구현)</th><td>${WF}</td><td class="r num">${irrCell(Oh.ratio)}</td><td class="r num">${irrCell(Ol.ratio)}</td><td>연료 소모가 작은 선박은 미달</td></tr>
+<tr class="hl"><th>(다) 최저 리스료 결합형</th><td>최저 지급액이 원금과 연 ${pct(C.options.floor_rate, 0)}를 받치고 ALPHA는 초과분만 산정. 주최 측 실증의 금융리스 채권에 붙는 형태</td><td class="r num">${irrCell(Oh.hybrid)}</td><td class="r num">${irrCell(Ol.hybrid)}</td><td>최저 지급액은 리스 이용자 신용에 의존</td></tr>
 <tr><th>(가) 순차 분배</th><td>원금 회수 전까지 투자자 몫 우선, 회수 뒤 ${invPct} : ${ownPct}</td><td class="r num">${irrCell(Oh.sequential)}</td><td class="r num">${irrCell(Ol.sequential)}</td><td>선주 몫이 회수 뒤로 밀림</td></tr>
 <tr><th>(나) 센서 기반 on/off 검증</th><td>보수 계수 ${pct(prem.uncertainty, 2)} → ${pct(C.options.onoff_uncertainty, 1)}, 인정 절감률 ${pct(Oh.onoff.creditable_rate, 3)}</td><td class="r num">${irrCell(Oh.onoff)}</td><td class="r num">${irrCell(Ol.onoff)}</td><td>센서·시험 비용 미반영</td></tr>
-<tr><th>(다) 최저 리스료 결합형</th><td>최저 지급액이 원금과 연 ${pct(C.options.floor_rate, 0)}를 받치고 ALPHA는 초과분만 산정. 금융리스 채권에 붙는 형태</td><td class="r num">${irrCell(Oh.hybrid)}</td><td class="r num">${irrCell(Ol.hybrid)}</td><td>최저 지급액은 리스 이용자 신용에 의존</td></tr>
 </tbody></table>
 </div>`,
       footnotes: [
-        `발행 단가 발언(${L.organizer_issue_example_eok}억 원 발행 시 수수료 약 2%, 법률 자문 등 ${L.organizer_legal_cost_eok}억 원 이상, 수백억 원 규모여야 사업성): CEO스코어데일리 2026-10-22. 고정비 풀당 1억 원과 선박 1척 추가마다 1,000만 원은 가정. 척당 발행액은 설비비 ${usdMan(I.single.capex_usd)}만 달러.`,
-        `편입 대상: Metzger(2021, WMU J. Marit. Aff. 21(1)) 사례 선박의 IFO380 일 ${pHigh.fuel_t_per_day_ifo380} t(VLSFO 환산 ${dec(pHigh.fuel_t_per_day)} t), 연 약 ${pHigh.sea_days_per_year} 해상일, 로터세일 2기 ${usdMan(I.single.capex_usd)}만 달러. 기준 밖 예시: 모의 선박과 같은 Kamsarmax 급 가정이며 EU 관련 연료 연 ${int(prem.low_eu_fuel_t)} t는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.low_eu_fuel_vs_kr_bulk_median)}배. ${usdMan(sens[0].capex_usd)}만 달러: GCMD가 밝힌 통상 설치비의 하한(보도·발췌 확인).`,
-        `인정 절감률 = (1 − ${dec(prem.bau, 2)}) × (1 − ${dec(prem.uncertainty, 4)}) − (1 − 실제 절감률). 보수 계수는 모의 로터세일 선박의 값. 유효일 비율은 모의 7항차 ${f.mock.all_days}일 중 ${f.mock.valid_days}일. 단가는 5쪽과 같고 EU 관련 항차 비중 ${pct(prem.eu_voyage_share, 0)} × 역외 ${pct(prem.eu_coverage, 0)}. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건. 만기 ${prem.maturity_years}년, 분배가 원리금 전부, 만기 때 준비금 잔액은 투자자 몫, 설비 잔존 가치 0.`,
-        `모의 데이터의 인정 절감률: 8%로 생성한 로터세일 항차 ${mockRotor.map((v) => bpsFloor(v.creditable_rate)).join(", ")}. 법률 검토 전, 항차별 운항 데이터는 모의, 현업 검증 전.`,
-        `(나)의 ${pct(C.options.onoff_uncertainty, 1)}는 근거 없는 가정이며 실증에서 실측. (다)의 최저 지급액은 발행액의 ${prem.maturity_years}년 원리금 균등 상환액(연 ${eok(Oh.hybrid.floor_annual_krw)}억 원)이며 초과분에만 분배 순서를 적용.`,
+        `발행 단가 발언(${L.organizer_issue_example_eok}억 원 발행 시 수수료 약 2%, 법률 자문 등 ${L.organizer_legal_cost_eok}억 원 이상, 수백억 원 규모여야 사업성): CEO스코어데일리 2026-10-22. 고정비 풀당 1억 원과 척당 1,000만 원은 가정. 척당 발행액은 설비비 ${usdMan(I.single.capex_usd)}만 달러. 법률 검토 전, 항차별 운항 데이터는 모의, 현업 검증 전.`,
+        `편입 대상: Metzger(2021, WMU J. Marit. Aff. 21(1))의 사례 선박인 일반화물선(크기는 문헌에 없음). IFO380 일 ${pHigh.fuel_t_per_day_ifo380} t(VLSFO 환산 ${dec(pHigh.fuel_t_per_day)} t), 연 약 ${pHigh.sea_days_per_year} 해상일, 로터세일 2기. 기준 밖 예시: Kamsarmax 급 가정이며 EU 관련 연료 연 ${int(prem.low_eu_fuel_t)} t는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.low_eu_fuel_vs_kr_bulk_median)}배. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건.`,
+        `인정 절감률 = (1 − ${dec(prem.bau, 2)}) × (1 − ${dec(prem.uncertainty, 4)}) − (1 − 실제 절감률). 보수 계수는 모의 로터세일 선박의 값. 유효일 비율은 모의 7항차 ${f.mock.all_days}일 중 ${f.mock.valid_days}일. 단가는 5쪽과 같고 EU 관련 항차 비중 ${pct(prem.eu_voyage_share, 0)} × 역외 ${pct(prem.eu_coverage, 0)}. 만기 ${prem.maturity_years}년, 분배가 원리금 전부, 만기 때 준비금 잔액은 투자자 몫, 설비 잔존 가치 0.`,
+        `데모 풀의 모의 선박 ${pool.ships}척은 기능 시연용이며 편입 심사를 거치지 않음(이 기준으로는 기준 밖 규모). 8%로 생성한 모의 로터세일 항차의 인정 절감률 ${mockRotor.map((v) => bpsFloor(v.creditable_rate)).join(", ")}.`,
+        `(나)의 ${pct(C.options.onoff_uncertainty, 1)}는 근거 없는 가정. (다)의 최저 지급액은 발행액의 ${prem.maturity_years}년 원리금 균등 상환액(연 ${eok(Oh.hybrid.floor_annual_krw)}억 원).`,
       ],
     }),
   );
 
   // ---------------- 10. differentiation ----------------
+  const SCR = f.scrubber;
   const lr = f.evidence.local_run;
   const flowVerify = onchain?.steps.find((x) => x.ok && x.instruction === "verify_voyage");
   const measured = onchain
@@ -464,7 +464,7 @@ ${cfRows}
       page: 10,
       total,
       title: "검증 연동 상환은 선례가 있고, ALPHA의 새 점은 그 검증과 분배를 공개 원장에서 실행하는 것이다",
-      body: `<table class="big">
+      body: `<table>
 <colgroup><col style="width:17%"><col style="width:23%"><col style="width:22%"><col style="width:16%"><col style="width:22%"></colgroup>
 <thead><tr><th></th><th>기초 현금흐름</th><th>성과 검증 주체</th><th>분배 조건</th><th>공개 검증</th></tr></thead>
 <tbody>
@@ -480,25 +480,40 @@ ${cfRows}
 </div>
 <div class="c5 tile stack-s">
   <div class="block-title">왜 블록체인</div>
-  <ul class="plain">
+  <ul class="plain t-small">
     <li>선주, 용선자, 투자자의 이해가 엇갈림</li>
     <li>같은 입력에서 같은 산정 결과가 나오고 그 결과대로만 돈이 움직인다는 것을 세 당사자가 각자 확인</li>
   </ul>
 </div>
 <div class="c6 tile stack-s">
   <div class="block-title">왜 Solana</div>
-  <ul class="plain">
+  <ul class="plain t-small">
     <li>항차마다 여러 수령자에게 소액을 나누므로 건당 수수료가 낮아야 함</li>
     ${measured}
     <li>noon report 40행(한 항차의 최대)에서도 <span class="mono">verify_voyage</span> ${int(f.evidence.verify_cu_max_reports)} CU로 기본 한도 200,000 CU 안${sup(3)}</li>
     <li>Token-2022 확장(기본 동결, 영구 위임)으로 적격·한도·이전 통제를 토큰 수준에서 강제</li>
   </ul>
 </div>
+</div>
+<div class="tile accent-edge">
+<div class="block-title">주최 측 실증 자산(스크러버 금융리스 채권)에 붙는 방식${sup(4)}</div>
+<div class="grid">
+ <ul class="plain c8 t-small">
+  <li>스크러버는 연료를 줄이지 않고 싼 고유황유를 쓰게 하는 설비. 절감액 = 스크러버 가동 중 소모한 고유황유량 × (저유황유 가격 − 고유황유 가격)</li>
+  <li>가격차 ${int(SCR.spread_usd)}달러/t = ${int(SCR.spread_krw)}원/t. 일 ${SCR.fuel_t_per_day} t × ${SCR.sea_days_per_year}일 선박이면 연 가격차 절감액 약 ${eok(SCR.annual_spread_saving_krw)}억 원 [계산]</li>
+</ul>
+ <ul class="plain c8 t-small">
+  <li>바뀌는 것: 검증 입력이 속력-연료 기준선 대신 벙커 인도서와 운항보고의 유종별 소모량, 스크러버 가동 기록</li>
+  <li>그대로인 것: 서명 제출 → 검증 승인 → 약정분 입금 → 분배 → 명부·대사</li>
+  <li>구현 구분: 지금 프로그램의 산정식은 기준선 방식 하나. 가격차 방식은 산정 모듈을 더해야 함</li>
+</ul>
+</div>
 </div>`,
       footnotes: [
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
         `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(로컬 검증자 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
+        `싱가포르 VLSFO ${int(SCR.vlsfo_usd)}달러/t, HSFO ${int(SCR.hsfo_usd)}달러/t(2026-12 월중 평균, ENGINE 2026-12-04), 환율 ${dec(P.usd_krw, 2)}원(${P.usd_krw_as_of}, 보도·발췌 확인). 예시는 전 해상일 가동과 소모량 전부 고유황유를 가정하며 스크러버 운전비는 미반영. 스크러버 금융리스 채권 검토는 공개 보도 기준(CEO스코어데일리 2026-10-22).`,
       ],
     }),
   );
@@ -544,20 +559,20 @@ ${cfRows}
 </div>
 <div class="c9 stack">
   <table>
-    <caption>단계별 매출 시나리오 [계산]${sup(3)}. ${st.domestic.ships}척·${st.overseas.ships}척 행은 침투율 ${pct(st.domestic.penetration, 0)} 가정이며 근거 없음</caption>
-    <colgroup><col style="width:27%"><col style="width:11%"><col style="width:22%"><col style="width:40%"></colgroup>
-    <thead><tr><th>단계</th><th class="r">선박 수</th><th class="r">연 정산액</th><th>매출</th></tr></thead>
+    <caption>단계별 매출 시나리오 [계산]. ${st.domestic.ships}척·${st.overseas.ships}척 행은 침투율 ${pct(st.domestic.penetration, 0)} 가정이며 근거 없음</caption>
+    <colgroup><col style="width:24%"><col style="width:10%"><col style="width:17%"><col style="width:14%"><col style="width:35%"></colgroup>
+    <thead><tr><th>단계</th><th class="r">선박 수</th><th class="r">연 정산액</th><th class="r">하한${sup(3)}</th><th>매출</th></tr></thead>
     <tbody>
-      <tr class="hl"><th>12개월: 실증 납품</th><td class="r num">${st.pilot.ships}척</td><td class="r">모의 원화 시범 정산<br><span class="num">${eok(st.pilot.settled_krw)}억 원 상당</span></td><td>정산 수수료 0. 대가는 실증 개발 용역 또는 등록비 ${man(B.registration_fee_krw)}만 원</td></tr>
-      <tr class="muted"><th>제도 시행 뒤: 국내</th><td class="r num">${st.domestic.ships}척</td><td class="r num">${int(st.domestic.settled_krw / 1e8)}억 원</td><td>정산 수수료 연 ${eok(st.domestic.fee_krw)}억 원. 한국선급 검증 ${int(st.domestic.population)}척의 ${pct(st.domestic.penetration, 0)}</td></tr>
-      <tr class="muted"><th>제도 시행 뒤: 해외</th><td class="r num">${st.overseas.ships}척</td><td class="r num">${int(st.overseas.settled_krw / 1e8)}억 원</td><td>정산 수수료 연 ${eok(st.overseas.fee_krw)}억 원. EU MRV 연료 보고 벌크선 ${int(st.overseas.population)}척의 ${pct(st.overseas.penetration, 0)}</td></tr>
+      <tr class="hl"><th>12개월: 실증 납품</th><td class="r num">${st.pilot.ships}척</td><td class="r">모의 원화 시범 정산<br><span class="num">${eok(st.pilot.settled_krw)}억 원 상당</span></td><td class="r num">${eok(st.pilot.settled_low_krw)}억 원</td><td>정산 수수료 0. 대가는 실증 개발 용역 또는 등록비 ${man(B.registration_fee_krw)}만 원</td></tr>
+      <tr class="muted"><th>제도 시행 뒤: 국내</th><td class="r num">${st.domestic.ships}척</td><td class="r num">${int(st.domestic.settled_krw / 1e8)}억 원</td><td class="r num">${int(st.domestic.settled_low_krw / 1e8)}억 원</td><td>정산 수수료 연 ${eok(st.domestic.fee_krw)}억 원(하한 ${eok(st.domestic.fee_low_krw)}억 원). 한국선급 검증 ${int(st.domestic.population)}척의 ${pct(st.domestic.penetration, 0)}</td></tr>
+      <tr class="muted"><th>제도 시행 뒤: 해외</th><td class="r num">${st.overseas.ships}척</td><td class="r num">${int(st.overseas.settled_krw / 1e8)}억 원</td><td class="r num">${int(st.overseas.settled_low_krw / 1e8)}억 원</td><td>정산 수수료 연 ${eok(st.overseas.fee_krw)}억 원(하한 ${eok(st.overseas.fee_low_krw)}억 원). EU MRV 연료 보고 벌크선 ${int(st.overseas.population)}척의 ${pct(st.overseas.penetration, 0)}</td></tr>
     </tbody>
   </table>
   <p class="t-small"><span class="strong">수익모델 [가정]</span> 풀 등록비 ${man(B.registration_fee_krw)}만 원(1척 발행 대비 ${I.pool.ships}척 풀의 손익 차액 ${eok(I.pool_gain_krw, 2)}억 원의 ${pct(B.registration_fee_share_of_gain, 0)})과 정산 수수료 ${feePct}. <span class="strong">단위 경제 [계산]</span> 척당 연 용선자 지급분 ${eok(B.per_ship_payable_krw, 2)}억 원 × ${feePct} = 척당 연 약 ${man(B.per_ship_fee_krw)}만 원. 검증기관 보수는 수수료와 별도 [가정]</p>
   <div>
     <div class="block-title">12개월 경로</div>
     <div class="flow">
-      <div class="step" style="flex:3"><div class="label">0~3개월</div><div class="sub">부산 탄소감축 STO 실증에 검증·분배 모듈 제안. 한국선급과 Schedule II 서식 검토</div></div>
+      <div class="step" style="flex:3"><div class="label">0~3개월</div><div class="sub">부산 탄소감축 STO 실증에 검증·분배 모듈 제안. 검증기관과 Schedule II 서식 검토</div></div>
       <div class="step" style="flex:6"><div class="label">3~9개월</div><div class="sub">선사 1곳·설비 1종 시범 정산(모의 원화). 설비 투자비와 절감률, 유효일 비율, 계측 잡음 실측</div></div>
       <div class="step" style="flex:3"><div class="label">9~12개월</div><div class="sub">장외거래소 유통 상품의 사후 공시 연계. 싱가포르 선사와 GCMD FEET형 펀드로 확장</div></div>
     </div>
@@ -568,7 +583,7 @@ ${cfRows}
       footnotes: [
         "마리나체인 주관, DB증권 참여(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 기관과 협의된 바 없는 제안.",
         "9쪽의 발행 손익 표와 같은 값. 수수료 2%와 고정비의 전제, 미포함 비용은 9쪽 각주 1.",
-        `척당 값은 9쪽의 편입 대상 선박(${B.base_profile_label}, 실제 절감률 ${pct(B.base_saving_rate, 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)}) 기준. 풀에는 편입 기준을 통과한 선박만 들어감. 기준 밖 예시(${B.low_profile_label})로는 척당 ${eok(B.per_ship_payable_low_krw, 2)}억 원.`,
+        `척당 값은 9쪽의 편입 대상 선박(${B.base_profile_label}, 실제 절감률 ${pct(B.base_saving_rate, 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)}) 기준. 풀에는 편입 기준을 통과한 선박만 들어감. 하한 열은 기준 밖 규모(${B.low_profile_label})의 척당 ${eok(B.per_ship_payable_low_krw, 2)}억 원으로 계산한 값.`,
         `한국해양진흥공사의 친환경 설비 개량 이차보전·특별보증(자부담 ${L.kobc_self_pay_pct}%, 보증 ${L.kobc_guarantee_years}년, 발췌 확인)은 선주가 빌려 설치하는 구조. 정기용선 선박의 상환 재원을 용선자 지급분으로 잇는 위치 [가정]. 현업 검증 전, 법률 검토 전.`,
       ],
     }),
@@ -634,7 +649,6 @@ ${cfRows}
 <p class="t-body">설계 근거: BIMCO ESD Retrofit Addendum 2026 공지와 소개문, Gold Standard 방법론 v2.0 전문, EU MRV 규정 2015/757과 EU ETS 지침 2023/959 전문. 다음 단계: 법률 검토, 실증 대상 설비 1종의 실제 noon report로 기준선 적합과 잡음 실측, Schedule II 서식의 현업 검토.</p>`,
       footnotes: [
         `출처 목록: research/domain-esd.md의 출처 목록 ${f.evidence.sources_domain_esd}건, research/mrv-public.md의 출처 ${f.evidence.sources_mrv_public}건. 확인 못한 항목의 전체 목록은 research/domain-esd.md의 "확인하지 못한 것과 재확인 대상" 절. 원본: EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음).`,
-        `가격과 환율: 연료 ${int(P.vlsfo_usd)}달러/t(싱가포르 VLSFO 2026-12 월중 평균, ENGINE 2026-12-04), EUA ${dec(P.eua_eur, 2)}유로/t(${P.eua_as_of} 정산가, Purely Energy). 환율 ${dec(P.usd_krw, 2)}원/달러(${P.usd_krw_as_of}), ${dec(P.eur_krw, 2)}원/유로(${P.eur_krw_as_of})는 보도·발췌 확인.`,
       ],
     }),
   );

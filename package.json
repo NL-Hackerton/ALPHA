@@ -18,6 +18,7 @@
     "e2e:devnet": "tsx scripts/e2e.ts --cluster devnet",
     "tx-links:localnet": "tsx scripts/tx-links.ts --cluster localnet",
     "tx-links:devnet": "tsx scripts/tx-links.ts --cluster devnet",
+    "readme:sync": "tsx scripts/readme-sync.ts",
     "deploy:devnet": "bash scripts/deploy-devnet.sh",
     "fund:relayer": "tsx scripts/fund-relayer.ts --cluster devnet"
   },

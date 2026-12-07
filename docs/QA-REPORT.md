@@ -134,7 +134,7 @@ devnet과 실제 배포 URL은 점검하지 않았다. 점검은 localnet에 한
 
 - `pnpm --dir web exec tsc --noEmit`: 통과.
 - `pnpm --dir web lint`: 통과.
-- `pnpm --dir web test`: 9건 통과, 실패 0.
+- `pnpm --dir web test`: 14건 통과, 실패 0(점검 뒤 세션 한도와 요청 출처 검사 등의 테스트가 더해져 다시 실행한 값이다. 새 세션 한도는 IP당 하루 20회, 서버 전체로 시간당 30회다).
 - `pnpm --dir web build`: 통과.
 - 흐름 자동화: 1920×1080 103/103, 1280×640 105/105.
 

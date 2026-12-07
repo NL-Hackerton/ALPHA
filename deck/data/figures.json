@@ -736,7 +736,7 @@
         {
           "key": "high",
           "label": "일 40.7 t × 연 300 해상일",
-          "role": "편입 대상",
+          "role": "편입 대상: 일반화물선 사례",
           "basis": "Metzger(2021) 사례 선박: IFO380 일 45 t(VLSFO 환산 약 40.7 t), 연 약 300 해상일, 로터세일 2기 200만 달러 [문헌]",
           "fuel_t_per_day": 40.7,
           "fuel_t_per_day_ifo380": 45,
@@ -1110,7 +1110,9 @@
         "penetration": null,
         "population": null,
         "settled_krw": 1514398659.2930598,
-        "fee_krw": 30287973.185861196
+        "fee_krw": 30287973.185861196,
+        "settled_low_krw": 930220306.6910688,
+        "fee_low_krw": 18604406.133821376
       },
       {
         "key": "domestic",
@@ -1118,7 +1120,9 @@
         "penetration": 0.1,
         "population": 369,
         "settled_krw": 18677583464.614403,
-        "fee_krw": 373551669.29228806
+        "fee_krw": 373551669.29228806,
+        "settled_low_krw": 11472717115.856514,
+        "fee_low_krw": 229454342.3171303
       },
       {
         "key": "overseas",
@@ -1126,9 +1130,22 @@
         "penetration": 0.1,
         "population": 3748,
         "settled_krw": 189299832411.63248,
-        "fee_krw": 3785996648.23265
+        "fee_krw": 3785996648.23265,
+        "settled_low_krw": 116277538336.38359,
+        "fee_low_krw": 2325550766.727672
       }
     ]
+  },
+  "scrubber": {
+    "vlsfo_usd": 801,
+    "hsfo_usd": 606,
+    "spread_usd": 195,
+    "spread_krw": 258609,
+    "price_basis": "싱가포르 HSFO 2026-12 월중 평균(12-04까지)",
+    "fuel_t_per_day": 30,
+    "sea_days_per_year": 250,
+    "annual_fuel_t": 7500,
+    "annual_spread_saving_krw": 1939567500
   },
   "evidence": {
     "sources_domain_esd": 34,

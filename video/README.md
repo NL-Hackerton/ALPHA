@@ -156,4 +156,4 @@ node record-demo.mjs --base https://<devnet 배포 주소> --hold-scale 0.9
 
 - 탐색기 화면 구간은 devnet에서 시험하지 못했다. 로컬 검증자 주소로 탐색기를 열면 브라우저가 RPC에 닿지 못해 오류 화면이 나오므로, 이동과 복귀 동작만 확인했다. devnet 녹화 뒤 그 구간의 프레임을 꼭 본다.
 - 녹화는 Playwright의 VP8 녹화(25fps)다. 정지 화면은 또렷하고 스크롤 중에는 압축 흔적이 조금 보인다.
-- 세션 풀은 접속한 IP마다 하루 10개까지다(`SESSION_DAILY_LIMIT`). 녹화 한 번에 하나를 쓴다.
+- 세션 풀은 접속한 IP마다 하루 20개, 서버 전체로 시간당 30개까지다(`SESSION_DAILY_LIMIT`, `SESSION_HOURLY_GLOBAL_LIMIT`). 녹화 한 번에 하나를 쓴다.
