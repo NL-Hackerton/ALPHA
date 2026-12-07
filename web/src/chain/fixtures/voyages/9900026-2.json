@@ -1,0 +1,162 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900026-2",
+  "imo": 9900026,
+  "vessel_name": "ALPHA NARAE (MOCK)",
+  "voyage_no": 2,
+  "loading_condition": "ballast",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "NLRTM",
+      "name": "Rotterdam"
+    },
+    "port_of_arrival": {
+      "locode": "USMSY",
+      "name": "New Orleans"
+    },
+    "departure_utc": "2026-08-09T04:30Z",
+    "arrival_utc": "2026-08-24T20:24Z",
+    "distance_travelled_nm": 4870,
+    "time_spent_at_sea_hours": 375.9,
+    "cargo_carried_tonnes": 0,
+    "cargo_description": "None (ballast passage)",
+    "transport_work_tonne_nm": 0,
+    "fuel_consumed": [
+      {
+        "fuel_type": "LFO",
+        "consumed_tonnes": 328.77,
+        "emission_factor_tco2_per_tonne": 3.151,
+        "scope_ko": "주기관 추진용 소모량만 포함한다."
+      }
+    ],
+    "co2_emitted_tonnes": 1035.954
+  },
+  "mock_generation": {
+    "scenario": "normal",
+    "true_saving_bps": 400,
+    "service_speed_kn": 12.8,
+    "note_ko": "EU 항에서 역외 선적항으로 가는 공선 항차다."
+  },
+  "report_file": "9900026-2.csv",
+  "program_input": {
+    "voyage_no": 2,
+    "loading_condition": 1,
+    "departure_port": "NLRTM",
+    "arrival_port": "USMSY",
+    "departure_ts": 1786249800,
+    "arrival_ts": 1787603040,
+    "distance_nm_x10": 48700,
+    "hours_at_sea_x10": 3759,
+    "cargo_tonnes": 0,
+    "fuel_grade": "LFO",
+    "fuel_consumed_kg": 328770,
+    "eu_coverage_bps": 5000,
+    "report_hash": "2a067cec8d682393df94db09929eea2a0caabec2b98f83f0b790e3ffce9a482e",
+    "noon_reports": [
+      {
+        "speed_centikn": 1313,
+        "hours_x10": 75,
+        "fuel_10kg": 707,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1273,
+        "hours_x10": 240,
+        "fuel_10kg": 1930,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1308,
+        "hours_x10": 240,
+        "fuel_10kg": 2009,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1282,
+        "hours_x10": 240,
+        "fuel_10kg": 1976,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1259,
+        "hours_x10": 240,
+        "fuel_10kg": 1753,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1271,
+        "hours_x10": 240,
+        "fuel_10kg": 1870,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1240,
+        "hours_x10": 240,
+        "fuel_10kg": 1987,
+        "beaufort": 7
+      },
+      {
+        "speed_centikn": 1230,
+        "hours_x10": 240,
+        "fuel_10kg": 1908,
+        "beaufort": 7
+      },
+      {
+        "speed_centikn": 1330,
+        "hours_x10": 240,
+        "fuel_10kg": 2370,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1283,
+        "hours_x10": 240,
+        "fuel_10kg": 1901,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1263,
+        "hours_x10": 240,
+        "fuel_10kg": 2132,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1342,
+        "hours_x10": 240,
+        "fuel_10kg": 2479,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1488,
+        "hours_x10": 240,
+        "fuel_10kg": 3004,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1291,
+        "hours_x10": 240,
+        "fuel_10kg": 2091,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1285,
+        "hours_x10": 240,
+        "fuel_10kg": 2010,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1298,
+        "hours_x10": 240,
+        "fuel_10kg": 2078,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1252,
+        "hours_x10": 84,
+        "fuel_10kg": 672,
+        "beaufort": 6
+      }
+    ]
+  }
+}

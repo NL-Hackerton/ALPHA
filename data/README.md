@@ -35,7 +35,7 @@ pnpm check:data   # 파일을 읽어 회귀와 산정을 다시 하고 조건을
 
 - 설비 투자비(`device_capex_krw`)는 모두 [가정]이다. 근거 문구는 `device_capex_note_ko`에 있다. PBCF는 공개된 투자비 근거를 확인하지 못했다.
 - 연료 등급은 [가정]이다. LFO는 벙커 인도서 등급이 ISO 8217 RMA~RMD인 VLSFO, HFO는 스크러버를 갖추고 RMG 380 등급 고유황유를 쓰는 경우로 보았다. EU MRV에는 VLSFO 구분이 없다.
-- 용선자 지급 비율(`charterer_share_bps`)은 7000이다.
+- 용선자 지급 비율(`charterer_share_bps`)은 9000이다. Metzger(2021)의 pay-as-you-save 사례 조건인 "첫 6년 절감액의 90%가 금융사·공급자 몫"에 맞춘 값이다(research/domain-esd.md 2.1절, 출처 3).
 - `roles`는 역할 이름이며 실제 기관을 가리키지 않는다.
 - 항로 거리는 공개 거리 계산기 수준의 근삿값이다 [가정]. 항만 코드는 UN/LOCODE다.
 - 규모 대조: 로터세일 선박의 만선 항차 한 건의 CO2 배출량은 약 1,900t이다. EU MRV 2025년 공개본의 벌크선 척당 연간 CO2 중앙값 2,401t(EU 관련 항차분, 출처 16)과 같은 자릿수다.

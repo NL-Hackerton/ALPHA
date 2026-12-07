@@ -94,7 +94,7 @@
       "min_hours_x10": 230,
       "bau_bps": 100,
       "uncertainty_bps": 166,
-      "charterer_share_bps": 7000,
+      "charterer_share_bps": 9000,
       "baseline_stats": [
         {
           "loading_condition": "laden",
@@ -221,7 +221,7 @@
       "min_hours_x10": 230,
       "bau_bps": 100,
       "uncertainty_bps": 149,
-      "charterer_share_bps": 7000,
+      "charterer_share_bps": 9000,
       "baseline_stats": [
         {
           "loading_condition": "laden",
@@ -349,7 +349,7 @@
       "min_hours_x10": 230,
       "bau_bps": 100,
       "uncertainty_bps": 109,
-      "charterer_share_bps": 7000,
+      "charterer_share_bps": 9000,
       "baseline_stats": [
         {
           "loading_condition": "laden",

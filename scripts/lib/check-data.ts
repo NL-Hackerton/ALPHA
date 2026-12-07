@@ -130,7 +130,7 @@ for (const vessel of vesselsFile.vessels) {
   check(vessel.name.includes("(MOCK)") && vessel.name_ko.includes("(모의)"), `${tag}: name must be marked as mock`);
   check(Buffer.byteLength(vessel.name, "utf8") <= 32 && Buffer.byteLength(vessel.name_ko, "utf8") <= 32, `${tag}: name exceeds 32 bytes`);
   check(vessel.max_beaufort === 6 && vessel.min_hours_x10 === 230 && vessel.bau_bps === 100, `${tag}: filter or BAU constants differ`);
-  check(vessel.charterer_share_bps === 7000, `${tag}: charterer share differs`);
+  check(vessel.charterer_share_bps === 9000, `${tag}: charterer share differs`);
   check(vessel.baseline.length === 2, `${tag}: needs a laden and a ballast curve`);
 
   const filter = { max_beaufort: vessel.max_beaufort, min_hours_x10: vessel.min_hours_x10 };

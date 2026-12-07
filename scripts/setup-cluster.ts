@@ -1,0 +1,213 @@
+// Prepares a cluster for the demo. Safe to run again: every step checks the
+// chain first and only does what is missing.
+//
+//   tsx scripts/setup-cluster.ts --cluster localnet|devnet [--relayer-sol N]
+//
+// 1. role keys in .private/keys/roles/ (created once, reused afterwards)
+// 2. SOL for the relayer (airdrop on localnet, transfer from the deployer on devnet)
+// 3. the tKRW mint (0 decimals, mint authority = admin) and the role token accounts
+// 4. initialize_config
+// 5. web/.env.local and .private/env.<cluster>
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+import { BN } from "@anchor-lang/core";
+import {
+  MINT_SIZE,
+  createAssociatedTokenAccountIdempotentInstruction,
+  createInitializeMint2Instruction,
+} from "@solana/spl-token";
+import {
+  Connection,
+  Keypair,
+  LAMPORTS_PER_SOL,
+  SystemProgram,
+  Transaction,
+  sendAndConfirmTransaction,
+} from "@solana/web3.js";
+
+import {
+  CONFIG_ADDRESS,
+  PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+  alphaProgram,
+  ataAddress,
+  parsePoolId,
+  poolAddress,
+} from "../web/src/chain/program.ts";
+import { KEY_ENV, type ServerKeyName } from "../web/src/chain/service.ts";
+import {
+  ROLE_KEY_DIR,
+  ROOT,
+  WEB_ENV_FILE,
+  clusterEnvFile,
+  clusterFromArgs,
+  loadOrCreateKeypair,
+  readEnvFile,
+  writeEnvFile,
+} from "./lib/cluster-env.ts";
+
+const FEE_BPS = 200;
+const DEFAULT_RPC = { localnet: "http://127.0.0.1:8899", devnet: "https://api.devnet.solana.com" } as const;
+const DEFAULT_RELAYER_SOL = { localnet: 100, devnet: 2 } as const;
+
+const KEY_FILE: Record<ServerKeyName, string> = {
+  admin: "admin.json",
+  accountManager: "account-manager.json",
+  dataProvider: "data-provider.json",
+  verifier: "verifier.json",
+  charterer: "charterer.json",
+  owner: "owner.json",
+  relayer: "relayer.json",
+  counterparty: "counterparty.json",
+};
+
+const cluster = clusterFromArgs(process.argv);
+const envFile = clusterEnvFile(cluster);
+const previous = readEnvFile(envFile);
+const rpcUrl = process.env.ALPHA_RPC_URL ?? previous.ALPHA_RPC_URL ?? DEFAULT_RPC[cluster];
+const fallbackUrl = process.env.ALPHA_RPC_FALLBACK_URL ?? previous.ALPHA_RPC_FALLBACK_URL;
+const relayerSolArg = process.argv.indexOf("--relayer-sol");
+const relayerSol = relayerSolArg < 0 ? DEFAULT_RELAYER_SOL[cluster] : Number(process.argv[relayerSolArg + 1]);
+if (!Number.isFinite(relayerSol) || relayerSol <= 0) throw new Error("--relayer-sol must be a positive number");
+
+const connection = new Connection(rpcUrl, "confirmed");
+const program = alphaProgram(connection);
+
+const keys = Object.fromEntries(
+  (Object.keys(KEY_FILE) as ServerKeyName[]).map((name) => [name, loadOrCreateKeypair(join(ROLE_KEY_DIR, KEY_FILE[name]))]),
+) as Record<ServerKeyName, Keypair>;
+const mint = loadOrCreateKeypair(join(ROLE_KEY_DIR, "tkrw-mint.json"));
+const relayer = keys.relayer;
+
+const programInfo = await connection.getAccountInfo(PROGRAM_ID);
+if (programInfo === null || !programInfo.executable) {
+  throw new Error(`program ${PROGRAM_ID.toBase58()} is not deployed on ${cluster} (${rpcUrl})`);
+}
+
+// Relayer SOL.
+const targetLamports = Math.round(relayerSol * LAMPORTS_PER_SOL);
+const balance = await connection.getBalance(relayer.publicKey);
+if (balance < targetLamports) {
+  if (cluster === "localnet") {
+    const signature = await connection.requestAirdrop(relayer.publicKey, targetLamports - balance);
+    await connection.confirmTransaction({ signature, ...(await connection.getLatestBlockhash()) }, "confirmed");
+  } else {
+    const deployerFile = join(ROOT, ".private", "keys", "deployer.json");
+    if (!existsSync(deployerFile)) throw new Error(`missing ${deployerFile}: cannot fund the relayer on devnet`);
+    const deployer = loadOrCreateKeypair(deployerFile);
+    await sendAndConfirmTransaction(
+      connection,
+      new Transaction().add(
+        SystemProgram.transfer({ fromPubkey: deployer.publicKey, toPubkey: relayer.publicKey, lamports: targetLamports - balance }),
+      ),
+      [deployer],
+    );
+  }
+  console.log(`relayer funded: ${((targetLamports - balance) / LAMPORTS_PER_SOL).toFixed(3)} SOL added`);
+}
+
+// tKRW mint: a plain SPL Token mint, because a Token-2022 transfer fee
+// would make vault balances diverge from the recorded amounts.
+if ((await connection.getAccountInfo(mint.publicKey)) === null) {
+  await sendAndConfirmTransaction(
+    connection,
+    new Transaction().add(
+      SystemProgram.createAccount({
+        fromPubkey: relayer.publicKey,
+        newAccountPubkey: mint.publicKey,
+        lamports: await connection.getMinimumBalanceForRentExemption(MINT_SIZE),
+        space: MINT_SIZE,
+        programId: TOKEN_PROGRAM_ID,
+      }),
+      createInitializeMint2Instruction(mint.publicKey, 0, keys.admin.publicKey, null, TOKEN_PROGRAM_ID),
+    ),
+    [relayer, mint],
+  );
+  console.log(`tKRW mint created: ${mint.publicKey.toBase58()}`);
+}
+
+// Token accounts that must exist before the first session: the fee vault
+// (admin), the proceeds and owner-share account, the charterer and the
+// counterparty investor.
+const feeVault = ataAddress(keys.admin.publicKey, mint.publicKey, TOKEN_PROGRAM_ID);
+const tokenOwners = [keys.admin, keys.owner, keys.charterer, keys.counterparty].map((key) => key.publicKey);
+const tokenAccounts = tokenOwners.map((owner) => ataAddress(owner, mint.publicKey, TOKEN_PROGRAM_ID));
+const tokenInfos = await connection.getMultipleAccountsInfo(tokenAccounts);
+if (tokenInfos.some((info) => info === null)) {
+  await sendAndConfirmTransaction(
+    connection,
+    new Transaction().add(
+      ...tokenOwners.map((owner, index) =>
+        createAssociatedTokenAccountIdempotentInstruction(relayer.publicKey, tokenAccounts[index], owner, mint.publicKey, TOKEN_PROGRAM_ID),
+      ),
+    ),
+    [relayer],
+  );
+  console.log("role token accounts created");
+}
+
+// Config. It cannot be changed once written, so an existing one must match
+// the local role keys.
+const configInfo = await connection.getAccountInfo(CONFIG_ADDRESS);
+if (configInfo === null) {
+  const instruction = await program.methods
+    .initializeConfig(keys.accountManager.publicKey, FEE_BPS)
+    .accountsStrict({
+      admin: keys.admin.publicKey,
+      payer: relayer.publicKey,
+      config: CONFIG_ADDRESS,
+      settlementMint: mint.publicKey,
+      feeVault,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+  await sendAndConfirmTransaction(connection, new Transaction().add(instruction), [relayer, keys.admin]);
+  console.log(`config initialized: fee ${FEE_BPS} bps`);
+} else {
+  const config = program.coder.accounts.decode("config", configInfo.data);
+  const mismatches = [
+    config.admin.equals(keys.admin.publicKey) ? null : "admin",
+    config.accountManager.equals(keys.accountManager.publicKey) ? null : "account_manager",
+    config.settlementMint.equals(mint.publicKey) ? null : "settlement_mint",
+    config.feeVault.equals(feeVault) ? null : "fee_vault",
+    config.feeBps === FEE_BPS ? null : "fee_bps",
+  ].filter((field) => field !== null);
+  if (mismatches.length > 0) {
+    throw new Error(
+      `the on-chain Config does not match the local keys (${mismatches.join(", ")}). ` +
+        "Config has no update instruction: restart the local validator, or restore the original role keys on devnet.",
+    );
+  }
+  console.log("config already initialized and matches the local keys");
+}
+
+// Keep the reference pool id only while that pool still exists (a localnet
+// reset removes it).
+let referencePoolId = previous.ALPHA_REFERENCE_POOL_ID ?? "";
+if (referencePoolId !== "" && (await connection.getAccountInfo(poolAddress(parsePoolId(referencePoolId)))) === null) {
+  referencePoolId = "";
+}
+
+const entries: Record<string, string> = {
+  ALPHA_CLUSTER: cluster,
+  ALPHA_RPC_URL: rpcUrl,
+  ...(fallbackUrl === undefined || fallbackUrl === "" ? {} : { ALPHA_RPC_FALLBACK_URL: fallbackUrl }),
+  ALPHA_SETTLEMENT_MINT: mint.publicKey.toBase58(),
+  ALPHA_REFERENCE_POOL_ID: referencePoolId,
+  ALPHA_SESSION_MIN_LAMPORTS: previous.ALPHA_SESSION_MIN_LAMPORTS ?? "500000000",
+};
+for (const name of Object.keys(KEY_ENV) as ServerKeyName[]) {
+  entries[KEY_ENV[name]] = Buffer.from(keys[name].secretKey).toString("base64");
+}
+writeEnvFile(envFile, entries);
+writeEnvFile(WEB_ENV_FILE, entries);
+
+console.log(`cluster ${cluster} ready`);
+console.log(`  rpc      ${rpcUrl}`);
+console.log(`  program  ${PROGRAM_ID.toBase58()}`);
+console.log(`  tKRW     ${mint.publicKey.toBase58()}`);
+console.log(`  relayer  ${relayer.publicKey.toBase58()} (${((await connection.getBalance(relayer.publicKey)) / LAMPORTS_PER_SOL).toFixed(3)} SOL)`);
+console.log(`  env      ${envFile}, ${WEB_ENV_FILE}`);

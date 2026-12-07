@@ -1,0 +1,331 @@
+// End-to-end run of the demo flow through ChainService, with checks after
+// every step. Each run creates its own session pool, so runs do not affect
+// each other.
+//
+//   tsx scripts/e2e.ts --cluster localnet|devnet
+//
+// Writes .private/e2e-<cluster>.json (input of scripts/tx-links.ts).
+
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { Keypair } from "@solana/web3.js";
+
+import type { TxResult } from "../web/src/chain/contract.ts";
+import { EXPECTED, VESSELS, VOYAGES } from "../web/src/chain/fixtures.ts";
+import { SESSION_TERMS, createChainService, loadChainConfigFromEnv } from "../web/src/chain/service.ts";
+import { ROOT, clusterEnvFile, clusterFromArgs, readEnvFile, signAndSend } from "./lib/cluster-env.ts";
+
+export interface E2eStep {
+  step: string;
+  expected: "성공" | "거절";
+  tx: TxResult;
+}
+
+export interface E2eReport {
+  cluster: string;
+  programId: string;
+  poolId: string;
+  poolAddressUrl: string;
+  startedAt: string;
+  feeBps: number;
+  sessionCreateMs: number;
+  /** Relayer lamports spent by createSession: fees plus rent of every account it creates. */
+  sessionLamports: number;
+  /** Relayer lamports spent by the whole run. */
+  totalLamports: number;
+  voyage: { imo: number; voyageNo: number; payableKrw: number };
+  steps: E2eStep[];
+}
+
+const cluster = clusterFromArgs(process.argv);
+const service = createChainService(loadChainConfigFromEnv(readEnvFile(clusterEnvFile(cluster))));
+
+const steps: E2eStep[] = [];
+let checks = 0;
+
+function check(condition: boolean, message: string): void {
+  checks++;
+  if (!condition) throw new Error(`check failed: ${message}`);
+}
+
+function equal<T>(actual: T, expected: T, label: string): void {
+  check(actual === expected, `${label}: expected ${String(expected)}, got ${String(actual)}`);
+}
+
+function succeeded(step: string, tx: TxResult): TxResult {
+  steps.push({ step, expected: "성공", tx });
+  check(tx.ok, `${step}: expected success, got ${tx.error?.name} (${tx.error?.reason}) ${tx.signature}`);
+  console.log(`  성공  ${step}  ${tx.instruction}  ${tx.feeLamports} lamports  ${tx.computeUnits} CU`);
+  return tx;
+}
+
+function rejected(step: string, tx: TxResult, code: number, name: string, reason: string): TxResult {
+  steps.push({ step, expected: "거절", tx });
+  check(!tx.ok, `${step}: expected a rejection, but the transaction succeeded ${tx.signature}`);
+  equal(tx.error?.code, code, `${step} error code`);
+  equal(tx.error?.name, name, `${step} error name`);
+  equal(tx.error?.reason, reason, `${step} reason`);
+  console.log(`  거절  ${step}  ${tx.instruction}  ${name}(${code})  ${reason}`);
+  return tx;
+}
+
+const status = await service.status();
+check(status.rpcHealthy, "RPC is not healthy");
+check(status.sessionsOpen, `relayer balance ${status.relayerLamports} is below the session threshold`);
+console.log(`e2e on ${cluster}: program ${status.programId}, relayer ${status.roles.relayer}`);
+
+const investor = Keypair.generate();
+const wallet = investor.publicKey.toBase58();
+const first = VOYAGES[0];
+const expected = EXPECTED.get(first.key);
+if (expected === undefined) throw new Error(`no expected result for ${first.key}`);
+// A voyage that is not next in its vessel's sequence.
+const outOfOrder = VOYAGES.find((voyage) => voyage.voyage_no === 2);
+if (outOfOrder === undefined) throw new Error("fixtures have no second voyage");
+
+// Session.
+const sessionStart = Date.now();
+const session = await service.createSession(wallet);
+const sessionCreateMs = Date.now() - sessionStart;
+const afterSession = await service.status();
+const sessionLamports = status.relayerLamports - afterSession.relayerLamports;
+session.setupTransactions.forEach((tx) => succeeded("세션 생성", tx));
+const poolId = session.poolId;
+console.log(`  pool ${poolId}, session created in ${sessionCreateMs} ms, ${sessionLamports} lamports`);
+
+let pool = await service.getPool(poolId);
+const capexTotal = VESSELS.reduce((sum, vessel) => sum + vessel.device_capex_krw, 0);
+equal(pool.status, "Subscribing", "pool status after session");
+equal(pool.vessels.length, VESSELS.length, "registered vessels");
+equal(pool.targetUnits, capexTotal / SESSION_TERMS.unitPriceKrw, "target units");
+equal(pool.investorCapKrw, SESSION_TERMS.investorCapKrw, "investor cap");
+equal(pool.soldUnits, SESSION_TERMS.counterpartyUnits, "units sold to the counterparty");
+equal(pool.mintSupply, SESSION_TERMS.counterpartyUnits, "mint supply after session");
+equal(pool.investorBps + pool.ownerBps + pool.reserveBps, 10000, "split");
+equal(pool.voyages.length, VOYAGES.length, "fixture voyages in the pool view");
+check(pool.voyages.every((voyage) => voyage.status === "NotSubmitted"), "voyages start as NotSubmitted");
+VESSELS.forEach((vessel, index) => {
+  equal(pool.vessels[index].chartererShareBps, vessel.charterer_share_bps, `charterer share of ${vessel.imo}`);
+});
+
+let me = await service.getInvestor(poolId, wallet);
+check(me.exists && me.eligible, "visitor is approved");
+equal(me.tkrwBalance, SESSION_TERMS.visitorTkrw, "visitor tKRW");
+equal(me.tokenAccountFrozen, true, "visitor security token account starts frozen");
+const stranger = await service.getInvestor(poolId, session.ineligibleWallet);
+check(!stranger.exists && !stranger.eligible, "ineligible wallet has no Investor account");
+
+// Subscription and the cap.
+const units = 1_000;
+succeeded("청약", await signAndSend(service, await service.buildSubscribe(poolId, wallet, units), investor));
+me = await service.getInvestor(poolId, wallet);
+equal(me.units, units, "units after subscription");
+equal(me.tkrwBalance, SESSION_TERMS.visitorTkrw - units * pool.unitPriceKrw, "tKRW after subscription");
+equal(me.remainingCapKrw, pool.investorCapKrw - units * pool.unitPriceKrw, "remaining cap");
+equal(me.tokenAccountFrozen, true, "security token account is frozen again after subscription");
+
+const overCap = pool.investorCapKrw / pool.unitPriceKrw - units + 500;
+rejected(
+  "한도 초과 청약",
+  await signAndSend(service, await service.buildSubscribe(poolId, wallet, overCap), investor),
+  6003,
+  "InvestorCapExceeded",
+  `1인 한도 ${pool.investorCapKrw.toLocaleString("ko-KR")}원 초과`,
+);
+equal((await service.getInvestor(poolId, wallet)).units, units, "units unchanged after the rejected subscription");
+
+// Activation.
+succeeded("풀 활성화", await service.activatePool(poolId));
+pool = await service.getPool(poolId);
+equal(pool.status, "Active", "pool status after activation");
+equal(pool.subscriptionVaultKrw, 0, "subscription vault is emptied on activation");
+const soldUnits = pool.soldUnits;
+equal(soldUnits, SESSION_TERMS.counterpartyUnits + units, "sold units");
+
+// Voyage: submit, rejected settlement, verify, settle.
+rejected(
+  "순서가 어긋난 운항보고 제출",
+  await service.submitVoyage(poolId, outOfOrder.imo, outOfOrder.voyage_no),
+  6020,
+  "InvalidVoyageNumber",
+  "항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함)",
+);
+succeeded("운항보고 제출", await service.submitVoyage(poolId, first.imo, first.voyage_no));
+let voyage = await service.getVoyage(poolId, first.imo, first.voyage_no);
+equal(voyage.status, "Submitted", "voyage status after submission");
+equal(voyage.reportHash, first.program_input.report_hash, "report hash");
+equal(voyage.noonReports.length, first.rows.length, "noon report count");
+equal(voyage.matchesReference, null, "matchesReference before verification");
+
+rejected(
+  "미검증 항차 정산",
+  await service.settleVoyage(poolId, first.imo, first.voyage_no),
+  6008,
+  "VoyageNotVerified",
+  "검증되지 않은 항차",
+);
+
+const verifyTx = succeeded("검증 승인", await service.verifyVoyage(poolId, first.imo, first.voyage_no, true));
+voyage = await service.getVoyage(poolId, first.imo, first.voyage_no);
+equal(voyage.status, "Verified", "voyage status after verification");
+const savings = voyage.savings;
+if (savings === null) throw new Error("verified voyage has no savings");
+equal(savings.validDays, expected.valid_days, "valid_days");
+equal(savings.excludedDays, expected.excluded_days, "excluded_days");
+equal(savings.baselineFuelKg, expected.baseline_fuel_kg, "baseline_fuel_kg");
+equal(savings.adjustedBaselineKg, expected.adjusted_baseline_kg, "adjusted_baseline_kg");
+equal(savings.actualFuelKg, expected.actual_fuel_kg, "actual_fuel_kg");
+equal(savings.creditableSavingKg, expected.creditable_saving_kg, "creditable_saving_kg");
+equal(savings.avoidedCo2Kg, expected.avoided_co2_kg, "avoided_co2_kg");
+equal(savings.fuelSavingKrw, expected.fuel_saving_krw, "fuel_saving_krw");
+equal(savings.etsSavingKrw, expected.ets_saving_krw, "ets_saving_krw");
+equal(savings.payableKrw, expected.payable_krw, "payable_krw");
+equal(savings.emissionFactor * 1000, expected.emission_factor_x1000, "emission factor");
+equal(savings.fuelPriceKrwPerTonne, expected.fuel_price_krw_per_tonne, "fuel price");
+equal(savings.euaPriceKrwPerTonne, expected.eua_price_krw_per_tonne, "EUA price");
+equal(savings.priceDate, expected.price_date, "price date");
+equal(voyage.matchesReference, true, "matchesReference");
+equal(
+  voyage.noonReports.filter((row) => row.excluded !== null).length,
+  expected.excluded_days,
+  "excluded noon report rows",
+);
+
+const settleTx = succeeded("정산", await service.settleVoyage(poolId, first.imo, first.voyage_no));
+voyage = await service.getVoyage(poolId, first.imo, first.voyage_no);
+pool = await service.getPool(poolId);
+equal(voyage.status, "Settled", "voyage status after settlement");
+const distribution = voyage.distribution;
+if (distribution === null) throw new Error("settled voyage has no distribution");
+const payable = expected.payable_krw;
+equal(
+  distribution.feeKrw + distribution.reserveKrw + distribution.investorsKrw + distribution.ownerKrw,
+  payable,
+  "distribution sums to the payable",
+);
+const fee = Math.floor((payable * pool.feeBps) / 10000);
+const net = payable - fee;
+const reserve = Math.min(Math.floor((net * pool.reserveBps) / 10000), pool.reserveTargetKrw);
+const toInvestors = Math.floor(((net - reserve) * pool.investorBps) / (pool.investorBps + pool.ownerBps));
+equal(distribution.feeKrw, fee, "fee");
+equal(distribution.reserveKrw, reserve, "reserve");
+equal(distribution.investorsKrw, toInvestors, "investors share");
+equal(distribution.ownerKrw, net - reserve - toInvestors, "owner share");
+equal(pool.vaultKrw, toInvestors, "distribution vault balance");
+equal(pool.reserveKrw, reserve, "reserve vault balance");
+equal(pool.totalDistributedKrw, toInvestors, "total distributed");
+equal(pool.totals.settledKrw, payable, "settled total");
+equal(pool.totals.settledVoyages, 1, "settled voyages");
+
+rejected("정산된 항차 재정산", await service.settleVoyage(poolId, first.imo, first.voyage_no), 6009, "AlreadySettled", "이미 정산된 항차");
+
+// Claim: the investor receives the investors' share in proportion to units held.
+const accPerUnit = (BigInt(toInvestors) * 1_000_000_000_000n) / BigInt(soldUnits);
+const claimable = Number((BigInt(units) * accPerUnit) / 1_000_000_000_000n);
+equal(pool.accPerUnit, accPerUnit.toString(), "acc_per_unit");
+me = await service.getInvestor(poolId, wallet);
+equal(me.claimableKrw, claimable, "claimable before claim");
+check(Math.abs(claimable - (toInvestors * units) / soldUnits) < 1, "claimable equals the holding ratio within 1 KRW");
+const tkrwBeforeClaim = me.tkrwBalance;
+succeeded("분배금 청구", await signAndSend(service, await service.buildClaim(poolId, wallet), investor));
+me = await service.getInvestor(poolId, wallet);
+equal(me.tkrwBalance - tkrwBeforeClaim, claimable, "tKRW received by the claim");
+equal(me.claimedKrw, claimable, "claimed total");
+equal(me.claimableKrw, 0, "claimable after claim");
+rejected(
+  "청구액 없는 청구",
+  await signAndSend(service, await service.buildClaim(poolId, wallet), investor),
+  6010,
+  "NothingToClaim",
+  "청구할 분배금이 없음",
+);
+
+// Transfers.
+const moved = 100;
+succeeded(
+  "적격자 간 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, session.counterparty, moved), investor),
+);
+equal((await service.getInvestor(poolId, wallet)).units, units - moved, "sender units after transfer");
+const counterparty = await service.getInvestor(poolId, session.counterparty);
+equal(counterparty.units, SESSION_TERMS.counterpartyUnits + moved, "recipient units after transfer");
+equal(counterparty.tokenAccountFrozen, true, "recipient token account is frozen after transfer");
+
+rejected(
+  "미적격 지갑 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, session.ineligibleWallet, moved), investor),
+  3012,
+  "AccountNotInitialized",
+  "받는 지갑이 적격 투자자가 아님",
+);
+
+succeeded("적격 철회", await service.setEligibility(poolId, session.counterparty, false));
+rejected(
+  "적격 철회된 지갑 이전",
+  await signAndSend(service, await service.buildTransfer(poolId, wallet, session.counterparty, moved), investor),
+  6002,
+  "NotEligible",
+  "받는 지갑이 적격 투자자가 아님",
+);
+succeeded("적격 승인", await service.setEligibility(poolId, session.counterparty, true));
+
+rejected(
+  "지갑 직접 전송",
+  await signAndSend(service, await service.buildDirectTokenTransfer(poolId, wallet, session.counterparty, moved), investor),
+  17,
+  "AccountFrozen",
+  "동결된 계정에서는 직접 이전할 수 없음",
+);
+equal((await service.getInvestor(poolId, wallet)).units, units - moved, "units unchanged after rejected transfers");
+
+// Supply reconciliation.
+pool = await service.getPool(poolId);
+equal(pool.mintSupply, soldUnits, "mint supply equals units sold");
+succeeded("총량 대사(일치)", await service.reconcileSupply(poolId, pool.mintSupply));
+pool = await service.getPool(poolId);
+equal(pool.supplyMatches, true, "supply matches");
+equal(pool.registrySupply, pool.mintSupply, "registry supply recorded");
+check(pool.reconciledAt > 0, "reconciliation time recorded");
+succeeded("총량 대사(불일치)", await service.reconcileSupply(poolId, pool.mintSupply + 1));
+pool = await service.getPool(poolId);
+equal(pool.supplyMatches, false, "supply mismatch recorded");
+
+// Transaction list of the pool: every step, failures included.
+const records = await service.listTransactions(poolId, 100);
+const bySignature = new Map(records.map((record) => [record.signature, record]));
+for (const { step, tx } of steps) {
+  const record = bySignature.get(tx.signature);
+  if (record === undefined) throw new Error(`check failed: ${step} (${tx.instruction}) is missing from listTransactions`);
+  checks++;
+  equal(record.ok, tx.ok, `${step} listed ok`);
+  equal(record.instruction, tx.instruction, `${step} listed instruction`);
+  equal(record.error?.reason, tx.error?.reason, `${step} listed reason`);
+  equal(record.feeLamports, tx.feeLamports, `${step} listed fee`);
+}
+check(records.every((record, index) => index === 0 || records[index - 1].blockTime >= record.blockTime), "most recent first");
+
+const totalLamports = status.relayerLamports - (await service.status()).relayerLamports;
+const report: E2eReport = {
+  cluster,
+  programId: status.programId,
+  poolId,
+  poolAddressUrl: service.explorerAddress(pool.address),
+  startedAt: new Date(sessionStart).toISOString(),
+  feeBps: pool.feeBps,
+  sessionCreateMs,
+  sessionLamports,
+  totalLamports,
+  voyage: { imo: first.imo, voyageNo: first.voyage_no, payableKrw: payable },
+  steps,
+};
+const reportFile = join(ROOT, ".private", `e2e-${cluster}.json`);
+writeFileSync(reportFile, JSON.stringify(report, null, 2) + "\n");
+
+const rejectedCount = steps.filter((entry) => entry.expected === "거절").length;
+console.log(
+  `e2e passed: ${checks} checks, ${steps.length - rejectedCount} successful and ${rejectedCount} rejected transactions, ` +
+    `verify ${verifyTx.computeUnits} CU, settle ${settleTx.computeUnits} CU, ` +
+    `session ${(sessionLamports / 1e9).toFixed(6)} SOL, run ${(totalLamports / 1e9).toFixed(6)} SOL`,
+);
+console.log(`report: ${reportFile}`);

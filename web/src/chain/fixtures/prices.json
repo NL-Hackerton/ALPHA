@@ -1,0 +1,56 @@
+{
+  "mock": false,
+  "note_ko": "가격과 환율은 research/domain-esd.md 표 6의 조사값이다. 원화 환산값은 가격 × 환율을 원 단위로 반올림한 정수이며 프로그램의 verify_voyage 입력으로 쓴다.",
+  "price_date": 20261204,
+  "eua": {
+    "price_eur_per_tonne": 84.01,
+    "as_of": "2026-12-04",
+    "basis_ko": "EUA 2026-12-04 정산가",
+    "source_no": 11,
+    "source": "Purely Energy, EU ETS Carbon Allowance Prices",
+    "url": "https://www.purelyenergy.co.uk/tools/carbon/eu-ets"
+  },
+  "eur_krw": {
+    "rate": 1425.78,
+    "as_of": "2026-12-07",
+    "basis_ko": "서울외국환중개 매매기준율",
+    "source_no": 24,
+    "source": "서울외국환중개 오늘의 환율",
+    "url": "http://www.smbs.biz/ExRate/TodayExRate.jsp"
+  },
+  "usd_krw": {
+    "rate": 1326.2,
+    "as_of": "2026-12-02",
+    "basis_ko": "원/달러 환율",
+    "source_no": 24,
+    "source": "철강금속신문(2026-12-02)",
+    "url": "https://www.snmnews.com/news/articleView.html?idxno=578235"
+  },
+  "fuel": {
+    "LFO": {
+      "product": "VLSFO",
+      "port": "Singapore",
+      "price_usd_per_tonne": 801,
+      "as_of": "2026-12-04",
+      "basis_ko": "싱가포르 VLSFO 2026-12 월중 평균(12-04까지)",
+      "source_no": 14,
+      "source": "ENGINE, East of Suez Market Update 4 Dec",
+      "url": "https://www.engine.online/news/east-of-suez-market-update-4-dec-850b"
+    },
+    "HFO": {
+      "product": "HSFO",
+      "port": "Singapore",
+      "price_usd_per_tonne": 606,
+      "as_of": "2026-12-04",
+      "basis_ko": "싱가포르 HSFO 2026-12 월중 평균(12-04까지)",
+      "source_no": 14,
+      "source": "ENGINE, East of Suez Market Update 4 Dec",
+      "url": "https://www.engine.online/news/east-of-suez-market-update-4-dec-850b"
+    }
+  },
+  "eua_price_krw_per_tonne": 119780,
+  "fuel_price_krw_per_tonne": {
+    "LFO": 1062286,
+    "HFO": 803677
+  }
+}

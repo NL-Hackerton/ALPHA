@@ -1,0 +1,1210 @@
+[
+  {
+    "date": "2024-12-20",
+    "distance_nm": 152.8,
+    "hours": 11.8,
+    "speed_kn": 12.95,
+    "beaufort": 4,
+    "me_fuel_t": 10.58
+  },
+  {
+    "date": "2024-12-21",
+    "distance_nm": 294.7,
+    "hours": 24,
+    "speed_kn": 12.28,
+    "beaufort": 3,
+    "me_fuel_t": 17.8
+  },
+  {
+    "date": "2024-12-22",
+    "distance_nm": 297.2,
+    "hours": 24,
+    "speed_kn": 12.38,
+    "beaufort": 4,
+    "me_fuel_t": 19.96
+  },
+  {
+    "date": "2024-12-23",
+    "distance_nm": 301.3,
+    "hours": 24,
+    "speed_kn": 12.55,
+    "beaufort": 5,
+    "me_fuel_t": 20.62
+  },
+  {
+    "date": "2024-12-24",
+    "distance_nm": 298.7,
+    "hours": 24,
+    "speed_kn": 12.45,
+    "beaufort": 5,
+    "me_fuel_t": 20.2
+  },
+  {
+    "date": "2024-12-25",
+    "distance_nm": 286.8,
+    "hours": 24,
+    "speed_kn": 11.95,
+    "beaufort": 6,
+    "me_fuel_t": 17.18
+  },
+  {
+    "date": "2024-12-26",
+    "distance_nm": 300.5,
+    "hours": 24,
+    "speed_kn": 12.52,
+    "beaufort": 5,
+    "me_fuel_t": 20.22
+  },
+  {
+    "date": "2024-12-27",
+    "distance_nm": 295.3,
+    "hours": 24,
+    "speed_kn": 12.3,
+    "beaufort": 4,
+    "me_fuel_t": 18.6
+  },
+  {
+    "date": "2024-12-28",
+    "distance_nm": 288.9,
+    "hours": 24,
+    "speed_kn": 12.04,
+    "beaufort": 5,
+    "me_fuel_t": 17.72
+  },
+  {
+    "date": "2024-12-29",
+    "distance_nm": 291.1,
+    "hours": 24,
+    "speed_kn": 12.13,
+    "beaufort": 5,
+    "me_fuel_t": 18.64
+  },
+  {
+    "date": "2024-12-30",
+    "distance_nm": 285.7,
+    "hours": 24,
+    "speed_kn": 11.9,
+    "beaufort": 5,
+    "me_fuel_t": 16.37
+  },
+  {
+    "date": "2024-12-31",
+    "distance_nm": 337.8,
+    "hours": 24,
+    "speed_kn": 14.08,
+    "beaufort": 5,
+    "me_fuel_t": 27.36
+  },
+  {
+    "date": "2025-01-01",
+    "distance_nm": 322.4,
+    "hours": 24,
+    "speed_kn": 13.43,
+    "beaufort": 5,
+    "me_fuel_t": 23.05
+  },
+  {
+    "date": "2025-01-02",
+    "distance_nm": 331.9,
+    "hours": 24,
+    "speed_kn": 13.83,
+    "beaufort": 4,
+    "me_fuel_t": 26.74
+  },
+  {
+    "date": "2025-01-03",
+    "distance_nm": 321.5,
+    "hours": 24,
+    "speed_kn": 13.4,
+    "beaufort": 3,
+    "me_fuel_t": 22.35
+  },
+  {
+    "date": "2025-01-04",
+    "distance_nm": 330.4,
+    "hours": 24,
+    "speed_kn": 13.77,
+    "beaufort": 2,
+    "me_fuel_t": 24.52
+  },
+  {
+    "date": "2025-01-05",
+    "distance_nm": 335.7,
+    "hours": 24,
+    "speed_kn": 13.99,
+    "beaufort": 2,
+    "me_fuel_t": 26.02
+  },
+  {
+    "date": "2025-01-06",
+    "distance_nm": 285.7,
+    "hours": 24,
+    "speed_kn": 11.9,
+    "beaufort": 3,
+    "me_fuel_t": 17.01
+  },
+  {
+    "date": "2025-01-07",
+    "distance_nm": 284.1,
+    "hours": 24,
+    "speed_kn": 11.84,
+    "beaufort": 4,
+    "me_fuel_t": 16.62
+  },
+  {
+    "date": "2025-01-08",
+    "distance_nm": 277.5,
+    "hours": 24,
+    "speed_kn": 11.56,
+    "beaufort": 5,
+    "me_fuel_t": 15.87
+  },
+  {
+    "date": "2025-01-09",
+    "distance_nm": 288.6,
+    "hours": 24,
+    "speed_kn": 12.03,
+    "beaufort": 6,
+    "me_fuel_t": 19.08
+  },
+  {
+    "date": "2025-01-10",
+    "distance_nm": 291.3,
+    "hours": 24,
+    "speed_kn": 12.14,
+    "beaufort": 6,
+    "me_fuel_t": 18.52
+  },
+  {
+    "date": "2025-01-11",
+    "distance_nm": 120.5,
+    "hours": 10.3,
+    "speed_kn": 11.7,
+    "beaufort": 5,
+    "me_fuel_t": 6.82
+  },
+  {
+    "date": "2025-02-10",
+    "distance_nm": 228.5,
+    "hours": 20.4,
+    "speed_kn": 11.2,
+    "beaufort": 2,
+    "me_fuel_t": 12.32
+  },
+  {
+    "date": "2025-02-11",
+    "distance_nm": 278.9,
+    "hours": 24,
+    "speed_kn": 11.62,
+    "beaufort": 3,
+    "me_fuel_t": 15.31
+  },
+  {
+    "date": "2025-02-12",
+    "distance_nm": 277.6,
+    "hours": 24,
+    "speed_kn": 11.57,
+    "beaufort": 4,
+    "me_fuel_t": 17.02
+  },
+  {
+    "date": "2025-02-13",
+    "distance_nm": 281.4,
+    "hours": 24,
+    "speed_kn": 11.73,
+    "beaufort": 3,
+    "me_fuel_t": 16.28
+  },
+  {
+    "date": "2025-02-14",
+    "distance_nm": 269.9,
+    "hours": 24,
+    "speed_kn": 11.25,
+    "beaufort": 7,
+    "me_fuel_t": 16.06
+  },
+  {
+    "date": "2025-02-15",
+    "distance_nm": 253.9,
+    "hours": 24,
+    "speed_kn": 10.58,
+    "beaufort": 8,
+    "me_fuel_t": 14.02
+  },
+  {
+    "date": "2025-02-16",
+    "distance_nm": 299.2,
+    "hours": 24,
+    "speed_kn": 12.47,
+    "beaufort": 8,
+    "me_fuel_t": 22.87
+  },
+  {
+    "date": "2025-02-17",
+    "distance_nm": 294,
+    "hours": 24,
+    "speed_kn": 12.25,
+    "beaufort": 8,
+    "me_fuel_t": 21.32
+  },
+  {
+    "date": "2025-02-18",
+    "distance_nm": 296.3,
+    "hours": 24,
+    "speed_kn": 12.35,
+    "beaufort": 8,
+    "me_fuel_t": 21.85
+  },
+  {
+    "date": "2025-02-19",
+    "distance_nm": 292.2,
+    "hours": 24,
+    "speed_kn": 12.18,
+    "beaufort": 8,
+    "me_fuel_t": 20.8
+  },
+  {
+    "date": "2025-02-20",
+    "distance_nm": 298.8,
+    "hours": 24,
+    "speed_kn": 12.45,
+    "beaufort": 7,
+    "me_fuel_t": 21.34
+  },
+  {
+    "date": "2025-02-21",
+    "distance_nm": 320.7,
+    "hours": 24,
+    "speed_kn": 13.36,
+    "beaufort": 5,
+    "me_fuel_t": 24.49
+  },
+  {
+    "date": "2025-02-22",
+    "distance_nm": 154.6,
+    "hours": 13.4,
+    "speed_kn": 11.54,
+    "beaufort": 4,
+    "me_fuel_t": 8.8
+  },
+  {
+    "date": "2025-03-23",
+    "distance_nm": 72.4,
+    "hours": 5.5,
+    "speed_kn": 13.16,
+    "beaufort": 2,
+    "me_fuel_t": 4.68
+  },
+  {
+    "date": "2025-03-24",
+    "distance_nm": 307.3,
+    "hours": 24,
+    "speed_kn": 12.8,
+    "beaufort": 2,
+    "me_fuel_t": 21.96
+  },
+  {
+    "date": "2025-03-25",
+    "distance_nm": 317.4,
+    "hours": 24,
+    "speed_kn": 13.23,
+    "beaufort": 3,
+    "me_fuel_t": 22.39
+  },
+  {
+    "date": "2025-03-26",
+    "distance_nm": 325.2,
+    "hours": 24,
+    "speed_kn": 13.55,
+    "beaufort": 4,
+    "me_fuel_t": 24.32
+  },
+  {
+    "date": "2025-03-27",
+    "distance_nm": 328.9,
+    "hours": 24,
+    "speed_kn": 13.7,
+    "beaufort": 3,
+    "me_fuel_t": 25.15
+  },
+  {
+    "date": "2025-03-28",
+    "distance_nm": 324.8,
+    "hours": 24,
+    "speed_kn": 13.53,
+    "beaufort": 3,
+    "me_fuel_t": 23.28
+  },
+  {
+    "date": "2025-03-29",
+    "distance_nm": 332.9,
+    "hours": 24,
+    "speed_kn": 13.87,
+    "beaufort": 3,
+    "me_fuel_t": 25.62
+  },
+  {
+    "date": "2025-03-30",
+    "distance_nm": 330.1,
+    "hours": 24,
+    "speed_kn": 13.75,
+    "beaufort": 5,
+    "me_fuel_t": 27.09
+  },
+  {
+    "date": "2025-03-31",
+    "distance_nm": 300.3,
+    "hours": 24,
+    "speed_kn": 12.51,
+    "beaufort": 5,
+    "me_fuel_t": 18.34
+  },
+  {
+    "date": "2025-04-01",
+    "distance_nm": 302.3,
+    "hours": 24,
+    "speed_kn": 12.6,
+    "beaufort": 3,
+    "me_fuel_t": 20.15
+  },
+  {
+    "date": "2025-04-02",
+    "distance_nm": 281.3,
+    "hours": 24,
+    "speed_kn": 11.72,
+    "beaufort": 4,
+    "me_fuel_t": 17.07
+  },
+  {
+    "date": "2025-04-03",
+    "distance_nm": 303,
+    "hours": 24,
+    "speed_kn": 12.63,
+    "beaufort": 5,
+    "me_fuel_t": 19.83
+  },
+  {
+    "date": "2025-04-04",
+    "distance_nm": 281.2,
+    "hours": 24,
+    "speed_kn": 11.72,
+    "beaufort": 4,
+    "me_fuel_t": 16.44
+  },
+  {
+    "date": "2025-04-05",
+    "distance_nm": 279.2,
+    "hours": 24,
+    "speed_kn": 11.63,
+    "beaufort": 4,
+    "me_fuel_t": 14
+  },
+  {
+    "date": "2025-04-06",
+    "distance_nm": 282.7,
+    "hours": 24,
+    "speed_kn": 11.78,
+    "beaufort": 3,
+    "me_fuel_t": 16.68
+  },
+  {
+    "date": "2025-04-07",
+    "distance_nm": 259.7,
+    "hours": 24,
+    "speed_kn": 10.82,
+    "beaufort": 2,
+    "me_fuel_t": 13.22
+  },
+  {
+    "date": "2025-04-08",
+    "distance_nm": 285,
+    "hours": 24,
+    "speed_kn": 11.88,
+    "beaufort": 2,
+    "me_fuel_t": 16.04
+  },
+  {
+    "date": "2025-04-09",
+    "distance_nm": 289.1,
+    "hours": 24,
+    "speed_kn": 12.05,
+    "beaufort": 2,
+    "me_fuel_t": 17.85
+  },
+  {
+    "date": "2025-04-10",
+    "distance_nm": 282.8,
+    "hours": 24,
+    "speed_kn": 11.78,
+    "beaufort": 5,
+    "me_fuel_t": 15.7
+  },
+  {
+    "date": "2025-04-11",
+    "distance_nm": 190.5,
+    "hours": 16.3,
+    "speed_kn": 11.69,
+    "beaufort": 5,
+    "me_fuel_t": 11.24
+  },
+  {
+    "date": "2025-05-10",
+    "distance_nm": 63.2,
+    "hours": 5.2,
+    "speed_kn": 12.15,
+    "beaufort": 5,
+    "me_fuel_t": 4.19
+  },
+  {
+    "date": "2025-05-11",
+    "distance_nm": 298.7,
+    "hours": 24,
+    "speed_kn": 12.45,
+    "beaufort": 5,
+    "me_fuel_t": 20.5
+  },
+  {
+    "date": "2025-05-12",
+    "distance_nm": 286.4,
+    "hours": 24,
+    "speed_kn": 11.93,
+    "beaufort": 7,
+    "me_fuel_t": 18.8
+  },
+  {
+    "date": "2025-05-13",
+    "distance_nm": 278.7,
+    "hours": 24,
+    "speed_kn": 11.61,
+    "beaufort": 7,
+    "me_fuel_t": 17.49
+  },
+  {
+    "date": "2025-05-14",
+    "distance_nm": 295.7,
+    "hours": 24,
+    "speed_kn": 12.32,
+    "beaufort": 6,
+    "me_fuel_t": 19.35
+  },
+  {
+    "date": "2025-05-15",
+    "distance_nm": 296.5,
+    "hours": 24,
+    "speed_kn": 12.35,
+    "beaufort": 3,
+    "me_fuel_t": 18.83
+  },
+  {
+    "date": "2025-05-16",
+    "distance_nm": 272.5,
+    "hours": 24,
+    "speed_kn": 11.35,
+    "beaufort": 3,
+    "me_fuel_t": 14.29
+  },
+  {
+    "date": "2025-05-17",
+    "distance_nm": 262.4,
+    "hours": 24,
+    "speed_kn": 10.93,
+    "beaufort": 4,
+    "me_fuel_t": 13.17
+  },
+  {
+    "date": "2025-05-18",
+    "distance_nm": 265,
+    "hours": 24,
+    "speed_kn": 11.04,
+    "beaufort": 5,
+    "me_fuel_t": 13.36
+  },
+  {
+    "date": "2025-05-19",
+    "distance_nm": 270.6,
+    "hours": 24,
+    "speed_kn": 11.28,
+    "beaufort": 5,
+    "me_fuel_t": 15.42
+  },
+  {
+    "date": "2025-05-20",
+    "distance_nm": 275,
+    "hours": 24,
+    "speed_kn": 11.46,
+    "beaufort": 5,
+    "me_fuel_t": 15.95
+  },
+  {
+    "date": "2025-05-21",
+    "distance_nm": 265.9,
+    "hours": 24,
+    "speed_kn": 11.08,
+    "beaufort": 4,
+    "me_fuel_t": 14.19
+  },
+  {
+    "date": "2025-05-22",
+    "distance_nm": 267,
+    "hours": 24,
+    "speed_kn": 11.13,
+    "beaufort": 3,
+    "me_fuel_t": 14.12
+  },
+  {
+    "date": "2025-05-23",
+    "distance_nm": 273.1,
+    "hours": 24,
+    "speed_kn": 11.38,
+    "beaufort": 4,
+    "me_fuel_t": 14.74
+  },
+  {
+    "date": "2025-05-24",
+    "distance_nm": 261.5,
+    "hours": 24,
+    "speed_kn": 10.9,
+    "beaufort": 6,
+    "me_fuel_t": 13.46
+  },
+  {
+    "date": "2025-05-25",
+    "distance_nm": 280.6,
+    "hours": 24,
+    "speed_kn": 11.69,
+    "beaufort": 5,
+    "me_fuel_t": 15.58
+  },
+  {
+    "date": "2025-05-26",
+    "distance_nm": 269.9,
+    "hours": 24,
+    "speed_kn": 11.25,
+    "beaufort": 5,
+    "me_fuel_t": 15.52
+  },
+  {
+    "date": "2025-05-27",
+    "distance_nm": 255.4,
+    "hours": 19.3,
+    "speed_kn": 13.23,
+    "beaufort": 3,
+    "me_fuel_t": 18.22
+  },
+  {
+    "date": "2025-06-18",
+    "distance_nm": 115.1,
+    "hours": 10.1,
+    "speed_kn": 11.4,
+    "beaufort": 3,
+    "me_fuel_t": 6.36
+  },
+  {
+    "date": "2025-06-19",
+    "distance_nm": 271.6,
+    "hours": 24,
+    "speed_kn": 11.32,
+    "beaufort": 4,
+    "me_fuel_t": 14.42
+  },
+  {
+    "date": "2025-06-20",
+    "distance_nm": 280.2,
+    "hours": 24,
+    "speed_kn": 11.68,
+    "beaufort": 3,
+    "me_fuel_t": 15.51
+  },
+  {
+    "date": "2025-06-21",
+    "distance_nm": 269,
+    "hours": 24,
+    "speed_kn": 11.21,
+    "beaufort": 3,
+    "me_fuel_t": 14.21
+  },
+  {
+    "date": "2025-06-22",
+    "distance_nm": 280.5,
+    "hours": 24,
+    "speed_kn": 11.69,
+    "beaufort": 2,
+    "me_fuel_t": 15.86
+  },
+  {
+    "date": "2025-06-23",
+    "distance_nm": 283.4,
+    "hours": 24,
+    "speed_kn": 11.81,
+    "beaufort": 2,
+    "me_fuel_t": 16.81
+  },
+  {
+    "date": "2025-06-24",
+    "distance_nm": 283.1,
+    "hours": 24,
+    "speed_kn": 11.8,
+    "beaufort": 4,
+    "me_fuel_t": 16.62
+  },
+  {
+    "date": "2025-06-25",
+    "distance_nm": 263.7,
+    "hours": 24,
+    "speed_kn": 10.99,
+    "beaufort": 5,
+    "me_fuel_t": 12.87
+  },
+  {
+    "date": "2025-06-26",
+    "distance_nm": 342.7,
+    "hours": 24,
+    "speed_kn": 14.28,
+    "beaufort": 5,
+    "me_fuel_t": 30.37
+  },
+  {
+    "date": "2025-06-27",
+    "distance_nm": 325,
+    "hours": 24,
+    "speed_kn": 13.54,
+    "beaufort": 5,
+    "me_fuel_t": 24.58
+  },
+  {
+    "date": "2025-06-28",
+    "distance_nm": 327.8,
+    "hours": 24,
+    "speed_kn": 13.66,
+    "beaufort": 5,
+    "me_fuel_t": 25.06
+  },
+  {
+    "date": "2025-06-29",
+    "distance_nm": 323,
+    "hours": 24,
+    "speed_kn": 13.46,
+    "beaufort": 5,
+    "me_fuel_t": 25.8
+  },
+  {
+    "date": "2025-06-30",
+    "distance_nm": 315.7,
+    "hours": 24,
+    "speed_kn": 13.15,
+    "beaufort": 5,
+    "me_fuel_t": 22.68
+  },
+  {
+    "date": "2025-07-01",
+    "distance_nm": 318,
+    "hours": 24,
+    "speed_kn": 13.25,
+    "beaufort": 6,
+    "me_fuel_t": 23.69
+  },
+  {
+    "date": "2025-07-02",
+    "distance_nm": 247.9,
+    "hours": 24,
+    "speed_kn": 10.33,
+    "beaufort": 7,
+    "me_fuel_t": 12.48
+  },
+  {
+    "date": "2025-07-03",
+    "distance_nm": 244.8,
+    "hours": 24,
+    "speed_kn": 10.2,
+    "beaufort": 8,
+    "me_fuel_t": 12.69
+  },
+  {
+    "date": "2025-07-04",
+    "distance_nm": 259.3,
+    "hours": 24,
+    "speed_kn": 10.8,
+    "beaufort": 7,
+    "me_fuel_t": 13.61
+  },
+  {
+    "date": "2025-07-05",
+    "distance_nm": 271.6,
+    "hours": 24,
+    "speed_kn": 11.32,
+    "beaufort": 6,
+    "me_fuel_t": 15.78
+  },
+  {
+    "date": "2025-07-06",
+    "distance_nm": 329.6,
+    "hours": 24,
+    "speed_kn": 13.73,
+    "beaufort": 4,
+    "me_fuel_t": 25.77
+  },
+  {
+    "date": "2025-07-07",
+    "distance_nm": 334.7,
+    "hours": 24,
+    "speed_kn": 13.95,
+    "beaufort": 4,
+    "me_fuel_t": 27.26
+  },
+  {
+    "date": "2025-07-08",
+    "distance_nm": 218.8,
+    "hours": 15.3,
+    "speed_kn": 14.3,
+    "beaufort": 3,
+    "me_fuel_t": 18.28
+  },
+  {
+    "date": "2025-08-07",
+    "distance_nm": 102.4,
+    "hours": 8.4,
+    "speed_kn": 12.19,
+    "beaufort": 6,
+    "me_fuel_t": 6.32
+  },
+  {
+    "date": "2025-08-08",
+    "distance_nm": 304.9,
+    "hours": 24,
+    "speed_kn": 12.7,
+    "beaufort": 6,
+    "me_fuel_t": 19.77
+  },
+  {
+    "date": "2025-08-09",
+    "distance_nm": 290.2,
+    "hours": 24,
+    "speed_kn": 12.09,
+    "beaufort": 5,
+    "me_fuel_t": 17.43
+  },
+  {
+    "date": "2025-08-10",
+    "distance_nm": 299.3,
+    "hours": 24,
+    "speed_kn": 12.47,
+    "beaufort": 6,
+    "me_fuel_t": 19.17
+  },
+  {
+    "date": "2025-08-11",
+    "distance_nm": 302.2,
+    "hours": 24,
+    "speed_kn": 12.59,
+    "beaufort": 6,
+    "me_fuel_t": 21.8
+  },
+  {
+    "date": "2025-08-12",
+    "distance_nm": 290.7,
+    "hours": 24,
+    "speed_kn": 12.11,
+    "beaufort": 7,
+    "me_fuel_t": 18.65
+  },
+  {
+    "date": "2025-08-13",
+    "distance_nm": 291.7,
+    "hours": 24,
+    "speed_kn": 12.15,
+    "beaufort": 7,
+    "me_fuel_t": 19
+  },
+  {
+    "date": "2025-08-14",
+    "distance_nm": 289.9,
+    "hours": 24,
+    "speed_kn": 12.08,
+    "beaufort": 8,
+    "me_fuel_t": 19.84
+  },
+  {
+    "date": "2025-08-15",
+    "distance_nm": 282.2,
+    "hours": 24,
+    "speed_kn": 11.76,
+    "beaufort": 8,
+    "me_fuel_t": 18.57
+  },
+  {
+    "date": "2025-08-16",
+    "distance_nm": 291,
+    "hours": 24,
+    "speed_kn": 12.13,
+    "beaufort": 8,
+    "me_fuel_t": 21.05
+  },
+  {
+    "date": "2025-08-17",
+    "distance_nm": 190.6,
+    "hours": 16.3,
+    "speed_kn": 11.69,
+    "beaufort": 8,
+    "me_fuel_t": 11.79
+  },
+  {
+    "date": "2025-08-18",
+    "distance_nm": 299.2,
+    "hours": 24,
+    "speed_kn": 12.47,
+    "beaufort": 4,
+    "me_fuel_t": 18.87
+  },
+  {
+    "date": "2025-08-19",
+    "distance_nm": 297.3,
+    "hours": 24,
+    "speed_kn": 12.39,
+    "beaufort": 4,
+    "me_fuel_t": 19.26
+  },
+  {
+    "date": "2025-08-20",
+    "distance_nm": 288.7,
+    "hours": 24,
+    "speed_kn": 12.03,
+    "beaufort": 3,
+    "me_fuel_t": 17.8
+  },
+  {
+    "date": "2025-08-21",
+    "distance_nm": 142,
+    "hours": 12.7,
+    "speed_kn": 11.18,
+    "beaufort": 4,
+    "me_fuel_t": 7.86
+  },
+  {
+    "date": "2025-09-24",
+    "distance_nm": 211.5,
+    "hours": 17.8,
+    "speed_kn": 11.88,
+    "beaufort": 4,
+    "me_fuel_t": 11.96
+  },
+  {
+    "date": "2025-09-25",
+    "distance_nm": 291.8,
+    "hours": 24,
+    "speed_kn": 12.16,
+    "beaufort": 5,
+    "me_fuel_t": 17.77
+  },
+  {
+    "date": "2025-09-26",
+    "distance_nm": 277.4,
+    "hours": 24,
+    "speed_kn": 11.56,
+    "beaufort": 5,
+    "me_fuel_t": 16.35
+  },
+  {
+    "date": "2025-09-27",
+    "distance_nm": 277.9,
+    "hours": 24,
+    "speed_kn": 11.58,
+    "beaufort": 4,
+    "me_fuel_t": 15.96
+  },
+  {
+    "date": "2025-09-28",
+    "distance_nm": 283.9,
+    "hours": 24,
+    "speed_kn": 11.83,
+    "beaufort": 4,
+    "me_fuel_t": 17.02
+  },
+  {
+    "date": "2025-09-29",
+    "distance_nm": 279.9,
+    "hours": 24,
+    "speed_kn": 11.66,
+    "beaufort": 5,
+    "me_fuel_t": 17.5
+  },
+  {
+    "date": "2025-09-30",
+    "distance_nm": 304.8,
+    "hours": 24,
+    "speed_kn": 12.7,
+    "beaufort": 5,
+    "me_fuel_t": 19.94
+  },
+  {
+    "date": "2025-10-01",
+    "distance_nm": 304.9,
+    "hours": 24,
+    "speed_kn": 12.7,
+    "beaufort": 6,
+    "me_fuel_t": 21.38
+  },
+  {
+    "date": "2025-10-02",
+    "distance_nm": 307.9,
+    "hours": 24,
+    "speed_kn": 12.83,
+    "beaufort": 6,
+    "me_fuel_t": 20.28
+  },
+  {
+    "date": "2025-10-03",
+    "distance_nm": 281.3,
+    "hours": 24,
+    "speed_kn": 11.72,
+    "beaufort": 6,
+    "me_fuel_t": 16.98
+  },
+  {
+    "date": "2025-10-04",
+    "distance_nm": 290.4,
+    "hours": 24,
+    "speed_kn": 12.1,
+    "beaufort": 6,
+    "me_fuel_t": 18.11
+  },
+  {
+    "date": "2025-10-05",
+    "distance_nm": 288.5,
+    "hours": 24,
+    "speed_kn": 12.02,
+    "beaufort": 6,
+    "me_fuel_t": 17.5
+  },
+  {
+    "date": "2025-10-06",
+    "distance_nm": 284,
+    "hours": 24,
+    "speed_kn": 11.83,
+    "beaufort": 6,
+    "me_fuel_t": 17.35
+  },
+  {
+    "date": "2025-10-07",
+    "distance_nm": 260.3,
+    "hours": 22.2,
+    "speed_kn": 11.73,
+    "beaufort": 3,
+    "me_fuel_t": 14.39
+  },
+  {
+    "date": "2025-10-08",
+    "distance_nm": 279.1,
+    "hours": 24,
+    "speed_kn": 11.63,
+    "beaufort": 3,
+    "me_fuel_t": 16.04
+  },
+  {
+    "date": "2025-10-09",
+    "distance_nm": 262,
+    "hours": 24,
+    "speed_kn": 10.92,
+    "beaufort": 3,
+    "me_fuel_t": 13.69
+  },
+  {
+    "date": "2025-10-10",
+    "distance_nm": 277.6,
+    "hours": 24,
+    "speed_kn": 11.57,
+    "beaufort": 3,
+    "me_fuel_t": 15.96
+  },
+  {
+    "date": "2025-10-11",
+    "distance_nm": 291.2,
+    "hours": 24,
+    "speed_kn": 12.13,
+    "beaufort": 2,
+    "me_fuel_t": 18.1
+  },
+  {
+    "date": "2025-10-12",
+    "distance_nm": 273.9,
+    "hours": 24,
+    "speed_kn": 11.41,
+    "beaufort": 2,
+    "me_fuel_t": 16.37
+  },
+  {
+    "date": "2025-10-13",
+    "distance_nm": 296.6,
+    "hours": 24,
+    "speed_kn": 12.36,
+    "beaufort": 2,
+    "me_fuel_t": 19.07
+  },
+  {
+    "date": "2025-10-14",
+    "distance_nm": 74.5,
+    "hours": 5.9,
+    "speed_kn": 12.63,
+    "beaufort": 2,
+    "me_fuel_t": 5.08
+  },
+  {
+    "date": "2025-11-12",
+    "distance_nm": 188.8,
+    "hours": 14.1,
+    "speed_kn": 13.39,
+    "beaufort": 3,
+    "me_fuel_t": 13.99
+  },
+  {
+    "date": "2025-11-13",
+    "distance_nm": 302,
+    "hours": 24,
+    "speed_kn": 12.58,
+    "beaufort": 2,
+    "me_fuel_t": 18.93
+  },
+  {
+    "date": "2025-11-14",
+    "distance_nm": 311.7,
+    "hours": 24,
+    "speed_kn": 12.99,
+    "beaufort": 2,
+    "me_fuel_t": 21.36
+  },
+  {
+    "date": "2025-11-15",
+    "distance_nm": 309.1,
+    "hours": 24,
+    "speed_kn": 12.88,
+    "beaufort": 3,
+    "me_fuel_t": 19.8
+  },
+  {
+    "date": "2025-11-16",
+    "distance_nm": 297.8,
+    "hours": 24,
+    "speed_kn": 12.41,
+    "beaufort": 3,
+    "me_fuel_t": 18.71
+  },
+  {
+    "date": "2025-11-17",
+    "distance_nm": 307.6,
+    "hours": 24,
+    "speed_kn": 12.82,
+    "beaufort": 3,
+    "me_fuel_t": 20.11
+  },
+  {
+    "date": "2025-11-18",
+    "distance_nm": 337,
+    "hours": 24,
+    "speed_kn": 14.04,
+    "beaufort": 3,
+    "me_fuel_t": 26.55
+  },
+  {
+    "date": "2025-11-19",
+    "distance_nm": 339.4,
+    "hours": 24,
+    "speed_kn": 14.14,
+    "beaufort": 4,
+    "me_fuel_t": 26.81
+  },
+  {
+    "date": "2025-11-20",
+    "distance_nm": 301.7,
+    "hours": 24,
+    "speed_kn": 12.57,
+    "beaufort": 8,
+    "me_fuel_t": 21.61
+  },
+  {
+    "date": "2025-11-21",
+    "distance_nm": 321.8,
+    "hours": 24,
+    "speed_kn": 13.41,
+    "beaufort": 7,
+    "me_fuel_t": 25.37
+  },
+  {
+    "date": "2025-11-22",
+    "distance_nm": 301.5,
+    "hours": 24,
+    "speed_kn": 12.56,
+    "beaufort": 5,
+    "me_fuel_t": 17.92
+  },
+  {
+    "date": "2025-11-23",
+    "distance_nm": 311.9,
+    "hours": 24,
+    "speed_kn": 13,
+    "beaufort": 4,
+    "me_fuel_t": 20.92
+  },
+  {
+    "date": "2025-11-24",
+    "distance_nm": 290.8,
+    "hours": 24,
+    "speed_kn": 12.12,
+    "beaufort": 3,
+    "me_fuel_t": 18.05
+  },
+  {
+    "date": "2025-11-25",
+    "distance_nm": 307.9,
+    "hours": 24,
+    "speed_kn": 12.83,
+    "beaufort": 2,
+    "me_fuel_t": 19.33
+  },
+  {
+    "date": "2025-11-26",
+    "distance_nm": 293.7,
+    "hours": 24,
+    "speed_kn": 12.24,
+    "beaufort": 2,
+    "me_fuel_t": 18.64
+  },
+  {
+    "date": "2025-11-27",
+    "distance_nm": 294.6,
+    "hours": 24,
+    "speed_kn": 12.28,
+    "beaufort": 2,
+    "me_fuel_t": 19.4
+  },
+  {
+    "date": "2025-11-28",
+    "distance_nm": 291.7,
+    "hours": 24,
+    "speed_kn": 12.15,
+    "beaufort": 2,
+    "me_fuel_t": 18.26
+  },
+  {
+    "date": "2025-11-29",
+    "distance_nm": 287.4,
+    "hours": 24,
+    "speed_kn": 11.98,
+    "beaufort": 2,
+    "me_fuel_t": 16.94
+  },
+  {
+    "date": "2025-11-30",
+    "distance_nm": 260.8,
+    "hours": 24,
+    "speed_kn": 10.87,
+    "beaufort": 2,
+    "me_fuel_t": 13.02
+  },
+  {
+    "date": "2025-12-01",
+    "distance_nm": 123,
+    "hours": 10.9,
+    "speed_kn": 11.28,
+    "beaufort": 2,
+    "me_fuel_t": 6.5
+  }
+]

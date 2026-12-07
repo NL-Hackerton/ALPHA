@@ -1,0 +1,174 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900038-2",
+  "imo": 9900038,
+  "vessel_name": "ALPHA DASOM (MOCK)",
+  "voyage_no": 2,
+  "loading_condition": "ballast",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "NLAMS",
+      "name": "Amsterdam"
+    },
+    "port_of_arrival": {
+      "locode": "USHOU",
+      "name": "Houston"
+    },
+    "departure_utc": "2026-09-01T08:30Z",
+    "arrival_utc": "2026-09-18T16:00Z",
+    "distance_travelled_nm": 5050,
+    "time_spent_at_sea_hours": 415.5,
+    "cargo_carried_tonnes": 0,
+    "cargo_description": "None (ballast passage)",
+    "transport_work_tonne_nm": 0,
+    "fuel_consumed": [
+      {
+        "fuel_type": "HFO",
+        "consumed_tonnes": 265.16,
+        "emission_factor_tco2_per_tonne": 3.114,
+        "scope_ko": "주기관 추진용 소모량만 포함한다."
+      }
+    ],
+    "co2_emitted_tonnes": 825.708
+  },
+  "mock_generation": {
+    "scenario": "normal",
+    "true_saving_bps": 350,
+    "service_speed_kn": 12.4,
+    "note_ko": "EU 항에서 역외 선적항으로 가는 공선 항차다."
+  },
+  "report_file": "9900038-2.csv",
+  "program_input": {
+    "voyage_no": 2,
+    "loading_condition": 1,
+    "departure_port": "NLAMS",
+    "arrival_port": "USHOU",
+    "departure_ts": 1788251400,
+    "arrival_ts": 1789747200,
+    "distance_nm_x10": 50500,
+    "hours_at_sea_x10": 4155,
+    "cargo_tonnes": 0,
+    "fuel_grade": "HFO",
+    "fuel_consumed_kg": 265160,
+    "eu_coverage_bps": 5000,
+    "report_hash": "317b448dd543f6b321a7107dcac050ea05530d126da1c4194a52145a7c727c8f",
+    "noon_reports": [
+      {
+        "speed_centikn": 1286,
+        "hours_x10": 35,
+        "fuel_10kg": 245,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1238,
+        "hours_x10": 240,
+        "fuel_10kg": 1553,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1241,
+        "hours_x10": 240,
+        "fuel_10kg": 1583,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1200,
+        "hours_x10": 240,
+        "fuel_10kg": 1641,
+        "beaufort": 8
+      },
+      {
+        "speed_centikn": 1197,
+        "hours_x10": 240,
+        "fuel_10kg": 1598,
+        "beaufort": 7
+      },
+      {
+        "speed_centikn": 1236,
+        "hours_x10": 240,
+        "fuel_10kg": 1620,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1240,
+        "hours_x10": 240,
+        "fuel_10kg": 1634,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1275,
+        "hours_x10": 240,
+        "fuel_10kg": 1700,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1237,
+        "hours_x10": 240,
+        "fuel_10kg": 1532,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1237,
+        "hours_x10": 240,
+        "fuel_10kg": 1562,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1208,
+        "hours_x10": 240,
+        "fuel_10kg": 1498,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1279,
+        "hours_x10": 240,
+        "fuel_10kg": 1676,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1247,
+        "hours_x10": 240,
+        "fuel_10kg": 1520,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1232,
+        "hours_x10": 240,
+        "fuel_10kg": 1588,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 930,
+        "hours_x10": 240,
+        "fuel_10kg": 790,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1217,
+        "hours_x10": 240,
+        "fuel_10kg": 1503,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1215,
+        "hours_x10": 240,
+        "fuel_10kg": 1550,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1216,
+        "hours_x10": 240,
+        "fuel_10kg": 1449,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1265,
+        "hours_x10": 40,
+        "fuel_10kg": 274,
+        "beaufort": 6
+      }
+    ]
+  }
+}

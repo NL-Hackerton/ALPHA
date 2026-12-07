@@ -36,7 +36,8 @@ const DAY_MS = 24 * HOUR_MS;
 const MAX_BEAUFORT = 6;
 const MIN_HOURS_X10 = 230;
 const BAU_BPS = 100;
-const CHARTERER_SHARE_BPS = 7000;
+// Metzger (2021) pay-as-you-save terms: 90% of the early savings go to the financier.
+const CHARTERER_SHARE_BPS = 9000;
 const MAX_NOON_REPORTS = 40;
 /** Sea days generated per loading condition before the baseline stops growing. */
 const MIN_BASELINE_DAYS = 130;

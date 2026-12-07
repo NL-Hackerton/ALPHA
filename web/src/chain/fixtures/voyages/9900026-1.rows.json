@@ -1,0 +1,106 @@
+[
+  {
+    "date_utc": "2026-07-20T12:00Z",
+    "distance_nm": 24.8,
+    "hours": 2,
+    "speed_kn": 12.4,
+    "beaufort": 2,
+    "me_fuel_t": 1.77
+  },
+  {
+    "date_utc": "2026-07-21T12:00Z",
+    "distance_nm": 288.6,
+    "hours": 24,
+    "speed_kn": 12.03,
+    "beaufort": 2,
+    "me_fuel_t": 18.81
+  },
+  {
+    "date_utc": "2026-07-22T12:00Z",
+    "distance_nm": 289.4,
+    "hours": 24,
+    "speed_kn": 12.06,
+    "beaufort": 2,
+    "me_fuel_t": 20.25
+  },
+  {
+    "date_utc": "2026-07-23T12:00Z",
+    "distance_nm": 231.1,
+    "hours": 24,
+    "speed_kn": 9.63,
+    "beaufort": 2,
+    "me_fuel_t": 10.44
+  },
+  {
+    "date_utc": "2026-07-24T12:00Z",
+    "distance_nm": 289.9,
+    "hours": 24,
+    "speed_kn": 12.08,
+    "beaufort": 2,
+    "me_fuel_t": 18.94
+  },
+  {
+    "date_utc": "2026-07-25T12:00Z",
+    "distance_nm": 286.1,
+    "hours": 24,
+    "speed_kn": 11.92,
+    "beaufort": 3,
+    "me_fuel_t": 18.9
+  },
+  {
+    "date_utc": "2026-07-26T12:00Z",
+    "distance_nm": 281.9,
+    "hours": 24,
+    "speed_kn": 11.75,
+    "beaufort": 2,
+    "me_fuel_t": 17.13
+  },
+  {
+    "date_utc": "2026-07-27T12:00Z",
+    "distance_nm": 300.3,
+    "hours": 24,
+    "speed_kn": 12.51,
+    "beaufort": 2,
+    "me_fuel_t": 20.55
+  },
+  {
+    "date_utc": "2026-07-28T12:00Z",
+    "distance_nm": 285.3,
+    "hours": 24,
+    "speed_kn": 11.89,
+    "beaufort": 2,
+    "me_fuel_t": 18.38
+  },
+  {
+    "date_utc": "2026-07-29T12:00Z",
+    "distance_nm": 280.4,
+    "hours": 24,
+    "speed_kn": 11.68,
+    "beaufort": 7,
+    "me_fuel_t": 19.38
+  },
+  {
+    "date_utc": "2026-07-30T12:00Z",
+    "distance_nm": 290.9,
+    "hours": 24,
+    "speed_kn": 12.12,
+    "beaufort": 6,
+    "me_fuel_t": 21.07
+  },
+  {
+    "date_utc": "2026-07-31T12:00Z",
+    "distance_nm": 301,
+    "hours": 24,
+    "speed_kn": 12.54,
+    "beaufort": 6,
+    "me_fuel_t": 22.74
+  },
+  {
+    "date_utc": "2026-08-01T05:30Z",
+    "distance_nm": 210.3,
+    "hours": 17.5,
+    "speed_kn": 12.02,
+    "beaufort": 6,
+    "me_fuel_t": 14.03
+  }
+]
