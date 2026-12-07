@@ -66,7 +66,7 @@ export const scenes = [
   {
     id: "subscribe",
     title: "새 데모 시작과 청약 반영",
-    budget: 28,
+    budget: 26.5,
     captions: [
       "새 데모 시작 · 지갑 설치 없이 내 풀 생성. 수수료와 계정 임대료는 릴레이어가 대납",
       "세션 구성 · 전문투자자 선청약 98.4%. 방문자는 일반투자자로 1인 한도 3,000만 원",
@@ -81,7 +81,7 @@ export const scenes = [
       await d.page.getByRole("dialog").getByText("확정", { exact: true }).last().waitFor({ state: "visible", timeout: 120_000 });
       d.waits.push({ from, to: d.now() });
       if (d.results.length === before) throw new Error("session setup returned no transactions");
-      await d.hold(1.6);
+      await d.hold(3);
       await d.click(dialogButton(d, "닫기"), { settle: 0.4 });
       await d.caption(1);
       await go(d, "투자자");

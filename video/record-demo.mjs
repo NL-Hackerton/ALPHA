@@ -66,10 +66,12 @@ try {
     await scene.run(driver);
     await driver.settleCaption();
     const used = driver.editedSince(sceneStart);
-    if (used < scene.budget) await page.waitForTimeout((scene.budget - used) * 1000);
+    // With --hold-scale below 1 the budget shrinks by the time the holds gave up.
+    const budget = scene.budget - (1 - driver.holdScale) * driver.scene.heldSeconds;
+    if (used < budget) await page.waitForTimeout((budget - used) * 1000);
     driver.endScene();
     console.log(
-      `${index + 1} ${scene.id}: edited ${Math.max(used, scene.budget).toFixed(1)} s (actions ${used.toFixed(1)} s, budget ${scene.budget} s)${used > scene.budget + 0.5 ? "  OVER" : ""}`,
+      `${index + 1} ${scene.id}: edited ${Math.max(used, budget).toFixed(1)} s (actions ${used.toFixed(1)} s, budget ${budget.toFixed(1)} s)${used > budget + 0.5 ? "  OVER" : ""}`,
     );
   }
   await page.waitForTimeout(400);

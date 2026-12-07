@@ -120,6 +120,7 @@ export class Driver {
       captions: [{ text: def.captions[0], start: Number(this.now().toFixed(2)) }],
       transactions: [],
       explorer: [],
+      heldSeconds: 0,
     };
     this.captionTexts = def.captions;
     this.scenes.push(this.scene);
@@ -127,6 +128,7 @@ export class Driver {
 
   endScene() {
     this.scene.end = Number(this.now().toFixed(2));
+    this.scene.heldSeconds = Number(this.scene.heldSeconds.toFixed(1));
     const captions = this.scene.captions;
     captions.forEach((caption, i) => {
       caption.end = i + 1 < captions.length ? captions[i + 1].start : this.scene.end;
@@ -163,6 +165,8 @@ export class Driver {
   // ---- pointer ----
 
   async hold(seconds) {
+    // Nominal seconds, so the recorder can shorten the scene budget by the same share.
+    if (this.scene && !this.fast) this.scene.heldSeconds += seconds;
     await sleep(seconds * 1000 * (this.fast ? 0.15 : this.holdScale));
   }
 
