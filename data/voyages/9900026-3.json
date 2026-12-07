@@ -1,0 +1,168 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900026-3",
+  "imo": 9900026,
+  "vessel_name": "ALPHA NARAE (MOCK)",
+  "voyage_no": 3,
+  "loading_condition": "laden",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "USMSY",
+      "name": "New Orleans"
+    },
+    "port_of_arrival": {
+      "locode": "NLRTM",
+      "name": "Rotterdam"
+    },
+    "departure_utc": "2026-09-08T13:30Z",
+    "arrival_utc": "2026-09-25T15:54Z",
+    "distance_travelled_nm": 4870,
+    "time_spent_at_sea_hours": 410.4,
+    "cargo_carried_tonnes": 50100,
+    "cargo_description": "Maize in bulk",
+    "transport_work_tonne_nm": 243987000,
+    "fuel_consumed": [
+      {
+        "fuel_type": "LFO",
+        "consumed_tonnes": 329.49,
+        "emission_factor_tco2_per_tonne": 3.151,
+        "scope_ko": "주기관 추진용 소모량만 포함한다."
+      }
+    ],
+    "co2_emitted_tonnes": 1038.222
+  },
+  "mock_generation": {
+    "scenario": "device_fault",
+    "true_saving_bps": 20,
+    "service_speed_kn": 12,
+    "note_ko": "공기윤활 압축기 고장으로 항차 대부분 구간에서 설비가 멈춘 사례다. 실제 절감이 기준선 보수 차감분에 못 미쳐 인정 절감량이 0이 된다."
+  },
+  "report_file": "9900026-3.csv",
+  "program_input": {
+    "voyage_no": 3,
+    "loading_condition": 0,
+    "departure_port": "USMSY",
+    "arrival_port": "NLRTM",
+    "departure_ts": 1788874200,
+    "arrival_ts": 1790351640,
+    "distance_nm_x10": 48700,
+    "hours_at_sea_x10": 4104,
+    "cargo_tonnes": 50100,
+    "fuel_grade": "LFO",
+    "fuel_consumed_kg": 329490,
+    "eu_coverage_bps": 5000,
+    "report_hash": "34e485ab0735b6bbf3e477720513c9d8a16aa373f6c88219c0dd15b74233b5cf",
+    "noon_reports": [
+      {
+        "speed_centikn": 1223,
+        "hours_x10": 225,
+        "fuel_10kg": 1791,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1221,
+        "hours_x10": 240,
+        "fuel_10kg": 2032,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1255,
+        "hours_x10": 240,
+        "fuel_10kg": 2137,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1187,
+        "hours_x10": 240,
+        "fuel_10kg": 1811,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1233,
+        "hours_x10": 240,
+        "fuel_10kg": 2172,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 941,
+        "hours_x10": 240,
+        "fuel_10kg": 993,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1170,
+        "hours_x10": 240,
+        "fuel_10kg": 1890,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1236,
+        "hours_x10": 240,
+        "fuel_10kg": 2175,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1188,
+        "hours_x10": 240,
+        "fuel_10kg": 1923,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1206,
+        "hours_x10": 240,
+        "fuel_10kg": 2007,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1145,
+        "hours_x10": 240,
+        "fuel_10kg": 1945,
+        "beaufort": 8
+      },
+      {
+        "speed_centikn": 1218,
+        "hours_x10": 240,
+        "fuel_10kg": 2095,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1180,
+        "hours_x10": 240,
+        "fuel_10kg": 1991,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1178,
+        "hours_x10": 240,
+        "fuel_10kg": 1887,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1227,
+        "hours_x10": 240,
+        "fuel_10kg": 2045,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1161,
+        "hours_x10": 240,
+        "fuel_10kg": 1694,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1190,
+        "hours_x10": 240,
+        "fuel_10kg": 1983,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1290,
+        "hours_x10": 39,
+        "fuel_10kg": 378,
+        "beaufort": 4
+      }
+    ]
+  }
+}

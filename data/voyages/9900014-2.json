@@ -1,0 +1,168 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900014-2",
+  "imo": 9900014,
+  "vessel_name": "ALPHA GARAM (MOCK)",
+  "voyage_no": 2,
+  "loading_condition": "ballast",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "NLRTM",
+      "name": "Rotterdam"
+    },
+    "port_of_arrival": {
+      "locode": "BRSSZ",
+      "name": "Santos"
+    },
+    "departure_utc": "2026-08-04T15:00Z",
+    "arrival_utc": "2026-08-21T22:36Z",
+    "distance_travelled_nm": 5470,
+    "time_spent_at_sea_hours": 415.6,
+    "cargo_carried_tonnes": 0,
+    "cargo_description": "None (ballast passage)",
+    "transport_work_tonne_nm": 0,
+    "fuel_consumed": [
+      {
+        "fuel_type": "LFO",
+        "consumed_tonnes": 416.28,
+        "emission_factor_tco2_per_tonne": 3.151,
+        "scope_ko": "주기관 추진용 소모량만 포함한다."
+      }
+    ],
+    "co2_emitted_tonnes": 1311.698
+  },
+  "mock_generation": {
+    "scenario": "normal",
+    "true_saving_bps": 800,
+    "service_speed_kn": 13.2,
+    "note_ko": "EU 항에서 역외 선적항으로 가는 공선 항차다."
+  },
+  "report_file": "9900014-2.csv",
+  "program_input": {
+    "voyage_no": 2,
+    "loading_condition": 1,
+    "departure_port": "NLRTM",
+    "arrival_port": "BRSSZ",
+    "departure_ts": 1785855600,
+    "arrival_ts": 1787351760,
+    "distance_nm_x10": 54700,
+    "hours_at_sea_x10": 4156,
+    "cargo_tonnes": 0,
+    "fuel_grade": "LFO",
+    "fuel_consumed_kg": 416280,
+    "eu_coverage_bps": 5000,
+    "report_hash": "609082a90257be9ac349f1e869db7d24136efea698667d039bf6094ad74740df",
+    "noon_reports": [
+      {
+        "speed_centikn": 1314,
+        "hours_x10": 210,
+        "fuel_10kg": 2114,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1340,
+        "hours_x10": 240,
+        "fuel_10kg": 2681,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1297,
+        "hours_x10": 240,
+        "fuel_10kg": 2258,
+        "beaufort": 7
+      },
+      {
+        "speed_centikn": 1313,
+        "hours_x10": 240,
+        "fuel_10kg": 2257,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1376,
+        "hours_x10": 240,
+        "fuel_10kg": 2462,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1306,
+        "hours_x10": 240,
+        "fuel_10kg": 2378,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1331,
+        "hours_x10": 240,
+        "fuel_10kg": 2465,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1316,
+        "hours_x10": 240,
+        "fuel_10kg": 2393,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1307,
+        "hours_x10": 240,
+        "fuel_10kg": 2197,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1544,
+        "hours_x10": 240,
+        "fuel_10kg": 3847,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1303,
+        "hours_x10": 240,
+        "fuel_10kg": 2345,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1312,
+        "hours_x10": 240,
+        "fuel_10kg": 2281,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1356,
+        "hours_x10": 240,
+        "fuel_10kg": 2565,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1050,
+        "hours_x10": 240,
+        "fuel_10kg": 1263,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1267,
+        "hours_x10": 240,
+        "fuel_10kg": 2067,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1350,
+        "hours_x10": 240,
+        "fuel_10kg": 2635,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1313,
+        "hours_x10": 240,
+        "fuel_10kg": 2424,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1270,
+        "hours_x10": 106,
+        "fuel_10kg": 996,
+        "beaufort": 6
+      }
+    ]
+  }
+}

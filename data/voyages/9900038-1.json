@@ -1,0 +1,204 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900038-1",
+  "imo": 9900038,
+  "vessel_name": "ALPHA DASOM (MOCK)",
+  "voyage_no": 1,
+  "loading_condition": "laden",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "ARROS",
+      "name": "Rosario"
+    },
+    "port_of_arrival": {
+      "locode": "NLAMS",
+      "name": "Amsterdam"
+    },
+    "departure_utc": "2026-07-27T18:00Z",
+    "arrival_utc": "2026-08-19T14:36Z",
+    "distance_travelled_nm": 6480,
+    "time_spent_at_sea_hours": 548.6,
+    "cargo_carried_tonnes": 39800,
+    "cargo_description": "Soya bean meal in bulk",
+    "transport_work_tonne_nm": 257904000,
+    "fuel_consumed": [
+      {
+        "fuel_type": "HFO",
+        "consumed_tonnes": 364.78,
+        "emission_factor_tco2_per_tonne": 3.114,
+        "scope_ko": "주기관 추진용 소모량만 포함한다."
+      }
+    ],
+    "co2_emitted_tonnes": 1135.924
+  },
+  "mock_generation": {
+    "scenario": "normal",
+    "true_saving_bps": 350,
+    "service_speed_kn": 11.8,
+    "note_ko": "역외 항에서 EU 항으로 가는 만선 항차다."
+  },
+  "report_file": "9900038-1.csv",
+  "program_input": {
+    "voyage_no": 1,
+    "loading_condition": 0,
+    "departure_port": "ARROS",
+    "arrival_port": "NLAMS",
+    "departure_ts": 1785175200,
+    "arrival_ts": 1787150160,
+    "distance_nm_x10": 64800,
+    "hours_at_sea_x10": 5486,
+    "cargo_tonnes": 39800,
+    "fuel_grade": "HFO",
+    "fuel_consumed_kg": 364780,
+    "eu_coverage_bps": 5000,
+    "report_hash": "4232ff2206fbbe8190ff660caacccd4dfeb794e7969bc7eefe2cad12c104aca6",
+    "noon_reports": [
+      {
+        "speed_centikn": 1201,
+        "hours_x10": 180,
+        "fuel_10kg": 1264,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 900,
+        "hours_x10": 240,
+        "fuel_10kg": 722,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1198,
+        "hours_x10": 240,
+        "fuel_10kg": 1746,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1145,
+        "hours_x10": 240,
+        "fuel_10kg": 1480,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1196,
+        "hours_x10": 240,
+        "fuel_10kg": 1644,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1168,
+        "hours_x10": 240,
+        "fuel_10kg": 1519,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1228,
+        "hours_x10": 240,
+        "fuel_10kg": 1731,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1193,
+        "hours_x10": 240,
+        "fuel_10kg": 1693,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1181,
+        "hours_x10": 240,
+        "fuel_10kg": 1555,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1157,
+        "hours_x10": 240,
+        "fuel_10kg": 1423,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1206,
+        "hours_x10": 240,
+        "fuel_10kg": 1624,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1404,
+        "hours_x10": 240,
+        "fuel_10kg": 2478,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1189,
+        "hours_x10": 240,
+        "fuel_10kg": 1601,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1182,
+        "hours_x10": 240,
+        "fuel_10kg": 1544,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1203,
+        "hours_x10": 240,
+        "fuel_10kg": 1677,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1165,
+        "hours_x10": 240,
+        "fuel_10kg": 1528,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1205,
+        "hours_x10": 240,
+        "fuel_10kg": 1630,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1133,
+        "hours_x10": 240,
+        "fuel_10kg": 1497,
+        "beaufort": 7
+      },
+      {
+        "speed_centikn": 1192,
+        "hours_x10": 240,
+        "fuel_10kg": 1607,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1195,
+        "hours_x10": 240,
+        "fuel_10kg": 1673,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1146,
+        "hours_x10": 240,
+        "fuel_10kg": 1406,
+        "beaufort": 6
+      },
+      {
+        "speed_centikn": 1183,
+        "hours_x10": 240,
+        "fuel_10kg": 1613,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1205,
+        "hours_x10": 240,
+        "fuel_10kg": 1655,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1165,
+        "hours_x10": 26,
+        "fuel_10kg": 168,
+        "beaufort": 4
+      }
+    ]
+  }
+}

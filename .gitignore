@@ -1,0 +1,12 @@
+.private/
+node_modules/
+target/
+.env*
+.next/
+test-ledger/
+.anchor/
+.DS_Store
+.surfpool/
+
+/research/sources/
+*.tsbuildinfo

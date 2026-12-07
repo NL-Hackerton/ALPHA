@@ -1,0 +1,316 @@
+{
+  "source": {
+    "publisher": "EMSA THETIS-MRV (EU MRV Regulation 2015/757 Art. 21)",
+    "page": "https://mrv.emsa.europa.eu/#public/emission-report",
+    "download_url": "https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106",
+    "file_name_served": "2025-v106-06122026-EU MRV Publication of information.xlsx",
+    "file_name_local": "research/sources/2025-v106-06122026-EU-MRV-Publication-of-information.xlsx",
+    "version": 106,
+    "generated": "2026-12-06",
+    "reporting_period": 2025,
+    "retrieved": "2026-12-08",
+    "bytes": 11951346,
+    "sha256": "fb566e2f19643b8501fb8aee7b65e820433e881c661011addd4e2d6dc199da06",
+    "sheets": {
+      "2025 Full ERs": 17528,
+      "2025 Partial ERs": 1535
+    }
+  },
+  "notes": [
+    "값은 EU MRV 대상 항차와 EU 항만 정박분의 연간 합이며 선박의 전 세계 연간 운항 값이 아니다.",
+    "총 항해 거리 열은 공개 파일에 없다. distance_nm_derived = fuel_t * 1000 / fuel_per_distance_kg_per_nm, avg_speed_kn_derived = distance_nm_derived / time_at_sea_h 로 계산한 값이다.",
+    "사분위수는 Python statistics.quantiles(n=4, method='inclusive')로 구했다.",
+    "ets_co2_t 는 'CO2 emissions to be reported under Directive 2003/87/EC [m tonnes]' 열이다."
+  ],
+  "korean_register_verified": {
+    "sheet": "2025 Full ERs",
+    "filter": "Verifier Name == 'Korean Register'",
+    "ships": 369,
+    "ships_zero_fuel": 8,
+    "by_ship_type": {
+      "General cargo ship": 93,
+      "Bulk carrier": 56,
+      "Container ship": 48,
+      "Vehicle carrier": 48,
+      "Chemical tanker": 37,
+      "Oil tanker": 33,
+      "LNG carrier": 26,
+      "Gas carrier": 12,
+      "Other ship types": 10,
+      "Ro-ro ship": 3,
+      "Refrigerated cargo carrier": 3
+    },
+    "total_fuel_t": 1012030.29,
+    "total_co2_t": 3077495.71,
+    "total_co2eq_t": 3218912.98,
+    "ets_co2_t": 1692873.37,
+    "ets_co2eq_t": 1692873.37,
+    "ets_cost_estimate": {
+      "tag": "계산",
+      "eua_eur_per_t": 84.01,
+      "krw_per_eur": 1425.78,
+      "formula": "ets_co2_t * eua_eur_per_t * krw_per_eur",
+      "eur_100pct": 142218292,
+      "krw_100pct": 202771996612,
+      "phase_in_2025": 0.7,
+      "eur_phase_in": 99552805,
+      "krw_phase_in": 141940397629
+    },
+    "partial_sheet_ships": 24,
+    "share_of_all_full_reports": 0.0211,
+    "all_verifiers_full": {
+      "ships": 17528,
+      "total_fuel_t": 49090544.51,
+      "total_co2_t": 151959974.24,
+      "ets_co2_t": 88789629.93
+    }
+  },
+  "bulk_carriers": {
+    "sheet": "2025 Full ERs",
+    "filter": "Ship type == 'Bulk carrier'",
+    "ships": 4886,
+    "ships_fuel_gt0": 3748,
+    "ships_with_distance_and_speed": 3744,
+    "fuel_t": {
+      "n": 3748,
+      "q1": 600.53,
+      "median": 1029.09,
+      "q3": 1600.75
+    },
+    "co2_t": {
+      "n": 3748,
+      "q1": 1890.55,
+      "median": 3229.23,
+      "q3": 5025.24
+    },
+    "ets_co2_t": {
+      "n": 3748,
+      "q1": 896.97,
+      "median": 1653.99,
+      "q3": 2673.81
+    },
+    "distance_nm_derived": {
+      "n": 3744,
+      "q1": 7213.61,
+      "median": 12553.63,
+      "q3": 19372.92
+    },
+    "time_at_sea_h": {
+      "n": 3744,
+      "q1": 694.48,
+      "median": 1193.11,
+      "q3": 1860.86
+    },
+    "fuel_per_distance_kg_per_nm": {
+      "n": 3748,
+      "q1": 70.68,
+      "median": 83.0,
+      "q3": 96.28
+    },
+    "avg_speed_kn_derived": {
+      "n": 3744,
+      "q1": 9.86,
+      "median": 10.67,
+      "q3": 11.26
+    },
+    "speed_outliers": {
+      "lt6": 71,
+      "gt18": 3
+    },
+    "avg_speed_kn_derived_6_to_18": {
+      "n": 3670,
+      "q1": 9.92,
+      "median": 10.69,
+      "q3": 11.27
+    },
+    "partial_sheet_ships": 540,
+    "korean_register_bulk": {
+      "ships": 56,
+      "total_fuel_t": 62027.78,
+      "total_co2_t": 194252.52,
+      "ets_co2_t": 90792.85,
+      "fuel_t": {
+        "n": 54,
+        "q1": 602.6,
+        "median": 954.72,
+        "q3": 1630.6
+      },
+      "co2_t": {
+        "n": 54,
+        "q1": 1883.55,
+        "median": 2988.56,
+        "q3": 5106.55
+      }
+    },
+    "median_including_zero_reports": {
+      "n": 4886,
+      "fuel_t": 753.96,
+      "co2_t": 2379.75
+    }
+  },
+  "sample_ships": {
+    "rule": "Korean Register 검증 Bulk carrier 중 연료>0, 유도 평균 속력 6~18노트, ETS 대상 CO2>0 인 선박을 연료 소모량 내림차순으로 5척",
+    "ships": [
+      {
+        "name": "GIANT ACE",
+        "imo": "9501851",
+        "ship_type": "Bulk carrier",
+        "reporting_period": 2025,
+        "verifier": "Korean Register",
+        "company": "KLCSM CO., LTD.",
+        "company_imo": "1755263",
+        "port_of_registry": "Panama",
+        "technical_efficiency": "EEXI (2.4 gCO₂/t·nm)",
+        "fuel_t": 4421.41,
+        "co2_t": 13780.94,
+        "ets_co2_t": 8257.96,
+        "co2_at_berth_t": 447.11,
+        "time_at_sea_h": 2546.0,
+        "fuel_per_distance_kg_per_nm": 170.2,
+        "co2_per_distance_kg_per_nm": 530.48,
+        "distance_nm_derived": 25978,
+        "avg_speed_kn_derived": 10.2,
+        "ets_cost_krw_100pct": 989136111
+      },
+      {
+        "name": "PAN CONCORD",
+        "imo": "9966855",
+        "ship_type": "Bulk carrier",
+        "reporting_period": 2025,
+        "verifier": "Korean Register",
+        "company": "POS SM Co Ltd",
+        "company_imo": "5895088",
+        "port_of_registry": "Panama",
+        "technical_efficiency": "EEDI (2.86 gCO₂/t·nm)",
+        "fuel_t": 2574.87,
+        "co2_t": 8086.57,
+        "ets_co2_t": 4101.95,
+        "co2_at_berth_t": 117.34,
+        "time_at_sea_h": 2696.4,
+        "fuel_per_distance_kg_per_nm": 84.14,
+        "co2_per_distance_kg_per_nm": 264.23,
+        "distance_nm_derived": 30602,
+        "avg_speed_kn_derived": 11.35,
+        "ets_cost_krw_100pct": 491331032
+      },
+      {
+        "name": "WOOYANG IVY",
+        "imo": "9782326",
+        "ship_type": "Bulk carrier",
+        "reporting_period": 2025,
+        "verifier": "Korean Register",
+        "company": "Korea Shipmanagers Co Ltd",
+        "company_imo": "1638623",
+        "port_of_registry": "JEJU",
+        "technical_efficiency": "EEDI (3.6 gCO₂/t·nm)",
+        "fuel_t": 2398.57,
+        "co2_t": 7474.02,
+        "ets_co2_t": 4217.55,
+        "co2_at_berth_t": 230.78,
+        "time_at_sea_h": 3522.1,
+        "fuel_per_distance_kg_per_nm": 64.91,
+        "co2_per_distance_kg_per_nm": 202.25,
+        "distance_nm_derived": 36952,
+        "avg_speed_kn_derived": 10.49,
+        "ets_cost_krw_100pct": 505176843
+      },
+      {
+        "name": "SM NEW ORLEANS",
+        "imo": "9842499",
+        "ship_type": "Bulk carrier",
+        "reporting_period": 2025,
+        "verifier": "Korean Register",
+        "company": "KLCSM CO., LTD.",
+        "company_imo": "1755263",
+        "port_of_registry": "MAJURO",
+        "technical_efficiency": "EEDI (3.63 gCO₂/t·nm)",
+        "fuel_t": 2153.11,
+        "co2_t": 6742.15,
+        "ets_co2_t": 3457.01,
+        "co2_at_berth_t": 156.97,
+        "time_at_sea_h": 2236.2,
+        "fuel_per_distance_kg_per_nm": 99.65,
+        "co2_per_distance_kg_per_nm": 312.03,
+        "distance_nm_derived": 21607,
+        "avg_speed_kn_derived": 9.66,
+        "ets_cost_krw_100pct": 414080074
+      },
+      {
+        "name": "SM HARMONY1",
+        "imo": "9842528",
+        "ship_type": "Bulk carrier",
+        "reporting_period": 2025,
+        "verifier": "Korean Register",
+        "company": "KLCSM CO., LTD.",
+        "company_imo": "1755263",
+        "port_of_registry": "MAJURO",
+        "technical_efficiency": "EEDI (3.63 gCO₂/t·nm)",
+        "fuel_t": 2037.06,
+        "co2_t": 6358.0,
+        "ets_co2_t": 3490.63,
+        "co2_at_berth_t": 89.13,
+        "time_at_sea_h": 2194.1,
+        "fuel_per_distance_kg_per_nm": 93.07,
+        "co2_per_distance_kg_per_nm": 290.48,
+        "distance_nm_derived": 21887,
+        "avg_speed_kn_derived": 9.98,
+        "ets_cost_krw_100pct": 418107237
+      }
+    ],
+    "eligible": 46,
+    "excluded": [
+      {
+        "name": "SEA NOVA",
+        "imo": "9734719",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "PACIFIC DIVA",
+        "imo": "9883106",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "KORONI",
+        "imo": "9586344",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "GLOBAL BRIGHT",
+        "imo": "9714240",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "GEORGIA ATH",
+        "imo": "9625475",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "ATLANTIC BONANZA",
+        "imo": "9952505",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "PACIFIC APEX",
+        "imo": "9916226",
+        "reason": "EU ETS 대상 CO2 열이 0"
+      },
+      {
+        "name": "LIA M",
+        "imo": "9525625",
+        "reason": "평균 속력 2.76노트(6~18노트 밖)",
+        "fuel_t": 5.15,
+        "time_at_sea_h": 2.9
+      },
+      {
+        "name": "ANDROUSA",
+        "imo": "9586356",
+        "reason": "연료·거리·시간 값이 0이거나 비어 있음"
+      },
+      {
+        "name": "CAPETAN COSTAS S",
+        "imo": "9595735",
+        "reason": "연료·거리·시간 값이 0이거나 비어 있음"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+skip_local_validator = true
+
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+alpha = "AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen"
+
+[programs.devnet]
+alpha = "AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
