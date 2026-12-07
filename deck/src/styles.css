@@ -241,6 +241,10 @@ svg .pt-x { fill: var(--cds-layer-01); stroke: var(--cds-text-secondary); stroke
 /* product screens */
 .screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--spacing-07); row-gap: var(--spacing-05); }
 .screens figure { margin: 0; }
-.screens img { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--cds-border-strong-01); background: var(--cds-layer-01); }
+.screens .crop { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--cds-border-strong-01); background: var(--cds-layer-01); }
+.screens .crop img { position: absolute; display: block; max-width: none; }
+.live { display: flex; align-items: center; gap: var(--spacing-06); }
+.live .qr { width: 160px; height: 160px; flex: none; }
+.live .qr svg { width: 100%; height: 100%; }
 .screens figcaption { margin-top: var(--spacing-03); font-size: var(--t-small-size); line-height: var(--t-small-lh); }
 .screens figcaption b { font-weight: 600; }

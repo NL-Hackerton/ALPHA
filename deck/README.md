@@ -6,21 +6,32 @@
 
 ```
 pnpm --dir deck install
-pnpm --dir deck build                  # 12쪽 → submission/ALPHA-deck.pdf
+pnpm --dir deck build                  # 12쪽. onchain.json이 devnet이면 submission/ALPHA-deck.pdf, 아니면 deck/out/ALPHA-deck-draft.pdf
 pnpm --dir deck build --skip-product   # 6·7쪽을 뺀 10쪽 검수용 → deck/out/ALPHA-deck-draft.pdf
-pnpm --dir deck calc --print           # 계산만 다시 하고 초안 표 재현값을 출력
+pnpm --dir deck calc --print           # 계산만 다시 하고 기획 문서 표의 재현값을 출력
 ```
 
-- 옵션 없는 빌드는 6·7쪽 입력(2절)이 없거나 규격에 맞지 않으면 무엇이 빠졌는지 알리고 실패한다. `submission/ALPHA-deck.pdf`는 12쪽이 모두 될 때만 쓰인다.
-- 빌드는 계산 → HTML(`deck/out/*.html`) → 레이아웃 점검 → PDF 순서다. 점검은 본문 넘침, 좌우 여백 이탈, 쪽 바닥글 겹침, 표 칸 넘침, 도표 글자 겹침, 허용하지 않은 글꼴을 본다. 12쪽 빌드는 점검에서 문제가 나오면 PDF를 쓰지 않는다. 검수용 빌드는 PDF를 쓰고 실패로 끝난다.
+- 옵션 없는 빌드는 6·7쪽 입력(2절)이 없거나 규격에 맞지 않으면 무엇이 빠졌는지 알리고 실패한다.
+- 제출본 `submission/ALPHA-deck.pdf`는 12쪽이 모두 되고 `onchain.json`의 `cluster`가 `devnet`일 때만 쓰인다. 로컬 검증자 기록이면 같은 12쪽을 검수용 파일로만 낸다.
+- 빌드는 계산 → HTML(`deck/out/*.html`) → 레이아웃 점검 → PDF 순서다. 점검은 본문 넘침, 좌우 여백 이탈, 쪽 바닥글 겹침, 표 칸 넘침, 도표 글자 겹침, 허용하지 않은 글꼴을 본다. 제출본은 점검에서 문제가 나오면 쓰지 않는다. 검수용은 PDF를 쓰고 실패로 끝난다.
 - Chrome은 `/Applications/Google Chrome.app`을 쓴다. 다른 경로는 `CHROME_PATH`로 준다.
-- 검수용 PDF의 쪽 번호는 12쪽 기준 번호 그대로다(5 다음이 8).
+- 10쪽 검수용 PDF의 쪽 번호는 12쪽 기준 번호 그대로다(5 다음이 8).
+
+### devnet으로 바꿀 때
+
+```
+cp <scripts/tx-links.ts가 devnet 실행으로 낸 JSON> deck/data/onchain.json
+# 화면을 다시 찍었으면 deck/assets/screens/*.png 6장도 바꾼다
+pnpm --dir deck build
+```
+
+7쪽의 제목과 표, 10쪽의 실측 수수료, 12쪽의 실행 기록 건수가 그 파일의 값으로 바뀌고, 서명은 탐색기 링크가 된다. `data/team.json`에 `live_url`을 넣으면 7쪽에 주소와 QR 코드(빌드 때 `qrcode` 패키지로 로컬 생성)가 나온다.
 
 ## 2. 6·7쪽 입력
 
 ### 2.1 제품 화면: `deck/assets/screens/*.png`
 
-파일 여섯 개가 모두 있어야 한다. PNG, 가로 1280px 이상, 가로:세로 16:9(예: 1280×720 뷰포트 캡처).
+파일 여섯 개가 모두 있어야 한다. PNG, 1920×1080. 6쪽은 화면마다 핵심 영역만 16:9로 잘라 보이며, 자르는 위치(원본 픽셀의 x, y, 너비)는 `src/inputs.mjs`의 `SCREENS[].crop`에 있다. 화면 배치가 바뀌면 이 좌표를 고친다.
 
 | 파일 | 화면 |
 |---|---|
@@ -33,44 +44,35 @@ pnpm --dir deck calc --print           # 계산만 다시 하고 초안 표 재�
 
 <p>표 1. 화면 캡처 파일</p>
 
-### 2.2 devnet 실측: `deck/data/onchain.json`
+### 2.2 온체인 실행 기록: `deck/data/onchain.json`
+
+`scripts/tx-links.ts`가 내는 JSON을 그대로 쓴다(지금은 `.private/onchain-localnet.json`의 사본).
 
 ```json
 {
   "cluster": "devnet",
-  "program_id": "<base58 공개키>",
-  "measured_on": "YYYY-MM-DD",
-  "voyage_key": "9900014-1",
+  "programId": "<base58 공개키>",
+  "generatedAt": "2026-12-09T00:00:00.000Z",
   "steps": [
-    { "instruction": "submit_voyage", "signature": "<base58 서명>", "explorer_url": "https://…", "fee_lamports": 0, "compute_units": 0 },
-    { "instruction": "verify_voyage", "signature": "…", "explorer_url": "https://…", "fee_lamports": 0, "compute_units": 0 },
-    { "instruction": "settle_voyage", "signature": "…", "explorer_url": "https://…", "fee_lamports": 0, "compute_units": 0 },
-    { "instruction": "claim", "signature": "…", "explorer_url": "https://…", "fee_lamports": 0, "compute_units": 0 }
+    { "step": "운항보고 제출", "instruction": "submit_voyage", "ok": true, "errorName": null, "reason": null,
+      "signature": "<base58 서명>", "explorerUrl": "https://…", "feeLamports": 10000, "computeUnits": 58747 }
   ],
-  "rejections": [
-    { "key": "investor_cap", "error_name": "<프로그램 오류 이름>", "signature": "…", "explorer_url": "https://…" },
-    { "key": "unverified_settle", "error_name": "…", "signature": "…", "explorer_url": "https://…" },
-    { "key": "ineligible_transfer", "error_name": "…", "signature": "…", "explorer_url": "https://…" }
-  ],
-  "crosscheck": [
-    { "voyage_key": "9900014-1", "creditable_saving_kg": 0, "payable_krw": 0 }
-  ],
-  "tests": { "program_passed": 0, "web_passed": 0, "command": "cargo test -p alpha" }
+  "voyageCost": { "feeLamports": 20000, "computeUnits": 162969 }
 }
 ```
 
-- `steps`: `voyage_key` 항차 한 건의 네 단계. `fee_lamports`는 트랜잭션의 `meta.fee`, `compute_units`는 `meta.computeUnitsConsumed`이며 0보다 큰 정수다.
-- `rejections`: 거절 3종(한도 초과 청약, 미검증 항차 정산, 미적격 지갑 이전)의 실패한 트랜잭션.
-- `crosscheck`: 항차별 Voyage 계정의 온체인 값. 빌드가 `data/expected.json`과 대조하고, 하나라도 다르면 실패한다.
-- `tests.web_passed`는 없어도 된다. 나머지 항목은 모두 필수다.
-- 위 예시의 0과 `…`는 자리 표시다. 실제 값이 아니면 빌드가 거절한다.
-- 이 파일이 있으면 10쪽 "왜 Solana"에 제출·검증·정산 수수료 합계가, 12쪽에 테스트 건수가 함께 나온다.
+- `cluster`: `devnet`, `localnet`, `testnet`, `mainnet-beta` 가운데 하나. 장표의 표기와 제출본 생성 여부를 정한다.
+- `steps`: 실행한 트랜잭션 전부. 성공한 `submit_voyage`, `verify_voyage`, `settle_voyage`, `claim`이 하나 이상씩 있어야 하고(처음 것이 7쪽 위 표에 나온다), 거절(`ok: false`)에는 `errorName`이 있어야 한다.
+- 거절 3종이 반드시 있어야 한다: `subscribe`의 `InvestorCapExceeded`, `settle_voyage`의 `VoyageNotVerified`, `transfer_units`의 `NotEligible`. 그 밖의 거절도 모두 7쪽 표에 나온다.
+- `step`이 `9900014-2 검증 승인`처럼 항차 키로 시작하는 성공 단계는 7쪽의 항차별 연산량 표에 모인다.
+- `voyageCost`: 첫 항차의 검증과 정산의 수수료·연산량 합. 10쪽 "왜 Solana"에도 쓰인다.
+- `explorerUrl`은 로컬 검증자가 아닐 때 필수다. 로컬 검증자 기록이면 링크 없이 서명 앞뒤 8자만 보인다.
 
 ## 3. 그 밖의 입력
 
 | 파일 | 내용 |
 |---|---|
-| `data/team.json` | 참가 형태, 팀명, 구성원(`name`, `role`, `background[]`), `contact`, `repo_url`, `live_url`. 빈 항목은 장표에 그리지 않는다 |
+| `data/team.json` | 참가 형태, 팀명, 구성원(`name`, `role`, `background[]`), `contact`, `repo_url`, `live_url`. 빈 항목은 장표에 그리지 않는다. 이름은 표지와 12쪽, `live_url`은 7쪽에 나온다 |
 | `data/pool.json` | 라이브 데모 풀의 `create_pool` 설정값 |
 | `data/assumptions.json` | 발행 손익, 투자자 현금흐름, 사업 단계의 전제 [가정] |
 | `data/literature.json` | 장표에 그대로 인용하는 문헌 값과 출처 |

@@ -1,23 +1,26 @@
-// Inputs for page 6 (product screens) and page 7 (devnet run). Format: deck/README.md.
+// Inputs for page 6 (product screens) and page 7 (on-chain run). Format: deck/README.md.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// crop: the 16:9 region of the capture that is shown, in source pixels (x, y of the top-left corner and width).
 export const SCREENS = [
-  { file: "overview.png", role: "개요", path: "/", does: "풀, 선박, 항차 상태와 총량 대사 조회" },
-  { file: "invest.png", role: "투자자", path: "/invest", does: "적격 확인 뒤 청약, 분배금 청구. 한도 초과 청약은 거절" },
-  { file: "report.png", role: "데이터 제공자", path: "/report", does: "noon report와 EU MRV 항차 값을 서명해 제출" },
-  { file: "verify.png", role: "검증기관", path: "/verify", does: "운항보고 승인, 온체인 절감량 산정 결과 확인" },
-  { file: "settle.png", role: "용선자", path: "/settle", does: "검증된 항차의 지급액 입금과 분배. 미검증 항차는 거절" },
-  { file: "registry.png", role: "계좌관리기관", path: "/registry", does: "명의 변경 반영과 총량 대사. 미적격 지갑 이전은 거절" },
+  { file: "overview.png", role: "개요", does: "풀의 검증 절감 누계와 투자자 분배 누계, 최근 항차의 진행", crop: { x: 500, y: 180, w: 920 } },
+  { file: "invest.png", role: "투자자", does: "적격 확인 뒤 청약 반영. 결과가 수수료·연산량과 함께 남음", crop: { x: 40, y: 240, w: 1100 } },
+  { file: "report.png", role: "데이터 제공자", does: "noon report와 EU MRV 항차 값을 서명해 제출", crop: { x: 760, y: 385, w: 1110 } },
+  { file: "verify.png", role: "검증기관", does: "운항보고 승인과 동시에 절감량과 지급액이 온체인에서 산정", crop: { x: 1180, y: 255, w: 700 } },
+  { file: "settle.png", role: "용선자", does: "검증된 항차의 지급액 입금, 분배 순서대로 분배", crop: { x: 1190, y: 225, w: 720 } },
+  { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 225, w: 960 } },
 ];
 
-export const FLOW_STEPS = ["submit_voyage", "verify_voyage", "settle_voyage", "claim"];
-export const REJECTIONS = [
-  { key: "investor_cap", label: "한도 초과 청약", instruction: "subscribe" },
-  { key: "unverified_settle", label: "미검증 항차 정산", instruction: "settle_voyage" },
-  { key: "ineligible_transfer", label: "미적격 지갑 이전", instruction: "transfer_units" },
+export const FLOW = ["submit_voyage", "verify_voyage", "settle_voyage", "claim"];
+// the three rejections the deck must show: instruction + program error name
+export const REQUIRED_REJECTIONS = [
+  { label: "한도 초과 청약", instruction: "subscribe", errorName: "InvestorCapExceeded" },
+  { label: "미검증 항차 정산", instruction: "settle_voyage", errorName: "VoyageNotVerified" },
+  { label: "미적격 지갑 이전", instruction: "transfer_units", errorName: "NotEligible" },
 ];
+export const CLUSTER_LABEL = { devnet: "devnet", localnet: "로컬 검증자", testnet: "testnet", "mainnet-beta": "mainnet-beta" };
 
 const SIG = /^[1-9A-HJ-NP-Za-km-z]{80,90}$/;
 const KEY = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -39,15 +42,14 @@ export function loadProductInputs(deckDir) {
     }
     const size = pngSize(readFileSync(p));
     if (!size) errors.push(`PNG가 아님: deck/assets/screens/${s.file}`);
-    else if (size.width < 1280) errors.push(`가로 1280px 미만: deck/assets/screens/${s.file} (${size.width}px)`);
-    else if (Math.abs(size.width / size.height - 16 / 9) > 0.02) errors.push(`가로:세로가 16:9가 아님: deck/assets/screens/${s.file} (${size.width}×${size.height})`);
-    screens.push({ ...s, url: pathToFileURL(p).href });
+    else if (size.width !== 1920 || size.height !== 1080) errors.push(`1920×1080이 아님: deck/assets/screens/${s.file} (${size.width}×${size.height}). 크롭 좌표가 이 크기 기준이다`);
+    else screens.push({ ...s, ...size, url: pathToFileURL(p).href });
   }
 
   let onchain = null;
   const op = join(deckDir, "data/onchain.json");
   if (!existsSync(op)) {
-    errors.push("없는 파일: deck/data/onchain.json (프로그램 ID, 단계별 서명·수수료·연산량, 거절 3종, 테스트 건수)");
+    errors.push("없는 파일: deck/data/onchain.json (scripts/tx-links.ts가 내는 실행 기록: 클러스터, 프로그램 ID, 단계별 서명·수수료·연산량)");
   } else {
     try {
       onchain = JSON.parse(readFileSync(op, "utf8"));
@@ -57,36 +59,23 @@ export function loadProductInputs(deckDir) {
   }
   if (onchain) {
     const need = (cond, msg) => cond || errors.push(`deck/data/onchain.json: ${msg}`);
-    need(onchain.cluster === "devnet", 'cluster는 "devnet"이어야 한다');
-    need(KEY.test(onchain.program_id ?? ""), "program_id가 base58 공개키가 아니다");
-    need(/^\d{4}-\d{2}-\d{2}$/.test(onchain.measured_on ?? ""), "measured_on(YYYY-MM-DD)이 없다");
-    need(typeof onchain.voyage_key === "string", "voyage_key(단계별 값을 잰 항차, 예: 9900014-1)가 없다");
-    const tx = (t, where) => {
-      need(t && SIG.test(t.signature ?? ""), `${where}.signature가 base58 서명이 아니다`);
-      need(t && /^https:\/\//.test(t.explorer_url ?? ""), `${where}.explorer_url이 없다`);
-    };
-    for (const k of FLOW_STEPS) {
-      const st = (onchain.steps ?? []).find((s) => s.instruction === k);
-      need(st, `steps에 ${k}가 없다`);
-      if (!st) continue;
-      tx(st, `steps[${k}]`);
-      need(Number.isInteger(st.fee_lamports) && st.fee_lamports > 0, `steps[${k}].fee_lamports(정수)가 없다`);
-      need(Number.isInteger(st.compute_units) && st.compute_units > 0, `steps[${k}].compute_units(정수)가 없다`);
+    need(typeof onchain.cluster === "string" && CLUSTER_LABEL[onchain.cluster], `cluster가 ${Object.keys(CLUSTER_LABEL).join(", ")} 가운데 하나가 아니다`);
+    need(KEY.test(onchain.programId ?? ""), "programId가 base58 공개키가 아니다");
+    need(!Number.isNaN(Date.parse(onchain.generatedAt ?? "")), "generatedAt(ISO 시각)이 없다");
+    need(Array.isArray(onchain.steps) && onchain.steps.length > 0, "steps가 비어 있다");
+    for (const [i, st] of (onchain.steps ?? []).entries()) {
+      const where = `steps[${i}](${st.step ?? "?"})`;
+      need(typeof st.step === "string" && typeof st.instruction === "string" && typeof st.ok === "boolean", `${where}에 step, instruction, ok가 없다`);
+      need(SIG.test(st.signature ?? ""), `${where}.signature가 base58 서명이 아니다`);
+      need(Number.isInteger(st.feeLamports) && st.feeLamports > 0, `${where}.feeLamports(정수)가 없다`);
+      need(Number.isInteger(st.computeUnits) && st.computeUnits > 0, `${where}.computeUnits(정수)가 없다`);
+      if (st.ok === false) need(typeof st.errorName === "string" && st.errorName, `${where}는 거절인데 errorName이 없다`);
+      if (onchain.cluster !== "localnet") need(/^https:\/\//.test(st.explorerUrl ?? ""), `${where}.explorerUrl이 없다`);
     }
-    for (const r of REJECTIONS) {
-      const rj = (onchain.rejections ?? []).find((x) => x.key === r.key);
-      need(rj, `rejections에 ${r.key}(${r.label})가 없다`);
-      if (!rj) continue;
-      tx(rj, `rejections[${r.key}]`);
-      need(typeof rj.error_name === "string" && rj.error_name, `rejections[${r.key}].error_name(프로그램 오류 이름)이 없다`);
-    }
-    need(Array.isArray(onchain.crosscheck) && onchain.crosscheck.length > 0, "crosscheck(항차별 온체인 산정값)가 없다");
-    for (const c of onchain.crosscheck ?? []) {
-      need(typeof c.voyage_key === "string", "crosscheck[].voyage_key가 없다");
-      need(Number.isInteger(c.creditable_saving_kg) && Number.isInteger(c.payable_krw), `crosscheck[${c.voyage_key}]의 creditable_saving_kg, payable_krw(정수)가 없다`);
-    }
-    need(onchain.tests && Number.isInteger(onchain.tests.program_passed), "tests.program_passed(통과한 프로그램 테스트 건수)가 없다");
-    need(onchain.tests && typeof onchain.tests.command === "string", "tests.command(실행한 명령)이 없다");
+    for (const k of FLOW) need((onchain.steps ?? []).some((s) => s.ok && s.instruction === k), `성공한 ${k} 단계가 없다`);
+    for (const r of REQUIRED_REJECTIONS)
+      need((onchain.steps ?? []).some((s) => s.ok === false && s.instruction === r.instruction && s.errorName === r.errorName), `거절 "${r.label}"(${r.instruction}, ${r.errorName})이 없다`);
+    need(onchain.voyageCost && Number.isInteger(onchain.voyageCost.feeLamports) && Number.isInteger(onchain.voyageCost.computeUnits), "voyageCost.feeLamports, voyageCost.computeUnits(검증과 정산의 합)가 없다");
   }
   return { errors, product: errors.length ? null : { screens, onchain } };
 }

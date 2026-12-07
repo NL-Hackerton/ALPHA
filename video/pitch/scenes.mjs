@@ -114,7 +114,7 @@ ${closing ? `<div class="band g100"><div class="tag">전제</div><div class="tex
 const PATH = [
   ["0~3개월", "부산 탄소감축 STO 실증에 검증·분배 모듈 제안. 검증기관과 Schedule II 서식 맞춤"],
   ["3~9개월", "선사 1곳·설비 1종 시범 정산. 원화는 모의"],
-  ["9~12개월", "장외거래소 상품의 사후 공시 연계"],
+  ["9~12개월", "장외거래소 상품의 사후 공시 연계. 싱가포르 절감 연동 펀드로 확장"],
 ];
 
 function pathScene(step) {

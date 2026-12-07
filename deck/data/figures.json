@@ -1098,34 +1098,35 @@
     "registration_fee_krw": 30000000,
     "registration_fee_share_of_gain": 0.17422412191042558,
     "base_saving_rate": 0.08,
-    "base_profile_label": "일 30 t × 연 250 해상일",
-    "per_ship_payable_krw": 310073435.5636896,
-    "per_ship_fee_krw": 6201468.711273792,
-    "per_ship_payable_high_krw": 504799553.0976866,
+    "base_profile_label": "일 40.7 t × 연 300 해상일",
+    "per_ship_payable_krw": 504799553.0976866,
+    "per_ship_fee_krw": 10095991.061953733,
+    "per_ship_payable_low_krw": 310073435.5636896,
+    "low_profile_label": "일 30 t × 연 250 해상일",
     "stages": [
       {
         "key": "pilot",
         "ships": 3,
         "penetration": null,
         "population": null,
-        "settled_krw": 930220306.6910688,
-        "fee_krw": 18604406.133821376
+        "settled_krw": 1514398659.2930598,
+        "fee_krw": 30287973.185861196
       },
       {
         "key": "domestic",
         "ships": 37,
         "penetration": 0.1,
         "population": 369,
-        "settled_krw": 11472717115.856514,
-        "fee_krw": 229454342.3171303
+        "settled_krw": 18677583464.614403,
+        "fee_krw": 373551669.29228806
       },
       {
         "key": "overseas",
         "ships": 375,
         "penetration": 0.1,
         "population": 3748,
-        "settled_krw": 116277538336.38359,
-        "fee_krw": 2325550766.727672
+        "settled_krw": 189299832411.63248,
+        "fee_krw": 3785996648.23265
       }
     ]
   },

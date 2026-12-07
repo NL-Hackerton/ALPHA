@@ -1,5 +1,6 @@
 // calc → HTML → PDF.
-//   node build.mjs                 12 pages → ../submission/ALPHA-deck.pdf (fails when page 6·7 inputs are missing)
+//   node build.mjs                 12 pages. devnet run → ../submission/ALPHA-deck.pdf, any other cluster → out/ALPHA-deck-draft.pdf
+//                                  (fails when page 6·7 inputs are missing)
 //   node build.mjs --skip-product  10 pages → out/ALPHA-deck-draft.pdf (pages 6·7 left out)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,6 +8,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
+import QRCode from "qrcode";
 import { g10, g100 } from "@carbon/themes";
 import { styles as type } from "@carbon/type";
 import { spacing } from "@carbon/layout";
@@ -109,7 +111,8 @@ ${themeVars(g100)}
 
 // 4. HTML
 const total = 12;
-const slides = renderSlides({ f: figures, team, product, total });
+const liveQr = team.live_url ? await QRCode.toString(team.live_url, { type: "svg", margin: 0, errorCorrectionLevel: "M" }) : null;
+const slides = renderSlides({ f: figures, team, product, total, liveQr });
 const html = `<!doctype html>
 <html lang="ko">
 <head>
@@ -156,7 +159,7 @@ try {
       for (const el of slide.querySelectorAll("*")) {
         if (el.closest("svg") && el.tagName !== "svg" && el.tagName !== "text") continue;
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || el.classList.contains("tag")) continue;
+        if (r.width === 0 || r.height === 0 || el.classList.contains("tag") || (el.tagName === "IMG" && el.closest(".crop"))) continue;
         const name = `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.split(" ")[0] : ""} "${(el.textContent || "").trim().slice(0, 24)}"`;
         if (r.left < box.left + pad - 1 || r.right > box.right - pad + 1) out.push(`${id}쪽: 좌우 여백을 벗어남 ${name}`);
         if (!el.closest(".foot") && r.bottom > foot.top + 1) out.push(`${id}쪽: 쪽 바닥글과 겹침 ${name}`);
@@ -183,9 +186,12 @@ try {
     return out;
   });
 
-  const outPath = skipProduct ? join(here, "out/ALPHA-deck-draft.pdf") : join(here, "../submission/ALPHA-deck.pdf");
+  // The submission file is written only for a full deck measured on devnet.
+  const final = !skipProduct && product.onchain.cluster === "devnet";
+  if (!skipProduct && !final) console.log(`onchain.json의 클러스터가 ${product.onchain.cluster}라서 제출본을 만들지 않고 검수용으로만 낸다.`);
+  const outPath = final ? join(here, "../submission/ALPHA-deck.pdf") : join(here, "out/ALPHA-deck-draft.pdf");
   mkdirSync(dirname(outPath), { recursive: true });
-  if (problems.length === 0 || skipProduct) {
+  if (problems.length === 0 || !final) {
     await page.pdf({ path: outPath, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
     console.log(`${slides.length}쪽 → ${outPath}`);
   }

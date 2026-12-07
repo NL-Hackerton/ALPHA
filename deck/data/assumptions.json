@@ -82,7 +82,7 @@
         "population_key": "bulk_fuel_gt0_ships"
       }
     ],
-    "base_profile": "low"
+    "base_profile": "high"
   },
   "example_route": {
     "distance_nm": 10878,

@@ -1,7 +1,7 @@
 // The twelve pages. Every number is read from data/figures.json (f) or onchain.json (product.onchain).
 import { baselineChart, shipTypeBars, structureDiagram } from "./charts.mjs";
 import { bpsFloor, dec, eok, esc, int, joEok, man, pct, shortSig, signedEok, tonnes, usdMan } from "./format.mjs";
-import { FLOW_STEPS, REJECTIONS } from "./inputs.mjs";
+import { CLUSTER_LABEL, FLOW, REQUIRED_REJECTIONS } from "./inputs.mjs";
 
 const EVENT = "부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
 const sup = (n) => `<sup>${n}</sup>`;
@@ -19,7 +19,7 @@ ${foot(page, total)}
 });
 const date8 = (n) => `${String(n).slice(0, 4)}-${String(n).slice(4, 6)}-${String(n).slice(6, 8)}`;
 
-export function renderSlides({ f, team, product, total }) {
+export function renderSlides({ f, team, product, total, liveQr }) {
   const L = f.lit;
   const P = f.prices;
   const S = f.scale;
@@ -228,81 +228,92 @@ ${calcRow(fault, "err", "3항차 만선, 공기윤활 압축기 고장")}
   );
 
   // ---------------- 6. product ----------------
+  const o = onchain;
+  const clusterKo = o ? CLUSTER_LABEL[o.cluster] : null;
+  const isLocal = o?.cluster === "localnet";
   if (product) {
+    const shot = (s) => {
+      const h = (s.crop.w * 9) / 16;
+      return `<figure><div class="crop"><img src="${s.url}" alt="${esc(s.role)} 화면" style="width:${(s.width / s.crop.w) * 100}%;left:${(-s.crop.x / s.crop.w) * 100}%;top:${(-s.crop.y / h) * 100}%"></div><figcaption><b>${esc(s.role)}</b> ${esc(s.does)}</figcaption></figure>`;
+    };
     out.push(
       slide({
         page: 6,
         total,
         title: "여섯 역할이 각자의 화면에서 항차 한 건을 제출부터 청구까지 처리한다",
         body: `<div class="screens">
-${product.screens.map((s) => `<figure><img src="${s.url}" alt="${esc(s.role)} 화면"><figcaption><b>${esc(s.role)}</b> <span class="mono">${esc(s.path)}</span><br>${esc(s.does)}</figcaption></figure>`).join("\n")}
+${product.screens.map(shot).join("\n")}
 </div>`,
-        footnotes: ["라이브 화면 캡처. 지갑 설치 없이 세션 풀을 받아 역할을 바꿔 가며 실행. 화면의 선박과 항차 값은 모의 데이터."],
+        footnotes: [`제품 화면(${clusterKo}에서 캡처, 1920×1080)의 핵심 영역을 같은 비율로 잘라 보임. 지갑 설치 없이 세션 풀을 받아 역할을 바꿔 가며 실행. 화면의 선박과 항차 값은 모의 데이터, 원화는 시험용 토큰.`],
       }),
     );
 
     // ---------------- 7. on-chain ----------------
-    const o = onchain;
-    const stepRow = (k) => o.steps.find((s) => s.instruction === k);
     const sol = (lamports) => dec(lamports / 1e9, 6);
-    const mismatches = [];
-    const cross = o.crosscheck.map((c) => {
-      const e = f.mock.voyages.find((v) => v.key === c.voyage_key);
-      if (!e) {
-        mismatches.push(`${c.voyage_key}: data/expected.json에 없는 항차`);
-        return null;
-      }
-      const same = e.creditable_saving_kg === c.creditable_saving_kg && e.payable_krw === c.payable_krw;
-      if (!same) mismatches.push(`${c.voyage_key}: 온체인 ${c.creditable_saving_kg} kg / ${c.payable_krw}원, 참조 구현 ${e.creditable_saving_kg} kg / ${e.payable_krw}원`);
-      return { ...c, e };
-    });
-    if (mismatches.length) throw new Error(`7쪽: 온체인 산정값이 참조 구현과 다르다.\n  ${mismatches.join("\n  ")}`);
-    const link = (t) => `<a class="mono" href="${esc(t.explorer_url)}">${shortSig(t.signature)}</a>`;
+    const sig = (t) => (isLocal || !t.explorerUrl ? `<span class="mono num">${shortSig(t.signature)}</span>` : `<a class="mono" href="${esc(t.explorerUrl)}">${shortSig(t.signature)}</a>`);
+    const flow = FLOW.map((k) => o.steps.find((s) => s.ok && s.instruction === k));
+    const rejected = o.steps.filter((s) => !s.ok);
+    const okCount = o.steps.length - rejected.length;
+    const required = (s) => REQUIRED_REJECTIONS.some((r) => r.instruction === s.instruction && r.errorName === s.errorName && r.label === s.step);
+    const rejRows = [...rejected.filter(required), ...rejected.filter((s) => !required(s))];
+    const voyageRows = [];
+    for (const s of o.steps) {
+      const m = s.step.match(/^(\d{7}-\d+) /);
+      if (!m || !s.ok) continue;
+      let row = voyageRows.find((r) => r.key === m[1]);
+      if (!row) voyageRows.push((row = { key: m[1] }));
+      row[s.instruction] = s.computeUnits;
+    }
     out.push(
       slide({
         page: 7,
         total,
-        title: `항차 한 건의 제출·검증·정산·청구가 devnet 트랜잭션으로 남고, 온체인 산정값 ${cross.length}건이 참조 구현과 원 단위까지 같다`,
+        title: `항차 한 건의 제출·검증·정산·청구와 거절 ${rejected.length}건이 ${clusterKo} 트랜잭션으로 남는다`,
         body: `<div class="grid">
 <div class="c9 stack">
-  <table>
-    <caption>항차 ${esc(o.voyage_key)}의 단계별 트랜잭션(devnet, ${esc(o.measured_on)} 측정)</caption>
-    <colgroup><col style="width:24%"><col style="width:36%"><col style="width:20%"><col style="width:20%"></colgroup>
-    <thead><tr><th>명령</th><th>서명(탐색기 링크)</th><th class="r">수수료 (SOL)</th><th class="r">연산량 (CU)</th></tr></thead>
+  <table class="dense tight">
+    <caption>첫 항차의 단계별 트랜잭션(${clusterKo}, ${esc(o.generatedAt.slice(0, 10))} 실행)${sup(1)}</caption>
+    <colgroup><col style="width:24%"><col style="width:22%"><col style="width:26%"><col style="width:14%"><col style="width:14%"></colgroup>
+    <thead><tr><th>단계</th><th>명령</th><th>서명${isLocal ? "" : "(탐색기 링크)"}</th><th class="r">수수료 (SOL)</th><th class="r">연산량 (CU)</th></tr></thead>
     <tbody>
-    ${FLOW_STEPS.map((k) => stepRow(k)).map((s) => `<tr><td class="mono">${esc(s.instruction)}</td><td>${link(s)}</td><td class="r num">${sol(s.fee_lamports)}</td><td class="r num">${int(s.compute_units)}</td></tr>`).join("\n")}
-    <tr class="hl"><th colspan="2">제출·검증·정산 합계</th><td class="r num">${sol(["submit_voyage", "verify_voyage", "settle_voyage"].reduce((a, k) => a + stepRow(k).fee_lamports, 0))}</td><td class="r num">${int(["submit_voyage", "verify_voyage", "settle_voyage"].reduce((a, k) => a + stepRow(k).compute_units, 0))}</td></tr>
+    ${flow.map((s) => `<tr><td>${esc(s.step)}</td><td class="mono">${esc(s.instruction)}</td><td>${sig(s)}</td><td class="r num">${sol(s.feeLamports)}</td><td class="r num">${int(s.computeUnits)}</td></tr>`).join("\n")}
+    <tr class="hl"><th colspan="3">검증과 정산의 합</th><td class="r num">${sol(o.voyageCost.feeLamports)}</td><td class="r num">${int(o.voyageCost.computeUnits)}</td></tr>
     </tbody>
   </table>
-  <table>
-    <caption>거절 3종: 실패한 트랜잭션의 서명과 프로그램 오류</caption>
-    <colgroup><col style="width:24%"><col style="width:20%"><col style="width:26%"><col style="width:30%"></colgroup>
-    <thead><tr><th>경우</th><th>명령</th><th>오류</th><th>서명(탐색기 링크)</th></tr></thead>
+  <table class="dense tight">
+    <caption>거절 ${rejected.length}건: 실패한 트랜잭션도 서명이 원장에 남는다</caption>
+    <colgroup><col style="width:20%"><col style="width:16%"><col style="width:21%"><col style="width:26%"><col style="width:17%"></colgroup>
+    <thead><tr><th>경우</th><th>명령</th><th>오류</th><th>사유</th><th>서명</th></tr></thead>
     <tbody>
-    ${REJECTIONS.map((r) => ({ r, x: o.rejections.find((x) => x.key === r.key) })).map(({ r, x }) => `<tr><td><span class="tag err"></span>${r.label}</td><td class="mono">${r.instruction}</td><td class="mono">${esc(x.error_name)}</td><td>${link(x)}</td></tr>`).join("\n")}
+    ${rejRows.map((s) => `<tr><td><span class="tag err"></span>${esc(s.step)}</td><td class="mono">${esc(s.instruction)}</td><td class="mono">${esc(s.errorName)}</td><td>${esc((s.reason ?? "").replace(/\(.*\)$/, "").trim())}</td><td>${sig(s)}</td></tr>`).join("\n")}
     </tbody>
   </table>
 </div>
 <div class="c7 stack">
   <div class="tile stack-s">
-    <div class="block-title">프로그램 ID (devnet)</div>
-    <p class="mono">${esc(o.program_id)}</p>
-    <div class="block-title">테스트</div>
-    <p>프로그램 테스트 ${int(o.tests.program_passed)}건 통과${Number.isInteger(o.tests.web_passed) ? `, 웹 테스트 ${int(o.tests.web_passed)}건 통과` : ""} <span class="mono">${esc(o.tests.command)}</span></p>
+    <div class="block-title">프로그램 ID</div>
+    <p class="mono">${esc(o.programId)}</p>
+    <div class="block-title">실행 기록</div>
+    <p>${clusterKo}, 트랜잭션 ${o.steps.length}건(성공 ${okCount}건, 거절 ${rejected.length}건)</p>
+    ${team.live_url ? `<div class="block-title rule-top">라이브</div><div class="live"><div class="qr">${liveQr}</div><p class="t-body-l">${esc(team.live_url)}</p></div>` : ""}
   </div>
-  <table>
-    <caption>온체인 산정값과 참조 구현(data/expected.json) 대조</caption>
-    <colgroup><col style="width:26%"><col style="width:26%"><col style="width:30%"><col style="width:18%"></colgroup>
-    <thead><tr><th>항차</th><th class="r">인정 절감량 (kg)</th><th class="r">지급액 (원)</th><th class="c">일치</th></tr></thead>
+  ${
+    voyageRows.length
+      ? `<table class="dense tight">
+    <caption>나머지 항차 ${voyageRows.length}건의 연산량 (CU)</caption>
+    <colgroup><col style="width:28%"><col style="width:24%"><col style="width:24%"><col style="width:24%"></colgroup>
+    <thead><tr><th>항차</th><th class="r">제출</th><th class="r">검증·산정</th><th class="r">정산·분배</th></tr></thead>
     <tbody>
-    ${cross.map((c) => `<tr><td class="mono">${esc(c.voyage_key)}</td><td class="r num">${int(c.creditable_saving_kg)}</td><td class="r num">${int(c.payable_krw)}</td><td class="c"><span class="tag ok"></span></td></tr>`).join("\n")}
+    ${voyageRows.map((r) => `<tr><td class="mono">${esc(r.key)}</td><td class="r num">${r.submit_voyage ? int(r.submit_voyage) : ""}</td><td class="r num">${r.verify_voyage ? int(r.verify_voyage) : ""}</td><td class="r num">${r.settle_voyage ? int(r.settle_voyage) : ""}</td></tr>`).join("\n")}
     </tbody>
-  </table>
+  </table>`
+      : ""
+  }
 </div>
 </div>`,
         footnotes: [
-          `수수료와 연산량은 devnet 트랜잭션의 meta.fee, meta.computeUnitsConsumed. 서명은 탐색기 링크. 시험용 원화 토큰 사용, 항차별 운항 데이터는 모의.`,
-          `참조 구현: scripts/lib/savings.ts의 computeSavings. noon report 40건 항차의 verify_voyage는 ${int(f.evidence.verify_cu_max_reports)} CU(docs/PROGRAM.md, LiteSVM 측정).`,
+          `수수료와 연산량은 각 트랜잭션의 meta.fee, meta.computeUnitsConsumed. ${isLocal ? "로컬 검증자 기록이라 탐색기 링크 대신 서명 앞뒤 8자만 보임. 전체 서명은 docs/TX-LINKS.md." : "서명은 탐색기 링크."} 시험용 원화 토큰 사용, 항차별 운항 데이터는 모의.`,
+          `온체인 산정값과 참조 구현(data/expected.json)의 일치는 프로그램 테스트 data_crosscheck가 항차마다 확인. noon report 40행 항차의 verify_voyage는 ${int(f.evidence.verify_cu_max_reports)} CU(docs/PROGRAM.md, LiteSVM 측정).`,
         ],
       }),
     );
@@ -441,10 +452,10 @@ ${cfRows}
   );
 
   // ---------------- 10. differentiation ----------------
-  const feeSteps = onchain ? ["submit_voyage", "verify_voyage", "settle_voyage"].map((k) => onchain.steps.find((s) => s.instruction === k)) : null;
   const lr = f.evidence.local_run;
-  const measured = feeSteps
-    ? `<li>항차 1건의 제출·검증·정산 수수료 합계 ${dec(feeSteps.reduce((a, s) => a + s.fee_lamports, 0) / 1e9, 6)} SOL(devnet 실측, ${esc(onchain.measured_on)})</li>`
+  const flowVerify = onchain?.steps.find((x) => x.ok && x.instruction === "verify_voyage");
+  const measured = onchain
+    ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(onchain.voyageCost.feeLamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(flowVerify.computeUnits)} CU(${CLUSTER_LABEL[onchain.cluster]} 실측, ${esc(onchain.generatedAt.slice(0, 10))})${sup(3)}</li>`
     : lr
       ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(lr.verify_settle_fee_lamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(lr.verify_cu)} CU(noon report ${lr.noon_reports}행, 로컬 검증자 실측)${sup(3)}</li>`
       : "";
@@ -457,7 +468,7 @@ ${cfRows}
 <colgroup><col style="width:17%"><col style="width:23%"><col style="width:22%"><col style="width:16%"><col style="width:22%"></colgroup>
 <thead><tr><th></th><th>기초 현금흐름</th><th>성과 검증 주체</th><th>분배 조건</th><th>공개 검증</th></tr></thead>
 <tbody>
-<tr class="hl"><th>ALPHA<br><span class="t-small" style="font-weight:400">${onchain ? "devnet 구현" : "설계와 프로그램 구현"}</span></th><td>항차별 검증된 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
+<tr class="hl"><th>ALPHA<br><span class="t-small" style="font-weight:400">${onchain?.cluster === "devnet" ? "devnet 구현" : "설계와 프로그램 구현"}</span></th><td>항차별 검증된 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
 <tr><th>부산 탄소감축 STO 실증<br><span class="t-small" style="font-weight:400">주최 측${sup(1)}</span></th><td>공개 보도상 스크러버 금융리스 채권 토큰화 검토. 병목은 발행 단가와 자산보유자 적격성</td><td>공개 자료에 없음</td><td>발행 계약</td><td>공개 자료에 없음</td></tr>
 <tr><th>GCMD FEET${sup(2)}</th><td>절감 연동 리스료</td><td>독립 제3자. 고빈도 센서와 on/off 시험</td><td>펀드 내부</td><td>비공개 사모</td></tr>
 </tbody></table>
@@ -487,7 +498,7 @@ ${cfRows}
       footnotes: [
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
-        `${lr ? `docs/TX-LINKS.md(로컬 검증자 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
+        `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(로컬 검증자 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
       ],
     }),
   );
@@ -557,7 +568,7 @@ ${cfRows}
       footnotes: [
         "마리나체인 주관, DB증권 참여(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 기관과 협의된 바 없는 제안.",
         "9쪽의 발행 손익 표와 같은 값. 수수료 2%와 고정비의 전제, 미포함 비용은 9쪽 각주 1.",
-        `척당 값은 9쪽의 기준 밖 예시(${B.base_profile_label}, 실제 절감률 ${pct(B.base_saving_rate, 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)})를 쓴 낮은 쪽 값. 편입 대상 선박 기준은 척당 ${eok(B.per_ship_payable_high_krw, 2)}억 원.`,
+        `척당 값은 9쪽의 편입 대상 선박(${B.base_profile_label}, 실제 절감률 ${pct(B.base_saving_rate, 0)}, 유효일 비율 ${pct(prem.valid_day_ratio, 1)}) 기준. 풀에는 편입 기준을 통과한 선박만 들어감. 기준 밖 예시(${B.low_profile_label})로는 척당 ${eok(B.per_ship_payable_low_krw, 2)}억 원.`,
         `한국해양진흥공사의 친환경 설비 개량 이차보전·특별보증(자부담 ${L.kobc_self_pay_pct}%, 보증 ${L.kobc_guarantee_years}년, 발췌 확인)은 선주가 빌려 설치하는 구조. 정기용선 선박의 상환 재원을 용선자 지급분으로 잇는 위치 [가정]. 현업 검증 전, 법률 검토 전.`,
       ],
     }),
@@ -571,7 +582,7 @@ ${cfRows}
   const done = [
     ...backgrounds,
     backgrounds.length ? null : `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
-    onchain ? `devnet에서 온체인 산정값 ${onchain.crosscheck.length}건을 참조 구현과 대조` : lr ? `로컬 검증자에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
+    onchain ? `${CLUSTER_LABEL[onchain.cluster]}에서 트랜잭션 ${onchain.steps.length}건 실행 기록 공개` : lr ? `로컬 검증자에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
     `모의 항차 ${f.mock.voyages.length}건의 산정 기대값과 참조 구현 공개`,
     `조사 출처 ${sourceCount}건과 확인 못한 항목 공개${sup(1)}`,
   ].filter(Boolean);

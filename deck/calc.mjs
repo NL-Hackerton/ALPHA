@@ -327,7 +327,6 @@ const cashflow = {
 // ---- 7. Business, consistent with the cash flow above ----
 const B = A.business;
 const baseRow = cashflow.rows.find((r) => r.profile === B.base_profile && r.actual_rate === B.base_saving_rate);
-const highRow = cashflow.rows.find((r) => r.profile === "high" && r.actual_rate === B.base_saving_rate);
 const population = { kr_verified_ships: scale.ships, bulk_fuel_gt0_ships: scale.bulk_fuel_gt0_ships };
 const business = {
   registration_fee_krw: B.registration_fee_krw,
@@ -336,7 +335,8 @@ const business = {
   base_profile_label: C.profiles.find((p) => p.key === B.base_profile).label,
   per_ship_payable_krw: baseRow.per_ship_payable_krw,
   per_ship_fee_krw: baseRow.per_ship_payable_krw * feeRate,
-  per_ship_payable_high_krw: highRow.per_ship_payable_krw,
+  per_ship_payable_low_krw: cashflow.rows.find((r) => r.profile === "low" && r.actual_rate === B.base_saving_rate).per_ship_payable_krw,
+  low_profile_label: C.profiles.find((p) => p.key === "low").label,
   stages: B.stages.map((st) => {
     const ships = st.ships ?? Math.round(population[st.population_key] * st.penetration);
     const settled = ships * baseRow.per_ship_payable_krw;
@@ -459,6 +459,6 @@ if (process.argv.includes("--print")) {
     const o = cashflow.options[k];
     console.log(`선택지 ${k}: 비율 ${y(o.ratio.irr)} | 순차 ${y(o.sequential.irr)} | on/off ${(o.onoff.creditable_rate * 100).toFixed(3)}% ${y(o.onoff.irr)} | 결합 ${y(o.hybrid.irr)}`);
   }
-  console.log("사업", business.stages.map((s) => `${s.ships}척 ${e(s.settled_krw)} / ${e(s.fee_krw)}`).join(" | "), "척당", e(business.per_ship_payable_krw), e(business.per_ship_payable_high_krw));
+  console.log("사업", business.stages.map((s) => `${s.ships}척 ${e(s.settled_krw)} / ${e(s.fee_krw)}`).join(" | "), "척당", e(business.per_ship_payable_krw), e(business.per_ship_payable_low_krw));
   console.log("근거", JSON.stringify(evidence));
 }
