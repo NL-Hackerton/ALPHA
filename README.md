@@ -11,8 +11,8 @@
 | 라이브 데모 | <https://alpha-rwa.vercel.app> |
 | 프로그램 ID | `AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen` ([Solana Explorer](https://explorer.solana.com/address/AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen?cluster=devnet)) |
 | 클러스터 | Solana devnet |
-| 데모 영상 | 제출 시 추가 |
-| 피칭 영상 | 제출 시 추가 |
+| 데모 영상 | <https://youtu.be/9tSFPrDkeJ8> |
+| 피칭 영상 | <https://youtu.be/a_zIUHtV28c> |
 | 소개서 | [docs/ALPHA-deck.pdf](docs/ALPHA-deck.pdf) |
 | 프로그램 규격 | [docs/PROGRAM.md](docs/PROGRAM.md) |
 | 트랜잭션 서명 표 | [docs/TX-LINKS.md](docs/TX-LINKS.md) |

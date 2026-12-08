@@ -150,7 +150,7 @@ node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.
 | 자막 띠, 카드, 피칭 장면 | HTML과 SVG를 Chromium으로 PNG 렌더 | IBM Carbon 토큰(Gray 100, Gray 10, Blue 60), IBM Plex Sans KR, IBM Plex Mono |
 | 편집과 인코딩 | ffmpeg(libx264, aac) | |
 | 내레이션 | ElevenLabs 음성 합성, 모델 `eleven_v4` | AI 활용. 참가자 본인 목소리의 복제 음성이다. 대본은 `docs/scripts/pitch.md` |
-| 배경 음악 | 생성형 음악 도구로 만든 곡을 `--music`으로 넣는다 | AI 활용. 곡을 만든 도구, 프롬프트, 날짜를 이 표에 적는다. 시험 렌더에는 음악이 없다 |
+| 배경 음악 | Suno v6로 만든 연주곡 "ALPHA Showcase"(2026-12-08 생성, 127.96초)를 `--music`으로 넣는다 | AI 활용. 프롬프트와 파일 해시는 `assets/music/PROMPTS.md`. 음원 파일은 저장소에 넣지 않는다 |
 
 <p>표 3. 도구와 AI 활용</p>
 
