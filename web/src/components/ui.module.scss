@@ -313,11 +313,9 @@
   white-space: nowrap;
 }
 
-.term {
-  @include type.type-style('label-01');
-
-  display: block;
-  color: theme.$text-secondary;
+.termLabel {
+  text-decoration: none;
+  cursor: help;
 }
 
 .address {

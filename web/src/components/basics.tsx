@@ -193,15 +193,12 @@ export function Num({ children }: { children: ReactNode }) {
   return <span className={styles.num}>{children}</span>;
 }
 
-/** Korean label followed by the EU MRV Article 9 source term. */
+/** Korean label; the EU MRV Article 9 source term is kept as a hover title only. */
 export function Term({ ko, en }: { ko: string; en: string }) {
   return (
-    <>
+    <abbr title={en} className={styles.termLabel}>
       {ko}
-      <span lang="en" className={styles.term}>
-        {en}
-      </span>
-    </>
+    </abbr>
   );
 }
 
