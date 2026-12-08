@@ -252,7 +252,6 @@ export function PlainList({
 function SpreadResult({ voyage, vessel }: { voyage: VoyageView; vessel: VesselView }) {
   const p = voyage.priceSpread;
   const counted = voyage.noonReports.filter((row) => row.excludedReason === null).length;
-  const difference = p ? Math.max(0, p.substituteCostKrw - p.actualCostKrw) : 0;
   return (
     <section className={cx(ui.stack, ui.fadeIn)}>
       <div className={ui.blockHead}>
@@ -298,11 +297,13 @@ function SpreadResult({ voyage, vessel }: { voyage: VoyageView; vessel: VesselVi
                 krw(p.substituteCostKrw),
               ],
               ["실제 연료비", `HSFO ${krw(p.hsfoPriceKrwPerTonne)}/t`, krw(p.actualCostKrw)],
-              ["차액", "대체 연료비 − 실제 연료비", krw(difference)],
+              // The program's own difference: taken before rounding, it can be
+              // 1 KRW under the two rounded costs above.
+              ["차액", "대체 연료비 − 실제 연료비", krw(p.grossKrw)],
               [
                 "계량 오차 계수",
                 negative(percent(p.meteringErrorBps)),
-                krw(p.savingKrw - difference),
+                krw(p.savingKrw - p.grossKrw),
               ],
               ["절감액", "", krw(p.savingKrw)],
               [
@@ -573,6 +574,8 @@ function SpreadFacts({ vessel }: { vessel: VesselView }) {
       rows={[
         ["등가 보정 계수", c ? percent(c.equivalenceBps) : DASH],
         ["계량 오차 계수", c ? percent(c.meteringErrorBps) : DASH],
+        // 0 marks a vessel registered before the bound existed.
+        ["일 최대 소모량", c && c.dailyMaxFuelKg > 0 ? `${kg(c.dailyMaxFuelKg)}/일` : DASH],
         ["최소 항해 시간", withUnit(int(vessel.minHours), "h")],
         ["용선자 적용 비율", percent(vessel.chartererShareBps)],
         ["프로토콜 해시", <Hash key="p" value={vessel.protocolHash} />],

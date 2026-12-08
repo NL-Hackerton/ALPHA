@@ -177,19 +177,21 @@ pub fn price_spread_totals(min_hours_x10: u8, reports: &[NoonReport]) -> Option<
 /// the scrubber operated. Each line floors once:
 ///
 /// ```text
-/// substitute_cost = q × vlsfo_price × (10000 − correction_bps) / 10_000_000
-/// actual_cost     = q × hsfo_price / 1000
-/// saving_krw      = max(0, substitute_cost − actual_cost) × (10000 − uncertainty_bps) / 10000
-/// payable         = saving_krw × charterer_share_bps / 10000
-/// creditable      = q × (10000 − uncertainty_bps) / 10000
+/// gross_krw  = max(0, q × vlsfo_price × (10000 − correction_bps) − q × hsfo_price × 10000)
+///              / 10_000_000
+/// saving_krw = gross_krw × (10000 − uncertainty_bps) / 10000
+/// payable    = saving_krw × charterer_share_bps / 10000
+/// creditable = q × (10000 − uncertainty_bps) / 10000
 /// ```
+///
+/// The cost difference is taken before the division so that it is floored
+/// once; flooring each cost first could overstate the difference by 1 KRW.
 ///
 /// `correction_bps` covers the lower mass of low-sulphur fuel needed for the
 /// same work (calorific value) and the scrubber's own consumption. An
 /// inverted spread yields zero. A scrubber avoids no CO2, so the CO2,
 /// allowance and emission factor figures are zero, as is the adjusted
-/// baseline. The two costs are not stored; they follow from `q`, the two
-/// prices and `correction_bps`.
+/// baseline.
 pub fn compute_price_spread_saving(
     q_kg: u64,
     correction_bps: u16,
@@ -202,15 +204,14 @@ pub fn compute_price_spread_saving(
     let correction_keep = BPS.checked_sub(correction_bps as u128)?;
     let uncertainty_keep = BPS.checked_sub(uncertainty_bps as u128)?;
 
-    let substitute_cost = q
+    let substitute_scaled = q
         .checked_mul(vlsfo_price_krw_per_tonne as u128)?
-        .checked_mul(correction_keep)?
-        / (BPS * KG_PER_TONNE);
-    let actual_cost = q.checked_mul(hsfo_price_krw_per_tonne as u128)? / KG_PER_TONNE;
-    let saving = substitute_cost
-        .saturating_sub(actual_cost)
-        .checked_mul(uncertainty_keep)?
-        / BPS;
+        .checked_mul(correction_keep)?;
+    let actual_scaled = q
+        .checked_mul(hsfo_price_krw_per_tonne as u128)?
+        .checked_mul(BPS)?;
+    let gross = substitute_scaled.saturating_sub(actual_scaled) / (BPS * KG_PER_TONNE);
+    let saving = gross.checked_mul(uncertainty_keep)? / BPS;
     let fuel_saving_krw = u64::try_from(saving).ok()?;
     let payable = (fuel_saving_krw as u128).checked_mul(charterer_share_bps as u128)? / BPS;
     let creditable = q.checked_mul(uncertainty_keep)? / BPS;
@@ -509,10 +510,10 @@ mod tests {
             }
         );
         // VLSFO 1,062,286 KRW/t, HSFO 803,677 KRW/t, correction 5%, metering 1%.
-        // substitute = 90000 × 1062286 × 0.95 / 1000 = 90,825,453 KRW
-        // actual     = 90000 × 803677 / 1000 = 72,330,930 KRW
-        // saving     = (90825453 − 72330930) × 0.99 = 18494523 × 0.99
-        //            = 18309577.77 -> 18,309,577 KRW
+        // substitute = 90000 × 1062286 × 0.95 / 1000 = 90,825,453 KRW (exact)
+        // actual     = 90000 × 803677 / 1000 = 72,330,930 KRW (exact)
+        // gross      = 90825453 − 72330930 = 18,494,523 KRW
+        // saving     = 18494523 × 0.99 = 18309577.77 -> 18,309,577 KRW
         // payable    = 18309577 × 0.8 = 14647661.6 -> 14,647,661 KRW
         // creditable = 90000 × 0.99 = 89,100 kg
         let result =
@@ -559,6 +560,24 @@ mod tests {
         assert_eq!(result.fuel_saving_krw, 62);
         let zero = compute_price_spread_saving(90_000, 500, 100, 8_000, 0, 0).unwrap();
         assert_eq!(zero.payable_krw, 0);
+    }
+
+    #[test]
+    fn price_spread_difference_is_floored_once() {
+        // q = 7 kg, VLSFO 1,000,143 KRW/t, HSFO 999,857 KRW/t, no correction:
+        //   substitute = 7 × 1000143 / 1000 = 7001.001
+        //   actual     = 7 × 999857 / 1000  = 6998.999
+        //   difference = 2.002 -> 2 KRW
+        // Flooring each cost first would give 7001 − 6998 = 3 KRW.
+        let result = compute_price_spread_saving(7, 0, 0, 10_000, 1_000_143, 999_857).unwrap();
+        assert_eq!(result.fuel_saving_krw, 2);
+        assert_eq!(result.payable_krw, 2);
+        // An exact multiple is unaffected: 1000 kg × (1000143 − 999857) / 1000 = 286.
+        let exact = compute_price_spread_saving(1_000, 0, 0, 10_000, 1_000_143, 999_857).unwrap();
+        assert_eq!(exact.fuel_saving_krw, 286);
+        // A difference below 1 KRW floors to zero: 1 kg × 286 / 1000 = 0.286.
+        let small = compute_price_spread_saving(1, 0, 0, 10_000, 1_000_143, 999_857).unwrap();
+        assert_eq!(small.fuel_saving_krw, 0);
     }
 
     #[test]

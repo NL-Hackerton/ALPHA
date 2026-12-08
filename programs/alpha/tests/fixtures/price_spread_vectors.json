@@ -4,6 +4,7 @@
     {
       "name": "normal",
       "vessel": {
+        "daily_max_fuel_kg": 40000,
         "min_hours_x10": 230,
         "bau_bps": 500,
         "uncertainty_bps": 100,
@@ -75,6 +76,7 @@
     {
       "name": "forty_segments_partly_off",
       "vessel": {
+        "daily_max_fuel_kg": 200000,
         "min_hours_x10": 230,
         "bau_bps": 475,
         "uncertainty_bps": 137,
@@ -378,9 +380,9 @@
         "actual_fuel_kg": 761740,
         "creditable_saving_kg": 751304,
         "avoided_co2_kg": 0,
-        "fuel_saving_krw": 156384273,
+        "fuel_saving_krw": 156384272,
         "ets_saving_krw": 0,
-        "payable_krw": 101649777,
+        "payable_krw": 101649776,
         "emission_factor_x1000": 0,
         "fuel_price_krw_per_tonne": 1062286,
         "eua_price_krw_per_tonne": 803677,
@@ -391,6 +393,7 @@
     {
       "name": "scrubber_off_throughout",
       "vessel": {
+        "daily_max_fuel_kg": 40000,
         "min_hours_x10": 230,
         "bau_bps": 500,
         "uncertainty_bps": 100,
@@ -448,6 +451,7 @@
     {
       "name": "inverted_spread",
       "vessel": {
+        "daily_max_fuel_kg": 40000,
         "min_hours_x10": 230,
         "bau_bps": 500,
         "uncertainty_bps": 100,
@@ -519,6 +523,7 @@
     {
       "name": "break_even_edge",
       "vessel": {
+        "daily_max_fuel_kg": 40000,
         "min_hours_x10": 230,
         "bau_bps": 500,
         "uncertainty_bps": 100,
@@ -588,8 +593,74 @@
       }
     },
     {
+      "name": "difference_floored_once",
+      "vessel": {
+        "daily_max_fuel_kg": 40000,
+        "min_hours_x10": 0,
+        "bau_bps": 0,
+        "uncertainty_bps": 0,
+        "charterer_share_bps": 10000
+      },
+      "vlsfo_price_krw_per_tonne": 1000143,
+      "hsfo_price_krw_per_tonne": 999857,
+      "noon_reports": [
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 1,
+          "beaufort": 0
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2,
+          "beaufort": 0
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 4,
+          "beaufort": 0
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 1000,
+          "beaufort": 0
+        }
+      ],
+      "expected": {
+        "valid_days": 4,
+        "excluded_days": 0,
+        "excluded_reasons": {
+          "short_hours": 0,
+          "scrubber_off": 0
+        },
+        "day_status": [
+          "valid",
+          "valid",
+          "valid",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 10070,
+        "creditable_saving_kg": 10070,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 2880,
+        "ets_saving_krw": 0,
+        "payable_krw": 2880,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1000143,
+        "eua_price_krw_per_tonne": 999857,
+        "substitute_cost_krw": 10071440,
+        "actual_cost_krw": 10068559
+      }
+    },
+    {
       "name": "rounding_small_amounts",
       "vessel": {
+        "daily_max_fuel_kg": 4294967295,
         "min_hours_x10": 0,
         "bau_bps": 1,
         "uncertainty_bps": 9999,
@@ -613,7 +684,7 @@
         {
           "speed_centikn": 1,
           "hours_x10": 0,
-          "fuel_10kg": 7,
+          "fuel_10kg": 0,
           "beaufort": 5
         }
       ],
@@ -631,17 +702,17 @@
         ],
         "baseline_fuel_kg": 0,
         "adjusted_baseline_kg": 0,
-        "actual_fuel_kg": 655430,
+        "actual_fuel_kg": 655360,
         "creditable_saving_kg": 65,
         "avoided_co2_kg": 0,
-        "fuel_saving_krw": 65534,
+        "fuel_saving_krw": 65527,
         "ets_saving_krw": 0,
-        "payable_krw": 21842,
+        "payable_krw": 21840,
         "emission_factor_x1000": 0,
         "fuel_price_krw_per_tonne": 999983,
         "eua_price_krw_per_tonne": 7,
-        "substitute_cost_krw": 655353315,
-        "actual_cost_krw": 4588
+        "substitute_cost_krw": 655283323,
+        "actual_cost_krw": 4587
       }
     }
   ]

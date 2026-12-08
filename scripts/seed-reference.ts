@@ -72,7 +72,7 @@ async function openPool(template: PoolTemplate): Promise<string> {
 }
 
 async function createRetrofitPool(): Promise<string> {
-  const poolId = await openPool(POOL_TEMPLATES.greenRetrofit);
+  const poolId = await openPool(POOL_TEMPLATES.baseline);
   done("적격 승인", await service.setEligibility(poolId, secondInvestor.publicKey.toBase58(), true));
 
   const rejectedKey = VESSELS[VESSELS.length - 1].voyages.at(-1);
@@ -107,7 +107,7 @@ async function createRetrofitPool(): Promise<string> {
 }
 
 async function createScrubberPool(): Promise<string> {
-  const poolId = await openPool(POOL_TEMPLATES.scrubberLease);
+  const poolId = await openPool(POOL_TEMPLATES.priceSpread);
   for (const voyage of SCRUBBER_VOYAGES) {
     done(`${voyage.key} 운항보고 제출`, await service.submitVoyage(poolId, voyage.imo, voyage.voyage_no));
     done(`${voyage.key} 검증 승인`, await service.verifyVoyage(poolId, voyage.imo, voyage.voyage_no, true));
@@ -139,7 +139,14 @@ const previousBundle: ReferenceBundle = existsSync(REFERENCE_TRANSACTIONS_FILE)
  * pool without fetching one body per transaction from a rate-limited endpoint.
  */
 async function reference(template: PoolTemplate, configuredId: string, create: () => Promise<string>): Promise<BundledPool> {
-  const kept = await poolExists(configuredId);
+  // A pool is kept only while its stored results still equal the reference
+  // implementation; one settled by an earlier program version that rounded
+  // differently is replaced by a new pool.
+  let kept = await poolExists(configuredId);
+  if (kept && (await service.getPool(configuredId)).voyages.some((voyage) => voyage.matchesReference === false)) {
+    console.log(`${template.displayName}: pool ${configuredId} no longer matches the reference implementation and is replaced`);
+    kept = false;
+  }
   const poolId = kept ? configuredId : await create();
   if (kept) console.log(`${template.displayName}: pool ${poolId} already exists and is kept`);
   else {
@@ -170,9 +177,9 @@ async function reference(template: PoolTemplate, configuredId: string, create: (
 }
 
 // ALPHA_REFERENCE_POOL_ID is the retrofit pool; the scrubber pool is the first of ALPHA_REFERENCE_POOL_IDS.
-const retrofit = await reference(POOL_TEMPLATES.greenRetrofit, env.ALPHA_REFERENCE_POOL_ID ?? "", createRetrofitPool);
+const retrofit = await reference(POOL_TEMPLATES.baseline, env.ALPHA_REFERENCE_POOL_ID ?? "", createRetrofitPool);
 const scrubber = await reference(
-  POOL_TEMPLATES.scrubberLease,
+  POOL_TEMPLATES.priceSpread,
   (env.ALPHA_REFERENCE_POOL_IDS ?? "").split(",")[0].trim(),
   createScrubberPool,
 );

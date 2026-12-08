@@ -37,6 +37,9 @@
 //   because the scrubber was idle has `excluded: null` and
 //   `excludedReason: "스크러버 미가동"`, so screens should treat a non-null
 //   excludedReason as the exclusion mark.
+// - Visitor sessions of either method: createSession takes
+//   { template: "baseline" | "priceSpread" } and SessionInfo carries
+//   `template` and `method`.
 // - Several reference pools: ServiceStatus.referencePools lists them all
 //   (`referencePoolId` stays the first). createSession takes { template }.
 // - Session composition: a professional investor and a retail counterparty
@@ -130,7 +133,9 @@ export interface VesselView {
   // Coefficients of the price-spread method (stored on chain in bauBps and
   // uncertaintyBps); null for a baseline vessel. equivalenceBps corrects for
   // the heating value difference and the scrubber's own consumption.
-  priceSpread: { equivalenceBps: number; meteringErrorBps: number } | null;
+  // dailyMaxFuelKg is the registered upper bound on consumption per 24 hours
+  // (0 on vessels registered before the bound existed).
+  priceSpread: { equivalenceBps: number; meteringErrorBps: number; dailyMaxFuelKg: number } | null;
   address: string;
   imo: number;
   name: string; // on-chain name (ASCII)
@@ -193,7 +198,8 @@ export interface VoyageSavings {
 // Display values of a verified priceSpread voyage:
 //   substituteCostKrw = eligibleFuelKg × VLSFO price × (1 − equivalenceBps)
 //   actualCostKrw     = eligibleFuelKg × HSFO price
-//   savingKrw         = max(0, substitute − actual) × (1 − meteringErrorBps)
+//   grossKrw          = max(0, substitute − actual), rounded down once
+//   savingKrw         = grossKrw × (1 − meteringErrorBps)
 //   payableKrw        = savingKrw × the vessel's chartererShareBps
 // The stored values are also in VoyageSavings under their on-chain field
 // names (actualFuelKg, creditableSavingKg, fuelSavingKrw; fuelPriceKrwPerTonne
@@ -209,6 +215,9 @@ export interface PriceSpreadView {
   spreadKrwPerTonne: number; // VLSFO minus HSFO price
   substituteCostKrw: number; // what the same work would have cost on VLSFO
   actualCostKrw: number; // what the HSFO burnt did cost
+  // The difference the saving is computed from. It is taken before rounding,
+  // so it can be 1 KRW less than substituteCostKrw − actualCostKrw.
+  grossKrw: number;
   creditableFuelKg: number; // Q less the metering error (display only)
   savingKrw: number;
   payableKrw: number;
@@ -381,6 +390,9 @@ export interface SessionInfo {
   // succeeded: their receipts are not read during setup. listTransactions
   // reports them once fetched.
   setupTransactions: TxResult[];
+  // What the pool was made from; `method` is how its vessels are settled.
+  template: PoolTemplateName;
+  method: SavingMethod;
   // Slot of the last setup transaction: reads of the new pool should ask for it.
   slot: number;
 }
@@ -391,9 +403,11 @@ export interface ReferencePool {
   method: SavingMethod;
 }
 
-// Which demo pool createSession builds. "greenRetrofit" (default): three
-// baseline vessels. "scrubberLease": one scrubber vessel, priceSpread.
-export type PoolTemplateName = "greenRetrofit" | "scrubberLease";
+// Which demo pool createSession builds, named after its saving method.
+// "baseline" (default): three retrofit vessels and seven voyages.
+// "priceSpread": one scrubber vessel and three voyages. Pool terms, the
+// preset investors and every later call are the same for both.
+export type PoolTemplateName = SavingMethod;
 
 export interface SessionOptions {
   template?: PoolTemplateName;

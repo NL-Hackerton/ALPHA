@@ -1999,6 +1999,16 @@ export type Alpha = {
       "code": 6032,
       "name": "invalidTier",
       "msg": "Tier must be 1 (retail) or 2 (professional)"
+    },
+    {
+      "code": 6033,
+      "name": "fuelExceedsDailyMax",
+      "msg": "Segment fuel exceeds the vessel's daily maximum for its hours"
+    },
+    {
+      "code": 6034,
+      "name": "invalidFuelGrade",
+      "msg": "Price spread voyages must report high-sulphur fuel oil (Hfo)"
     }
   ],
   "types": [

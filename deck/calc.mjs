@@ -450,6 +450,7 @@ const scrubber = {
   metering: meter,
   charterer_share: psShare,
   min_hours: psVessel.min_hours_x10 / 10,
+  daily_max_fuel_kg: psVessel.daily_max_fuel_kg,
   vlsfo_usd: vlsfoUsd,
   hsfo_usd: hsfoUsd,
   vlsfo_krw: vlsfoKrw,

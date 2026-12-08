@@ -32,6 +32,11 @@ export function POST(request: Request) {
       sessionSecret();
       const body = await readBody(request);
       const investor = addressOf(body.investor);
+      // Which pool to build: three retrofit vessels (default) or one scrubber vessel.
+      const template = body.template ?? "baseline";
+      if (template !== "baseline" && template !== "priceSpread") {
+        throw new RequestError("없는 세션 템플릿 · baseline 또는 priceSpread");
+      }
       const status = await guardStatus();
       if (!status.sessionsOpen) {
         throw new RequestError(
@@ -43,7 +48,7 @@ export function POST(request: Request) {
       }
       const release = takeSessionSlot(request);
       try {
-        return await chain().createSession(investor);
+        return await chain().createSession(investor, { template });
       } catch (cause) {
         // A creation that failed does not use up the caller's allowance.
         release();

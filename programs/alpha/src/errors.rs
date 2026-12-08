@@ -68,4 +68,8 @@ pub enum AlphaError {
     UnsupportedSettlementMint,
     #[msg("Tier must be 1 (retail) or 2 (professional)")]
     InvalidTier,
+    #[msg("Segment fuel exceeds the vessel's daily maximum for its hours")]
+    FuelExceedsDailyMax,
+    #[msg("Price spread voyages must report high-sulphur fuel oil (Hfo)")]
+    InvalidFuelGrade,
 }

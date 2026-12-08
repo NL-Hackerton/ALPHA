@@ -32,6 +32,8 @@ export interface VesselFixture {
   fuel_grade: FuelGrade;
   /** Two curves (laden, ballast); empty for a price-spread vessel, which has no baseline. */
   baseline: CurveFixture[];
+  /** Price-spread vessel only: upper bound on consumption per 24 hours, enforced on report rows. */
+  daily_max_fuel_kg?: number;
   max_beaufort: number;
   min_hours_x10: number;
   bau_bps: number;
@@ -124,7 +126,7 @@ export const SCRUBBER_EXPECTED = new Map<string, PriceSpreadResult>(
   rawExpected.price_spread_voyages.map((voyage) => [voyage.key, voyage.result as PriceSpreadResult]),
 );
 
-export type PoolTemplateKey = "greenRetrofit" | "scrubberLease";
+export type PoolTemplateKey = "baseline" | "priceSpread";
 export type SavingMethod = "baseline" | "priceSpread";
 
 /** What a demo pool is made from: its name, vessels and voyages. */
@@ -148,8 +150,8 @@ function payableTotal(results: Iterable<{ payable_krw: number }>): number {
 }
 
 export const POOL_TEMPLATES: Record<PoolTemplateKey, PoolTemplate> = {
-  greenRetrofit: {
-    key: "greenRetrofit",
+  baseline: {
+    key: "baseline",
     name: POOL_NAME,
     displayName: `${POOL_NAME}(모의)`,
     method: "baseline",
@@ -157,8 +159,8 @@ export const POOL_TEMPLATES: Record<PoolTemplateKey, PoolTemplate> = {
     voyages: VOYAGES,
     payableTotalKrw: payableTotal(EXPECTED.values()),
   },
-  scrubberLease: {
-    key: "scrubberLease",
+  priceSpread: {
+    key: "priceSpread",
     name: rawVessels.price_spread_pool.name,
     displayName: rawVessels.price_spread_pool.display_name_ko,
     method: "priceSpread",
@@ -193,6 +195,7 @@ export function protocolHash(vessel: VesselFixture): Buffer {
     })),
     max_beaufort: vessel.max_beaufort,
     min_hours_x10: vessel.min_hours_x10,
+    ...(vessel.daily_max_fuel_kg === undefined ? {} : { daily_max_fuel_kg: vessel.daily_max_fuel_kg }),
     bau_bps: vessel.bau_bps,
     uncertainty_bps: vessel.uncertainty_bps,
     charterer_share_bps: vessel.charterer_share_bps,

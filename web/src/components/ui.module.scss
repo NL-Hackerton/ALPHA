@@ -37,6 +37,18 @@
   }
 }
 
+// The session button and the menu that names the kind of pool it makes.
+// Kept at the end of its row so the button does not move when the menu
+// mounts beside it.
+.poolBarStart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: spacing.$spacing-03;
+  margin-inline-start: auto;
+}
+
 .headerTags {
   display: flex;
   align-items: center;
@@ -458,6 +470,14 @@
 .skeletonBig {
   inline-size: 100%;
   block-size: spacing.$spacing-08;
+}
+
+// Which pool is being made; one line so the dialog keeps its height.
+.setupPool {
+  @include type.type-style('body-compact-01');
+
+  color: theme.$text-primary;
+  white-space: nowrap;
 }
 
 .setupSteps {

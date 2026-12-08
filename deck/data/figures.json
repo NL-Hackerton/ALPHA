@@ -1215,6 +1215,7 @@
     "metering": 0.01,
     "charterer_share": 0.5,
     "min_hours": 23,
+    "daily_max_fuel_kg": 75000,
     "vlsfo_usd": 801,
     "hsfo_usd": 606,
     "vlsfo_krw": 1062286,
@@ -1257,7 +1258,7 @@
         "eligible_fuel_kg": 512620,
         "substitute_cost_krw": 521677989,
         "actual_cost_krw": 411980903,
-        "saving_krw": 108600115,
+        "saving_krw": 108600114,
         "payable_krw": 54300057
       },
       {
@@ -1516,7 +1517,7 @@
     "sources_domain_esd": 34,
     "sources_mrv_public": 4,
     "sources_domain_scrubber": 26,
-    "program_tests": 63,
+    "program_tests": 68,
     "program_instructions": 12,
     "verify_cu_max_reports": 58252,
     "local_run": {
@@ -1529,7 +1530,7 @@
       "full_session_cost_sol": 0.030404,
       "voyage_key": "9900014-1",
       "noon_reports": 25,
-      "verify_cu": 48539,
+      "verify_cu": 48538,
       "settle_cu": 88848,
       "verify_settle_fee_lamports": 20000,
       "tx_total": 51

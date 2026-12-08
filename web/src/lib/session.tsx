@@ -12,7 +12,13 @@ import {
   type ReactNode,
 } from "react";
 import useSWR, { mutate } from "swr";
-import type { ReferencePool, ServiceStatus, SessionInfo, TxResult } from "@/chain/contract";
+import type {
+  PoolTemplateName,
+  ReferencePool,
+  ServiceStatus,
+  SessionInfo,
+  TxResult,
+} from "@/chain/contract";
 import { ApiError, getJson, postJson } from "@/lib/api";
 import { noteConfirmed, refreshAll } from "@/lib/refresh";
 import { newInvestorKeypair, saveInvestorKeypair } from "@/lib/wallet";
@@ -37,6 +43,8 @@ interface StoredSession {
   ineligibleWallet: string;
   unapprovedWallet: string;
   institution: string;
+  // Absent in sessions stored before the choice existed: those are baseline.
+  template?: PoolTemplateName;
 }
 
 // What the server's session cookie authorises; the cookie itself is not
@@ -75,7 +83,10 @@ interface SessionContextValue {
   creating: boolean;
   createError: string | null;
   setupTransactions: TxResult[] | null;
-  startSession(): Promise<void>;
+  // Which pool the open setup dialog is about.
+  setupTemplate: PoolTemplateName;
+  // Without an argument the new pool is of the kind on screen.
+  startSession(template?: PoolTemplateName): Promise<void>;
   dismissSetup(): void;
   // One transaction at a time across the whole app.
   busy: boolean;
@@ -132,6 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [setupTransactions, setSetupTransactions] = useState<TxResult[] | null>(null);
+  const [setupTemplate, setSetupTemplate] = useState<PoolTemplateName>("baseline");
   const [busy, setBusy] = useState(false);
   // Read by handlers that outlive the render they were created in.
   const creatingNow = useRef(false);
@@ -168,6 +180,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const sessionExpired =
     session !== null && grant !== undefined && (grant.poolId !== session.poolId || lapsed);
 
+  // Kind of the pool on screen; a new session follows it unless told otherwise.
+  const shownTemplate: PoolTemplateName =
+    (isReference ? referencePool?.method : session?.template) ?? "baseline";
+
   const setView = useCallback((next: View) => store(VIEW_STORAGE, next), []);
 
   const showReference = useCallback((id: string) => {
@@ -194,46 +210,53 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
-  const startSession = useCallback(async () => {
-    if (!status || creatingNow.current) return;
-    creatingNow.current = true;
-    setCreating(true);
-    setCreateError(null);
-    setSetupTransactions(null);
-    try {
-      const keypair = newInvestorKeypair();
-      const info = await postJson<SessionInfo>("/api/session", {
-        investor: keypair.publicKey.toBase58(),
-      });
-      const stored: StoredSession = {
-        cluster: status.cluster,
-        programId: status.programId,
-        poolId: info.poolId,
-        investor: info.investor,
-        counterparty: info.counterparty,
-        ineligibleWallet: info.ineligibleWallet,
-        unapprovedWallet: info.unapprovedWallet,
-        institution: info.parties.institution.wallet,
-      };
-      // The key replaces the previous one only once its session exists.
-      saveInvestorKeypair(keypair);
-      store(SESSION_STORAGE, JSON.stringify(stored));
-      store(VIEW_STORAGE, "mine");
-      noteConfirmed(info.poolId, info.slot);
-      setSetupTransactions(info.setupTransactions);
-      // The session exists from here on: the dialog reports the outcome and
-      // can be closed while the screens behind it re-read the new pool,
-      // which takes seconds on a rate-limited RPC.
-      creatingNow.current = false;
-      setCreating(false);
-      void refreshAll();
-    } catch (cause) {
-      setCreateError(cause instanceof ApiError ? cause.reason : "네트워크 응답 없음");
-    } finally {
-      creatingNow.current = false;
-      setCreating(false);
-    }
-  }, [status]);
+  const startSession = useCallback(
+    async (chosen?: PoolTemplateName) => {
+      if (!status || creatingNow.current) return;
+      const template = chosen ?? shownTemplate;
+      creatingNow.current = true;
+      setSetupTemplate(template);
+      setCreating(true);
+      setCreateError(null);
+      setSetupTransactions(null);
+      try {
+        const keypair = newInvestorKeypair();
+        const info = await postJson<SessionInfo>("/api/session", {
+          investor: keypair.publicKey.toBase58(),
+          template,
+        });
+        const stored: StoredSession = {
+          cluster: status.cluster,
+          programId: status.programId,
+          poolId: info.poolId,
+          investor: info.investor,
+          counterparty: info.counterparty,
+          ineligibleWallet: info.ineligibleWallet,
+          unapprovedWallet: info.unapprovedWallet,
+          institution: info.parties.institution.wallet,
+          template: info.template,
+        };
+        // The key replaces the previous one only once its session exists.
+        saveInvestorKeypair(keypair);
+        store(SESSION_STORAGE, JSON.stringify(stored));
+        store(VIEW_STORAGE, "mine");
+        noteConfirmed(info.poolId, info.slot);
+        setSetupTransactions(info.setupTransactions);
+        // The session exists from here on: the dialog reports the outcome and
+        // can be closed while the screens behind it re-read the new pool,
+        // which takes seconds on a rate-limited RPC.
+        creatingNow.current = false;
+        setCreating(false);
+        void refreshAll();
+      } catch (cause) {
+        setCreateError(cause instanceof ApiError ? cause.reason : "네트워크 응답 없음");
+      } finally {
+        creatingNow.current = false;
+        setCreating(false);
+      }
+    },
+    [status, shownTemplate],
+  );
 
   const dismissSetup = useCallback(() => {
     // The dialog stays up until the setup transactions have an outcome.
@@ -270,6 +293,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       creating,
       createError,
       setupTransactions,
+      setupTemplate,
       startSession,
       dismissSetup,
       busy,
@@ -294,6 +318,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       creating,
       createError,
       setupTransactions,
+      setupTemplate,
       startSession,
       dismissSetup,
       busy,

@@ -190,6 +190,12 @@ export const DEVICE_KIND_SCRUBBER = 3;
 export const SCRUBBER_OFF_FLAG = 0x80;
 
 export interface PriceSpreadParams {
+  /**
+   * Physical upper bound on consumption, kg per 24 hours. Registered in
+   * `baseline[0].fuel_kg_per_day[15]`; `submit_voyage` rejects a segment
+   * that fails `withinDailyMax`. Not part of the saving calculation.
+   */
+  daily_max_fuel_kg?: number;
   min_hours_x10: number;
   /**
    * Equivalence correction in bps: the lower mass of low-sulphur fuel needed
@@ -207,6 +213,20 @@ export interface PriceSpreadPrices {
   vlsfo_price_krw_per_tonne: number;
   /** High-sulphur (HSFO) price, passed as `eua_price_krw_per_tonne`. */
   hsfo_price_krw_per_tonne: number;
+}
+
+/** Index of the daily maximum within `baseline[0].fuel_kg_per_day`. */
+export const DAILY_MAX_POINT = CURVE_POINTS - 1;
+
+/**
+ * The per-segment bound `submit_voyage` enforces on scrubber vessels:
+ * fuel ≤ daily_max × hours / 24, cross-multiplied. A bound of 0 (vessels
+ * registered before the bound existed) disables the check.
+ */
+export function withinDailyMax(report: NoonReport, dailyMaxFuelKg: number): boolean {
+  if (dailyMaxFuelKg === 0) return true;
+  const fuelKg = big(report.fuel_10kg, "fuel_10kg") * 10n;
+  return fuelKg * 240n <= big(dailyMaxFuelKg, "dailyMaxFuelKg") * big(report.hours_x10, "hours_x10");
 }
 
 export type PriceSpreadDayStatus = "valid" | "short_hours" | "scrubber_off";
@@ -242,9 +262,13 @@ export interface PriceSpreadResult {
   fuel_price_krw_per_tonne: number;
   /** HSFO price. */
   eua_price_krw_per_tonne: number;
-  /** Derived, not stored: floor(Q × VLSFO × (10000 − bau_bps) / 10_000_000). */
+  /** Display value, not stored: floor(Q × VLSFO × (10000 − bau_bps) / 10_000_000). */
   substitute_cost_krw: number;
-  /** Derived, not stored: floor(Q × HSFO / 1000). */
+  /**
+   * Display value, not stored: floor(Q × HSFO / 1000). The saving is computed
+   * from the unrounded difference, so `substitute_cost_krw − actual_cost_krw`
+   * can exceed the gross saving by 1.
+   */
   actual_cost_krw: number;
 }
 
@@ -279,10 +303,13 @@ export function computePriceSpreadSavings(
     q += fuel * 10n;
   });
 
-  // Each line floors once; a closed or inverted spread yields zero.
-  const substituteCostKrw = (q * vlsfo * correctionKeep) / 10000000n;
-  const actualCostKrw = (q * hsfo) / 1000n;
-  const grossKrw = substituteCostKrw > actualCostKrw ? substituteCostKrw - actualCostKrw : 0n;
+  // The cost difference is taken before the division and floored once; a
+  // closed or inverted spread yields zero. The two costs are display values.
+  const substituteScaled = q * vlsfo * correctionKeep;
+  const actualScaled = q * hsfo * 10000n;
+  const grossKrw = substituteScaled > actualScaled ? (substituteScaled - actualScaled) / 10000000n : 0n;
+  const substituteCostKrw = substituteScaled / 10000000n;
+  const actualCostKrw = actualScaled / 10000000n;
   const savingKrw = (grossKrw * uncertaintyKeep) / 10000n;
   const payableKrw = (savingKrw * big(vessel.charterer_share_bps, "charterer_share_bps")) / 10000n;
   const creditableKg = (q * uncertaintyKeep) / 10000n;

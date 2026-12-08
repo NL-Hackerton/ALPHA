@@ -1,4 +1,10 @@
-import type { FuelGrade, LoadingCondition, RoleName, SavingMethod } from "@/chain/contract";
+import type {
+  FuelGrade,
+  LoadingCondition,
+  PoolTemplateName,
+  RoleName,
+  SavingMethod,
+} from "@/chain/contract";
 
 const INSTRUCTION_ROLES: Record<string, string> = {
   create_pool: "운영자",
@@ -42,6 +48,12 @@ export const ROLE_LABELS: Record<RoleName | "investor", string> = {
 export const METHOD_LABELS: Record<SavingMethod, string> = {
   baseline: "기준선 방식",
   priceSpread: "가격차 방식",
+};
+
+// Names of the two pools a visitor session can be made from.
+export const TEMPLATE_LABELS: Record<PoolTemplateName, string> = {
+  baseline: "절감 설비 풀 · 기준선 방식",
+  priceSpread: "스크러버 리스 풀 · 가격차 방식",
 };
 
 export const LOADING_LABELS: Record<LoadingCondition, string> = {

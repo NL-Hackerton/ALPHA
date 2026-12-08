@@ -15,6 +15,7 @@ import type {
 import type { VesselFixture, VoyageFixture } from "./fixtures.ts";
 import type { BaselineCurveData, VesselAccount, VoyageAccount } from "./program.ts";
 import {
+  DAILY_MAX_POINT,
   DEVICE_KIND_SCRUBBER,
   SCRUBBER_OFF_FLAG,
   computePriceSpreadSavings,
@@ -83,7 +84,13 @@ export function vesselView(address: PublicKey, vessel: VesselAccount, fixture: V
   const priceSpread = vessel.deviceKind === DEVICE_KIND_SCRUBBER;
   return {
     method: priceSpread ? "priceSpread" : "baseline",
-    priceSpread: priceSpread ? { equivalenceBps: vessel.bauBps, meteringErrorBps: vessel.uncertaintyBps } : null,
+    priceSpread: priceSpread
+      ? {
+          equivalenceBps: vessel.bauBps,
+          meteringErrorBps: vessel.uncertaintyBps,
+          dailyMaxFuelKg: vessel.baseline[0].fuelKgPerDay[DAILY_MAX_POINT],
+        }
+      : null,
     address: address.toBase58(),
     imo: vessel.imo,
     name: vessel.name,
@@ -201,6 +208,14 @@ function referenceSavings(vessel: VesselAccount, voyage: VoyageAccount): Savings
   );
 }
 
+/** floor(max(0, Q × VLSFO × (10000 − bau_bps) − Q × HSFO × 10000) / 10^7), as verify_voyage computes it. */
+function priceSpreadGross(fuelKg: number, vlsfoKrw: number, hsfoKrw: number, equivalenceBps: number): number {
+  const quantity = BigInt(fuelKg);
+  const substitute = quantity * BigInt(vlsfoKrw) * BigInt(10000 - equivalenceBps);
+  const actual = quantity * BigInt(hsfoKrw) * 10000n;
+  return substitute > actual ? Number((substitute - actual) / 10000000n) : 0;
+}
+
 export function voyageView(
   poolId: string,
   address: PublicKey,
@@ -300,6 +315,7 @@ export function voyageView(
           // Not stored on chain: both follow from the stored quantity, prices and coefficient.
           substituteCostKrw: "substitute_cost_krw" in reference ? reference.substitute_cost_krw : 0,
           actualCostKrw: "actual_cost_krw" in reference ? reference.actual_cost_krw : 0,
+          grossKrw: priceSpreadGross(savings.actualFuelKg, savings.fuelPriceKrwPerTonne, savings.euaPriceKrwPerTonne, vessel.bauBps),
           creditableFuelKg: savings.creditableSavingKg,
           savingKrw: savings.fuelSavingKrw,
           payableKrw: savings.payableKrw,

@@ -70,18 +70,46 @@ pub fn handle_submit_voyage(ctx: Context<SubmitVoyage>, args: SubmitVoyageArgs) 
     let mut hours_sum_x10: u64 = 0;
     // Only a scrubber vessel may set the scrubber-off bit; for any other
     // vessel the bit makes the value exceed 12 and is rejected.
-    let beaufort_mask = if vessel.uses_price_spread() {
+    let price_spread = vessel.uses_price_spread();
+    let beaufort_mask = if price_spread {
         !SCRUBBER_OFF_FLAG
     } else {
         u8::MAX
+    };
+    // Zero on vessels registered before the bound existed: no check.
+    let daily_max_kg = if price_spread {
+        vessel.daily_max_fuel_kg() as u64
+    } else {
+        0
     };
     for report in &args.noon_reports {
         require!(
             report.beaufort & beaufort_mask <= MAX_BEAUFORT,
             AlphaError::InvalidBeaufort
         );
-        fuel_sum_kg += report.fuel_10kg as u64 * 10;
+        let fuel_kg = report.fuel_10kg as u64 * 10;
+        // fuel ≤ daily_max × hours / 24, cross-multiplied to stay exact.
+        // The payable of a price spread voyage grows with reported fuel, so
+        // each segment is capped by what the engine can burn in its hours.
+        require!(
+            daily_max_kg == 0 || fuel_kg * 240 <= daily_max_kg * report.hours_x10 as u64,
+            AlphaError::FuelExceedsDailyMax
+        );
+        fuel_sum_kg += fuel_kg;
         hours_sum_x10 += report.hours_x10 as u64;
+    }
+    if price_spread {
+        require!(
+            args.fuel_grade == FuelGrade::Hfo,
+            AlphaError::InvalidFuelGrade
+        );
+        // Reported hours cannot exceed the voyage duration (1% tolerance for
+        // per-segment rounding). `hours_x10` is in units of 360 seconds.
+        let duration_s = (args.arrival_ts as i128 - args.departure_ts as i128) as u128;
+        require!(
+            hours_sum_x10 as u128 * 360 * 100 <= duration_s * 101,
+            AlphaError::ReportMismatch
+        );
     }
     require!(
         math::within_one_percent(fuel_sum_kg, args.fuel_consumed_kg)

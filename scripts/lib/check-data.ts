@@ -23,6 +23,7 @@ import {
   SCRUBBER_OFF_FLAG,
   computePriceSpreadSavings,
   computeSavings,
+  withinDailyMax,
   type BaselineCurve,
   type FuelGrade,
   type LoadingCondition,
@@ -330,6 +331,8 @@ for (const vessel of scrubberPool.vessels) {
   check(Buffer.byteLength(vessel.name, "utf8") <= 32, `${tag}: name exceeds 32 bytes`);
   check(vessel.device_kind_code === DEVICE_KIND_SCRUBBER && vessel.method === "price_spread", `${tag}: must be a scrubber vessel`);
   check(vessel.fuel_grade === "HFO", `${tag}: a scrubber vessel burns high-sulphur fuel`);
+  const dailyMax = vessel.daily_max_fuel_kg ?? 0;
+  check(dailyMax > 0 && dailyMax <= 0xffffffff, `${tag}: daily maximum consumption must be registered`);
   check(vessel.min_hours_x10 === 230 && vessel.charterer_share_bps === 5000, `${tag}: filter or share constants differ`);
   check(vessel.bau_bps >= 270 && vessel.bau_bps <= 500 && vessel.uncertainty_bps > 0 && vessel.uncertainty_bps <= 300, `${tag}: coefficient out of range`);
 
@@ -354,6 +357,7 @@ for (const vessel of scrubberPool.vessels) {
     check(input.fuel_grade === vessel.fuel_grade, `${voyageTag}: fuel grade differs from the vessel`);
     check(voyage.loading_condition !== "ballast" || input.cargo_tonnes === 0, `${voyageTag}: ballast voyage carries cargo`);
     check(voyage.loading_condition !== "laden" || (input.cargo_tonnes > 0 && input.cargo_tonnes < vessel.dwt), `${voyageTag}: laden cargo out of range`);
+    check(reports.every((r) => withinDailyMax(r, dailyMax)), `${voyageTag}: a segment burns more than the daily maximum`);
 
     // The program's submit_voyage conditions.
     const fuelSumKg = reports.reduce((sum, r) => sum + r.fuel_10kg * 10, 0);

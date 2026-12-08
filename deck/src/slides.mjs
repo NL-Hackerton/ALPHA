@@ -244,7 +244,7 @@ ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></spa
 </div>
 </div>`,
       footnotes: [
-        `스크러버 선박과 항차는 모의. 가격 기준일 ${date8(SCR.price_date)}: 저유황유(VLSFO) ${int(SCR.vlsfo_krw)}원/t, 고유황유(HSFO) ${int(SCR.hsfo_krw)}원/t. 등가 보정 ${eqvPct} = 1 − (40.5 ÷ 41.0) × (1 − 0.03): 저위발열량 비(EU 기본값)와 스크러버 구동 추가 소모 상단 3% [가정]. 계량 오차 ${meterPct}는 유량계 계량을 전제 [가정]. 하루 중 일부만 가동한 구간은 미가동으로 표시(보수적). 적용 비율 ${psSharePct} [가정]: 표준 관행은 없고 50:50은 선사 대표 한 사람의 공개 발언(Ship & Bunker 2019-08-16, 발췌 확인). 기록의 법정 보관 ${L.record_keep_years}년: MARPOL 부속서 VI 18규칙, MEPC.340(77)(발췌 확인).`,
+        `스크러버 선박과 항차는 모의. 가격 기준일 ${date8(SCR.price_date)}: 저유황유(VLSFO) ${int(SCR.vlsfo_krw)}원/t, 고유황유(HSFO) ${int(SCR.hsfo_krw)}원/t. 등가 보정 ${eqvPct} = 1 − (40.5 ÷ 41.0) × (1 − 0.03): 저위발열량 비(EU 기본값)와 스크러버 구동 추가 소모 상단 3% [가정]. 계량 오차 ${meterPct}는 유량계 계량을 전제 [가정]. 하루 중 일부만 가동한 구간은 미가동으로 표시(보수적). 구간 소모량이 일 최대 소모량 ${int(SCR.daily_max_fuel_kg)} kg [가정]을 넘거나 가격이 0이면 거절. 적용 비율 ${psSharePct} [가정]: 표준 관행은 없고 50:50은 선사 대표 한 사람의 공개 발언(Ship & Bunker 2019-08-16, 발췌 확인). 기록의 법정 보관 ${L.record_keep_years}년: MARPOL 부속서 VI 18규칙, MEPC.340(77)(발췌 확인).`,
         `선박과 항차별 운항 데이터는 모의(고정 시드 생성). Gold Standard "Methodology for Retrofit Energy Efficiency Measures in Shipping" v2.0(2021-11-13)의 구조(개조 전 회귀 기준선, 제외 필터, 자연 개선분 1%)를 차용. 보퍼트 ${bc.max_beaufort} 초과, 항해 ${int(bc.min_hours)}시간 미만, 회귀 속력 범위 밖인 날은 양쪽에서 제외. 보수 계수 ${dec(unc, 4)}는 방법론에 없는 추가 장치. 단가: 연료 ${int(f.mock.fuel_price_krw_per_tonne[v1.fuel_grade])}원/t, EUA ${int(f.mock.eua_price_krw_per_tonne)}원/t.`,
         `Zenodo DOI ${esc(RN.doi)}(${esc(RN.license)}), 81,600 DWT, 2020년 건조. 설비 유무와 날짜는 자료에 없음. 같은 유효일에서 일 소모량과 축 출력의 R²는 ${dec(RN.fuel_vs_power_r2, 3)}로 센서 문제는 아님. 표본이 5일 구간 ${RN.blocks}개뿐이라 실선 일반의 잡음 크기로 쓸 수 없음. 방법과 재현: research/real-noon-validation.md, scripts/realdata-kamsarmax.py.`,
       ],
@@ -292,11 +292,15 @@ ${product.screens.map(shot).join("\n")}
     const cuLink = (t) => (isLocal || !t.explorerUrl ? int(t.computeUnits) : `<a href="${esc(t.explorerUrl)}">${int(t.computeUnits)}</a>`);
     const verifyCus = o.steps.filter((x) => x.ok && x.instruction === "verify_voyage").map((x) => x.computeUnits);
     const txAll = o.steps.length + ps.steps.length;
+    const psRejected = ps.steps.filter((x) => !x.ok);
+    const baseKeys = new Set(rejected.map((x) => `${x.instruction}/${x.errorName}`));
+    const psNewRejected = psRejected.filter((x) => !baseKeys.has(`${x.instruction}/${x.errorName}`));
+    const rejAll = rejected.length + psRejected.length;
     out.push(
       slide({
         page: 7,
         total,
-        title: `두 방식의 항차 검증·정산과 거절 ${rejected.length}건이 ${clusterKo} 트랜잭션으로 남는다`,
+        title: `두 방식의 항차 검증·정산과 거절 ${rejAll}건이 ${clusterKo} 트랜잭션으로 남는다`,
         body: `<div class="grid">
 <div class="c10 stack">
   <table class="dense tight">
@@ -309,7 +313,7 @@ ${product.screens.map(shot).join("\n")}
     </tbody>
   </table>
   <table class="dense tight">
-    <caption>거절 ${rejected.length}건: 실패한 트랜잭션도 서명이 원장에 남는다</caption>
+    <caption>기준선 풀의 거절 ${rejected.length}건: 실패한 트랜잭션도 서명이 원장에 남는다</caption>
     <colgroup><col style="width:27%"><col style="width:14%"><col style="width:19%"><col style="width:25%"><col style="width:15%"></colgroup>
     <thead><tr><th>경우</th><th>명령</th><th>오류</th><th>사유</th><th>서명</th></tr></thead>
     <tbody>
@@ -322,9 +326,9 @@ ${product.screens.map(shot).join("\n")}
     <div class="block-title">프로그램 ID</div>
     <p class="mono">${programLink}</p>
     <div class="block-title">실행 기록</div>
-    <p>${clusterKo}, 트랜잭션 ${txAll}건: 기준선 풀 ${o.steps.length}건(성공 ${okCount}건, 거절 ${rejected.length}건), 스크러버 풀 ${ps.steps.length}건${sameRun && run.full_session_cost_sol ? `. 세션 생성 ${run.session_create_tx}건 ${dec(run.session_create_seconds, 1)}초, 세션 완주 ${dec(run.full_session_cost_sol, 6)} SOL` : ""}. 프로그램 테스트 ${f.evidence.program_tests}건</p>
+    <p>${clusterKo}, 트랜잭션 ${txAll}건: 기준선 풀 ${o.steps.length}건(성공 ${okCount}건, 거절 ${rejected.length}건), 스크러버 풀 ${ps.steps.length}건(성공 ${ps.steps.length - psRejected.length}건, 거절 ${psRejected.length}건)${sameRun && run.full_session_cost_sol ? `. 세션 생성 ${run.session_create_tx}건 ${dec(run.session_create_seconds, 1)}초, 세션 완주 ${dec(run.full_session_cost_sol, 6)} SOL` : ""}. 프로그램 테스트 ${f.evidence.program_tests}건</p>
   </div>
-  ${team.live_url ? `<div class="tile accent-edge live"><div class="qr">${liveQr}</div><div><div class="block-title">라이브(지갑 설치 없이 실행)</div><p class="t-lead"><a href="${esc(team.live_url)}">${esc(team.live_url.replace(/^https?:\/\//, ""))}</a></p></div></div>` : ""}
+  ${team.live_url ? `<div class="tile accent-edge live"><div class="qr">${liveQr}</div><div><div class="block-title">라이브(지갑 설치 없이 실행). 두 방식의 풀 모두 방문자가 제출·검증·정산을 직접 실행</div><p class="t-lead"><a href="${esc(team.live_url)}">${esc(team.live_url.replace(/^https?:\/\//, ""))}</a></p></div></div>` : ""}
   <table class="dense tight">
     <caption>스크러버 항차 ${ps.voyages.length}건(가격차 방식): 온체인 산정값과 연산량 (CU, 탐색기 링크)</caption>
     <colgroup><col style="width:22%"><col style="width:19%"><col style="width:25%"><col style="width:17%"><col style="width:17%"></colgroup>
@@ -333,6 +337,18 @@ ${product.screens.map(shot).join("\n")}
     ${ps.voyages.map((v) => `<tr><td class="mono">${v.payableKrw === 0 ? '<span class="tag err"></span>' : ""}${esc(v.key)}</td><td class="r num">${tonnes(v.eligibleFuelKg)} t</td><td class="r num">${int(v.payableKrw)}원</td><td class="r num">${cuLink(v.verify)}</td><td class="r num">${cuLink(v.settle)}</td></tr>`).join("\n")}
     </tbody>
   </table>
+  ${
+    psNewRejected.length
+      ? `<table class="dense tight">
+    <caption>가격차 방식의 입력 검사: 스크러버 풀의 거절 ${psRejected.length}건 가운데 이 방식에만 있는 ${psNewRejected.length}건</caption>
+    <colgroup><col style="width:38%"><col style="width:34%"><col style="width:28%"></colgroup>
+    <thead><tr><th>경우</th><th>오류</th><th>서명</th></tr></thead>
+    <tbody>
+    ${psNewRejected.map((x) => `<tr><td><span class="tag err"></span>${esc(x.step)}</td><td class="mono">${esc(x.errorName)}</td><td>${sig(x)}</td></tr>`).join("\n")}
+    </tbody>
+  </table>`
+      : ""
+  }
 </div>
 </div>`,
         footnotes: [
@@ -376,7 +392,7 @@ ${product.screens.map(shot).join("\n")}
 <tr><th>용선자 신용</th><td>준비금, 미정산 항차 공개, 이행 정지 통지. 미지급 손실률은 9쪽 수익 계산에 미포함</td><td class="mono">reserve_vault</td></tr>
 <tr><th>통화: 지급은 달러, 분배는 원화</th><td>항차의 가격 기준일 환율로 원화 확정. 항차 간 환율 변동은 투자자 부담 [가정]</td><td class="mono">price_date</td></tr>
 <tr><th>선박 매각, 저당권 실행, 전손</th><td>설치된 설비는 선박의 일부가 되어 기존 선박 저당권의 대상이 될 수 있음(Norton Rose Fulbright, 발췌 확인. 한국법상 취급은 확인 못함). 매각 시 잔여 원금 상환 조항</td><td>설계만</td></tr>
-<tr><th>허위 운항보고</th><td>데이터 제공자와 검증기관의 이중 서명. 산정 규칙과 계수를 계약 때 고정하고 해시로 묶음</td><td class="mono">verify_voyage</td></tr>
+<tr><th>허위 운항보고</th><td>데이터 제공자와 검증기관의 이중 서명. 구간 소모량은 선박별 일 최대 소모량으로 상한(스크러버 모의 선박 ${int(SCR.daily_max_fuel_kg)} kg/일 [가정]), 가격은 0보다 커야 함. 산정 규칙과 계수를 계약 때 고정하고 해시로 묶음</td><td class="mono">submit_voyage<br>verify_voyage</td></tr>
 </tbody></table>
 </div>
 </div>

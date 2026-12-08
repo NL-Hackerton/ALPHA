@@ -9,20 +9,11 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
+import { Connection, Keypair, SystemProgram } from "@solana/web3.js";
 
 import type { TxResult } from "../web/src/chain/contract.ts";
 import { ChainError } from "../web/src/chain/failures.ts";
-import {
-  EXPECTED,
-  POOL_TEMPLATES,
-  PRICES,
-  SCRUBBER_EXPECTED,
-  SCRUBBER_VESSELS,
-  SCRUBBER_VOYAGES,
-  VESSELS,
-  VOYAGES,
-} from "../web/src/chain/fixtures.ts";
+import { EXPECTED, VESSELS, VOYAGES } from "../web/src/chain/fixtures.ts";
 import { alphaProgram, parsePoolId, poolAddress, vesselAddress, voyageAddress } from "../web/src/chain/program.ts";
 import { SCRUBBER_OFF_FLAG } from "../web/src/chain/reference/savings.ts";
 import {
@@ -32,13 +23,11 @@ import {
   submitVoyageArgs,
 } from "../web/src/chain/service.ts";
 import { transportStats } from "../web/src/chain/transport.ts";
+import { runPriceSpreadSession, summarize, type PriceSpreadRun } from "./e2e-price-spread.ts";
 import { ROOT, clusterEnvFile, clusterFromArgs, readEnvFile, signAndSend } from "./lib/cluster-env.ts";
+import { createRecorder, sendCustom, type E2eStep } from "./lib/e2e-kit.ts";
 
-export interface E2eStep {
-  step: string;
-  expected: "성공" | "거절";
-  tx: TxResult;
-}
+export type { E2eStep };
 
 export interface E2eReport {
   cluster: string;
@@ -64,59 +53,15 @@ export interface E2eReport {
   relayerLamports: number;
   voyage: { imo: number; voyageNo: number; payableKrw: number };
   steps: E2eStep[];
-  /** The scrubber pool: one vessel settled by the price-spread method. */
-  priceSpread: {
-    poolId: string;
-    poolAddressUrl: string;
-    poolName: string;
-    spreadKrwPerTonne: number;
-    /** Relayer lamports spent by this pool from creation to the claim. */
-    lamports: number;
-    voyages: {
-      key: string;
-      imo: number;
-      voyageNo: number;
-      eligibleFuelKg: number;
-      creditableFuelKg: number;
-      savingKrw: number;
-      payableKrw: number;
-    }[];
-    steps: E2eStep[];
-  };
+  /** A visitor's scrubber session: one vessel settled by the price-spread method. */
+  priceSpread: PriceSpreadRun;
 }
 
 const cluster = clusterFromArgs(process.argv);
 const config = loadChainConfigFromEnv(readEnvFile(clusterEnvFile(cluster)));
 const service = createChainService(config);
 
-const steps: E2eStep[] = [];
-let checks = 0;
-
-function check(condition: boolean, message: string): void {
-  checks++;
-  if (!condition) throw new Error(`check failed: ${message}`);
-}
-
-function equal<T>(actual: T, expected: T, label: string): void {
-  check(actual === expected, `${label}: expected ${String(expected)}, got ${String(actual)}`);
-}
-
-function succeeded(step: string, tx: TxResult, into: E2eStep[] = steps): TxResult {
-  into.push({ step, expected: "성공", tx });
-  check(tx.ok, `${step}: expected success, got ${tx.error?.name} (${tx.error?.reason}) ${tx.signature}`);
-  console.log(`  성공  ${step}  ${tx.instruction}  ${tx.feeLamports} lamports  ${tx.computeUnits} CU`);
-  return tx;
-}
-
-function rejected(step: string, tx: TxResult, code: number, name: string, reason: string): TxResult {
-  steps.push({ step, expected: "거절", tx });
-  check(!tx.ok, `${step}: expected a rejection, but the transaction succeeded ${tx.signature}`);
-  equal(tx.error?.code, code, `${step} error code`);
-  equal(tx.error?.name, name, `${step} error name`);
-  equal(tx.error?.reason, reason, `${step} reason`);
-  console.log(`  거절  ${step}  ${tx.instruction}  ${name}(${code})  ${reason}`);
-  return tx;
-}
+const { steps, check, equal, succeeded, rejected, checks } = createRecorder();
 
 /** Same handler for fulfilment and rejection of a promise. */
 function twice<T>(handler: T): [T, T] {
@@ -228,32 +173,22 @@ equal(soldUnits, presold + units, "sold units");
 // only submits fixtures as they are, so this one transaction is built here,
 // signed with the relayer and data provider keys and sent through sendSigned.
 {
-  const connection = new Connection(config.rpcUrl, "confirmed");
-  const relayer = Keypair.fromSecretKey(config.secretKeys.relayer);
-  const dataProvider = Keypair.fromSecretKey(config.secretKeys.dataProvider);
-  const poolKey = poolAddress(parsePoolId(poolId));
-  const vessel = vesselAddress(poolKey, first.imo);
+  const vessel = vesselAddress(poolAddress(parsePoolId(poolId)), first.imo);
   const args = submitVoyageArgs(first.program_input);
   args.noonReports[1].beaufort |= SCRUBBER_OFF_FLAG;
-  const instruction = await alphaProgram(connection)
+  const instruction = await alphaProgram(new Connection(config.rpcUrl, "confirmed"))
     .methods.submitVoyage(args)
     .accountsStrict({
-      dataProvider: dataProvider.publicKey,
-      payer: relayer.publicKey,
+      dataProvider: status.roles.dataProvider,
+      payer: status.roles.relayer,
       vessel,
       voyage: voyageAddress(vessel, first.voyage_no),
       systemProgram: SystemProgram.programId,
     })
     .instruction();
-  // Named like every transaction of the pool, so that it shows in the pool's list.
-  instruction.keys.push({ pubkey: poolKey, isSigner: false, isWritable: false });
-  const tx = new Transaction().add(instruction);
-  tx.feePayer = relayer.publicKey;
-  tx.recentBlockhash = (await connection.getLatestBlockhash("confirmed")).blockhash;
-  tx.sign(relayer, dataProvider);
   rejected(
     "기준선 선박의 운항보고에 스크러버 미가동 표시",
-    await service.sendSigned(tx.serialize().toString("base64")),
+    await sendCustom(service, config, poolId, instruction, ["dataProvider"]),
     6019,
     "InvalidBeaufort",
     "보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시)",
@@ -461,7 +396,6 @@ const bySignature = new Map(records.map((record) => [record.signature, record]))
 for (const { step, tx } of steps) {
   const record = bySignature.get(tx.signature);
   if (record === undefined) throw new Error(`check failed: ${step} (${tx.instruction}) is missing from listTransactions`);
-  checks++;
   // Setup transactions are reported without a receipt; the list has it.
   tx.feeLamports ??= record.feeLamports;
   tx.computeUnits ??= record.computeUnits;
@@ -507,117 +441,8 @@ equal(
 );
 const fullSessionLamports = startLamports - (await relayerLamports());
 
-// Scrubber pool: one vessel settled by the price-spread method.
-const spreadSteps: E2eStep[] = [];
-const spreadStart = await relayerLamports();
-const spreadInvestor = Keypair.generate();
-const spreadWallet = spreadInvestor.publicKey.toBase58();
-const spreadTemplate = POOL_TEMPLATES.scrubberLease;
-const spreadSession = await service.createSession(spreadWallet, { template: "scrubberLease" });
-spreadSession.setupTransactions.forEach((tx) => succeeded("스크러버 풀 생성", tx, spreadSteps));
-const spreadPoolId = spreadSession.poolId;
-let spreadPool = await service.getPool(spreadPoolId);
-const scrubberVessel = SCRUBBER_VESSELS[0];
-equal(spreadPool.name, spreadTemplate.name, "scrubber pool name");
-equal(spreadPool.targetUnits, scrubberVessel.device_capex_krw / SESSION_TERMS.unitPriceKrw, "scrubber pool target units");
-equal(spreadPool.targetUnits - spreadPool.soldUnits, SESSION_TERMS.visitorRoomUnits, "units left for the visitor in the scrubber pool");
-equal(spreadPool.vessels.length, 1, "scrubber pool vessels");
-equal(spreadPool.vessels[0].method, "priceSpread", "scrubber vessel method");
-equal(spreadPool.vessels[0].priceSpread?.equivalenceBps, scrubberVessel.bau_bps, "equivalence correction");
-equal(spreadPool.vessels[0].priceSpread?.meteringErrorBps, scrubberVessel.uncertainty_bps, "metering error");
-equal(spreadPool.voyages.length, SCRUBBER_VOYAGES.length, "scrubber pool voyages");
-check(spreadPool.voyages.every((entry) => entry.method === "priceSpread" && entry.status === "NotSubmitted"), "scrubber voyages start as NotSubmitted");
-check((await service.getPool(poolId)).vessels.every((entry) => entry.method === "baseline"), "retrofit pool vessels stay on the baseline method");
-
-const spreadUnits = 1_000;
-succeeded("청약", await signAndSend(service, await service.buildSubscribe(spreadPoolId, spreadWallet, spreadUnits), spreadInvestor), spreadSteps);
-succeeded("풀 활성화", await service.activatePool(spreadPoolId), spreadSteps);
-spreadPool = await service.getPool(spreadPoolId);
-
-const spreadVoyages: E2eReport["priceSpread"]["voyages"] = [];
-let spreadToInvestors = 0;
-for (const fixture of SCRUBBER_VOYAGES) {
-  const want = SCRUBBER_EXPECTED.get(fixture.key);
-  if (want === undefined) throw new Error(`no expected result for ${fixture.key}`);
-  succeeded(`${fixture.key} 운항보고 제출`, await service.submitVoyage(spreadPoolId, fixture.imo, fixture.voyage_no), spreadSteps);
-  succeeded(`${fixture.key} 검증 승인`, await service.verifyVoyage(spreadPoolId, fixture.imo, fixture.voyage_no, true), spreadSteps);
-  let view = await service.getVoyage(spreadPoolId, fixture.imo, fixture.voyage_no);
-  const got = view.savings;
-  if (got === null || view.priceSpread === null) throw new Error(`${fixture.key}: verified scrubber voyage has no savings`);
-  equal(got.validDays, want.valid_days, `${fixture.key} valid segments`);
-  equal(got.excludedDays, want.excluded_days, `${fixture.key} excluded segments`);
-  equal(got.baselineFuelKg, 0, `${fixture.key} has no baseline`);
-  equal(got.actualFuelKg, want.actual_fuel_kg, `${fixture.key} eligible fuel`);
-  equal(got.creditableSavingKg, want.creditable_saving_kg, `${fixture.key} creditable fuel`);
-  equal(got.avoidedCo2Kg, 0, `${fixture.key} avoids no CO2`);
-  equal(got.etsSavingKrw, 0, `${fixture.key} has no ETS saving`);
-  equal(got.fuelSavingKrw, want.fuel_saving_krw, `${fixture.key} saving`);
-  equal(got.payableKrw, want.payable_krw, `${fixture.key} payable`);
-  equal(got.fuelPriceKrwPerTonne, PRICES.fuel_price_krw_per_tonne.LFO, `${fixture.key} VLSFO price`);
-  equal(got.euaPriceKrwPerTonne, PRICES.fuel_price_krw_per_tonne.HFO, `${fixture.key} HSFO price`);
-  equal(view.priceSpread.spreadKrwPerTonne, PRICES.price_spread_krw_per_tonne, `${fixture.key} price spread`);
-  equal(view.priceSpread.substituteCostKrw, want.substitute_cost_krw, `${fixture.key} substitute fuel cost`);
-  equal(view.priceSpread.actualCostKrw, want.actual_cost_krw, `${fixture.key} actual fuel cost`);
-  equal(view.matchesReference, true, `${fixture.key} matches the reference implementation`);
-  equal(view.priceSpread.scrubberOffSegments, want.excluded_reasons.scrubber_off, `${fixture.key} idle segments`);
-  equal(view.priceSpread.shortSegments, want.excluded_reasons.short_hours, `${fixture.key} short segments`);
-  equal(view.priceSpread.creditableFuelKg, want.creditable_saving_kg, `${fixture.key} creditable fuel in the price-spread view`);
-  equal(
-    view.noonReports.filter((row) => row.excludedReason === "스크러버 미가동").length,
-    want.excluded_reasons.scrubber_off,
-    `${fixture.key} rows marked as scrubber idle`,
-  );
-  equal(view.noonReports.filter((row) => row.scrubberOn === false).length, fixture.rows.filter((row) => row.scrubber_on === false).length, `${fixture.key} scrubberOn flags`);
-  check(view.noonReports.every((row) => row.beaufort <= 12), `${fixture.key} Beaufort shown without the idle bit`);
-
-  succeeded(`${fixture.key} 정산`, await service.settleVoyage(spreadPoolId, fixture.imo, fixture.voyage_no), spreadSteps);
-  view = await service.getVoyage(spreadPoolId, fixture.imo, fixture.voyage_no);
-  equal(view.status, "Settled", `${fixture.key} settled`);
-  const split = view.distribution;
-  if (split === null) throw new Error(`${fixture.key}: settled voyage has no distribution`);
-  equal(split.feeKrw + split.reserveKrw + split.investorsKrw + split.ownerKrw, want.payable_krw, `${fixture.key} distribution sums to the payable`);
-  spreadToInvestors += split.investorsKrw;
-  spreadVoyages.push({
-    key: fixture.key,
-    imo: fixture.imo,
-    voyageNo: fixture.voyage_no,
-    eligibleFuelKg: got.actualFuelKg,
-    creditableFuelKg: got.creditableSavingKg,
-    savingKrw: got.fuelSavingKrw,
-    payableKrw: got.payableKrw,
-  });
-}
-check(spreadVoyages.some((entry) => entry.payableKrw === 0), "one scrubber voyage settles at 0 KRW");
-
-spreadPool = await service.getPool(spreadPoolId);
-equal(spreadPool.totals.settledVoyages, SCRUBBER_VOYAGES.length, "every scrubber voyage settled");
-equal(spreadPool.totals.settledKrw, spreadTemplate.payableTotalKrw, "scrubber settled total");
-equal(spreadPool.totals.savedFuelKg, 0, "a scrubber adds no saved fuel to the vessel totals");
-equal(spreadPool.totals.avoidedCo2Kg, 0, "a scrubber adds no avoided CO2 to the vessel totals");
-equal(spreadPool.totalDistributedKrw, spreadToInvestors, "scrubber pool total distributed");
-const spreadBefore = await service.getInvestor(spreadPoolId, spreadWallet);
-check(spreadBefore.claimableKrw > 0, "scrubber pool investor has a claim");
-check(
-  Math.abs(spreadBefore.claimableKrw - (spreadToInvestors * spreadUnits) / spreadPool.soldUnits) < SCRUBBER_VOYAGES.length,
-  "scrubber claim equals the holding ratio",
-);
-succeeded("분배금 청구", await signAndSend(service, await service.buildClaim(spreadPoolId, spreadWallet), spreadInvestor), spreadSteps);
-const spreadAfter = await service.getInvestor(spreadPoolId, spreadWallet);
-equal(spreadAfter.tkrwBalance - spreadBefore.tkrwBalance, spreadBefore.claimableKrw, "tKRW received by the scrubber claim");
-
-// Receipts of the scrubber pool's setup transactions come from its list.
-let spreadRecords = await service.listTransactions(spreadPoolId, 100);
-for (let attempt = 0; attempt < 30 && spreadRecords.some((record) => record.instruction === "unknown"); attempt++) {
-  spreadRecords = await service.listTransactions(spreadPoolId, 100);
-}
-for (const { step, tx } of spreadSteps) {
-  const record = spreadRecords.find((entry) => entry.signature === tx.signature);
-  if (record === undefined) throw new Error(`check failed: ${step} is missing from the scrubber pool's transaction list`);
-  tx.feeLamports ??= record.feeLamports;
-  tx.computeUnits ??= record.computeUnits;
-  equal(record.ok, true, `${step} listed ok`);
-}
-const spreadLamports = spreadStart - (await relayerLamports());
+// A visitor's scrubber session, start to finish.
+const spread = await runPriceSpreadSession(service, config);
 const report: E2eReport = {
   cluster,
   programId: status.programId,
@@ -633,22 +458,14 @@ const report: E2eReport = {
   relayerLamports: await relayerLamports(),
   voyage: { imo: first.imo, voyageNo: first.voyage_no, payableKrw: payable },
   steps,
-  priceSpread: {
-    poolId: spreadPoolId,
-    poolAddressUrl: service.explorerAddress(spreadPool.address),
-    poolName: spreadTemplate.displayName,
-    spreadKrwPerTonne: PRICES.price_spread_krw_per_tonne,
-    lamports: spreadLamports,
-    voyages: spreadVoyages,
-    steps: spreadSteps,
-  },
+  priceSpread: spread,
 };
 const reportFile = join(ROOT, ".private", `e2e-${cluster}.json`);
 writeFileSync(reportFile, JSON.stringify(report, null, 2) + "\n");
 
 const rejectedCount = steps.filter((entry) => entry.expected === "거절").length;
 console.log(
-  `e2e passed: ${checks} checks, ${steps.length - rejectedCount} successful and ${rejectedCount} rejected transactions, ` +
+  `e2e passed: ${checks() + spread.checks} checks, ${steps.length - rejectedCount} successful and ${rejectedCount} rejected transactions, ` +
     `verify ${verifyTx.computeUnits} CU, settle ${settleTx.computeUnits} CU, ` +
     `session ${(sessionLamports / 1e9).toFixed(6)} SOL, one-voyage flow ${(totalLamports / 1e9).toFixed(6)} SOL, ` +
     `full session ${(fullSessionLamports / 1e9).toFixed(6)} SOL`,
@@ -658,8 +475,5 @@ console.log(
     `${transportStats.retries} retries, ${transportStats.failovers} endpoint changes; ` +
     `session created in ${sessionCreateMs} ms; relayer ${(report.relayerLamports / 1e9).toFixed(6)} SOL`,
 );
-console.log(
-  `scrubber pool ${spreadPoolId}: ${spreadSteps.length} transactions, payables ` +
-    `${spreadVoyages.map((entry) => entry.payableKrw.toLocaleString("ko-KR")).join(" / ")} KRW, ${(spreadLamports / 1e9).toFixed(6)} SOL`,
-);
+console.log(summarize(spread));
 console.log(`report: ${reportFile}`);

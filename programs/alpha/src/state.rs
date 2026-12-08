@@ -155,7 +155,19 @@ impl Vessel {
     pub fn uses_price_spread(&self) -> bool {
         self.device_kind == DEVICE_KIND_SCRUBBER
     }
+
+    /// Physical upper bound on a scrubber vessel's consumption, kg per 24
+    /// hours. The price spread method does not use the baseline curves, so
+    /// the bound is kept in the last grid slot of the laden curve to leave
+    /// the account layout unchanged. Zero means no bound was registered.
+    pub fn daily_max_fuel_kg(&self) -> u32 {
+        self.baseline[DAILY_MAX_CURVE].fuel_kg_per_day[DAILY_MAX_POINT]
+    }
 }
+
+/// Position of a scrubber vessel's daily maximum within `Vessel::baseline`.
+pub const DAILY_MAX_CURVE: usize = 0;
+pub const DAILY_MAX_POINT: usize = CURVE_POINTS - 1;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
 pub struct NoonReport {

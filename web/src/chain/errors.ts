@@ -57,6 +57,8 @@ const PROGRAM_REASONS: Record<string, (context: ErrorContext) => string> = {
   BaselineFitTooWeak: () => "기준선 회귀의 결정계수가 0.8 이하",
   MathOverflow: () => "산술 넘침",
   InvalidTier: () => "투자자 구분 값이 올바르지 않음",
+  FuelExceedsDailyMax: () => "구간 소모량이 일 최대 소모량을 넘음",
+  InvalidFuelGrade: () => "가격차 방식은 고유황유 항차만 인정",
   SelfTransfer: () => "보내는 지갑과 받는 지갑이 같음",
   UnsupportedSettlementMint: () => "정산 토큰 민트에 Token-2022 확장이 있음",
 };

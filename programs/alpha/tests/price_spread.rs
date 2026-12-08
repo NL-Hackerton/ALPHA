@@ -36,7 +36,7 @@ fn on_chain_results_equal_reference_vectors() {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/price_spread_vectors.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 6);
+    assert_eq!(cases.len(), 7);
 
     let mut env = Env::new(legacy_token_program());
     env.create_pool(pool_args()).unwrap();
@@ -46,6 +46,8 @@ fn on_chain_results_equal_reference_vectors() {
         let vessel = &case["vessel"];
         env.imo = IMO + 1 + index as u32;
         let mut args = env.scrubber_vessel_args();
+        args.baseline[DAILY_MAX_CURVE].fuel_kg_per_day[DAILY_MAX_POINT] =
+            uint(vessel, "daily_max_fuel_kg") as u32;
         args.min_hours_x10 = uint(vessel, "min_hours_x10") as u8;
         args.bau_bps = uint(vessel, "bau_bps") as u16;
         args.uncertainty_bps = uint(vessel, "uncertainty_bps") as u16;
@@ -202,8 +204,8 @@ fn scrubber_vessel_is_exempt_from_baseline_checks() {
     let mut env = Env::new(legacy_token_program());
     env.create_pool(pool_args()).unwrap();
 
-    // Zeroed curves and R² 0 would be InvalidBaselineCurve and
-    // BaselineFitTooWeak on a baseline vessel.
+    // Curves that are zero apart from the daily maximum slot, with R² 0,
+    // would be InvalidBaselineCurve and BaselineFitTooWeak on a baseline vessel.
     let mut baseline_args = env.scrubber_vessel_args();
     baseline_args.device_kind = 0;
     assert_alpha_err(env.register_vessel(baseline_args), "InvalidBaselineCurve");
@@ -251,8 +253,14 @@ fn scrubber_vessel_is_exempt_from_baseline_checks() {
     assert_eq!(voyage.fuel_saving_krw, 0);
     assert_eq!(voyage.payable_krw, 0);
 
+    // Both prices must be positive.
     env.submit_voyage(voyage_args(2, vec![report(1300, 240, 1000, 0)])).unwrap();
-    env.verify_with_fuel_prices(2, 0, 0).unwrap();
+    assert_alpha_err(env.verify_with_fuel_prices(2, 0, HSFO_PRICE), "InvalidPrice");
+    assert_alpha_err(env.verify_with_fuel_prices(2, VLSFO_PRICE, 0), "InvalidPrice");
+    assert_alpha_err(env.verify_with_fuel_prices(2, 0, 0), "InvalidPrice");
+    assert_eq!(env.voyage_state(2).status, VoyageStatus::Submitted);
+    // Equal prices: the correction alone makes the spread negative.
+    env.verify_with_fuel_prices(2, VLSFO_PRICE, VLSFO_PRICE).unwrap();
     assert_eq!(env.voyage_state(2).payable_krw, 0);
 }
 
@@ -266,7 +274,12 @@ fn baseline_vessel_rejects_scrubber_flag_and_keeps_its_checks() {
     assert_alpha_err(env.submit_voyage(voyage_args(1, reports)), "InvalidBeaufort");
     assert_eq!(env.vessel_state().voyage_count, 0);
 
-    env.submit_voyage(voyage_args(1, mixed_voyage())).unwrap();
+    // The price spread input checks do not apply: a baseline voyage may
+    // report hours beyond its departure-arrival span, exactly as before
+    // (`data_crosscheck` covers baseline voyages on other fuel grades).
+    let mut args = voyage_args(1, mixed_voyage());
+    args.arrival_ts = args.departure_ts + 1;
+    env.submit_voyage(args).unwrap();
     assert_alpha_err(env.verify_with_fuel_prices(1, 0, HSFO_PRICE), "InvalidPrice");
     // Unchanged baseline result for the same inputs as before the upgrade.
     env.verify_voyage(1).unwrap();
@@ -306,4 +319,139 @@ fn baseline_and_scrubber_vessels_share_a_pool() {
     // One holder of all 50 units; both per-unit increments are exact.
     assert_eq!(env.investor_state(&a.pubkey()).claimed_krw, 13_699_353);
     assert_eq!(env.pool_state().vessel_count, 2);
+}
+
+#[test]
+fn register_validates_device_kind_and_daily_maximum() {
+    let mut env = Env::new(legacy_token_program());
+    env.create_pool(pool_args()).unwrap();
+
+    for device_kind in [4u8, 5, 255] {
+        let mut args = env.vessel_args();
+        args.device_kind = device_kind;
+        assert_alpha_err(env.register_vessel(args), "InvalidParameter");
+    }
+
+    // A scrubber vessel must register a positive daily maximum.
+    let mut args = env.scrubber_vessel_args();
+    args.baseline[DAILY_MAX_CURVE].fuel_kg_per_day[DAILY_MAX_POINT] = 0;
+    assert_alpha_err(env.register_vessel(args), "InvalidParameter");
+
+    env.register_vessel(env.scrubber_vessel_args()).unwrap();
+    assert_eq!(env.vessel_state().daily_max_fuel_kg(), SCRUBBER_DAILY_MAX_KG);
+    assert_eq!(env.pool_state().vessel_count, 1);
+
+    // Device kinds 0..=2 remain baseline vessels.
+    for device_kind in 0u8..=2 {
+        env.imo += 1;
+        let mut args = env.vessel_args();
+        args.device_kind = device_kind;
+        env.register_vessel(args).unwrap();
+    }
+}
+
+#[test]
+fn submit_rejects_fuel_above_daily_maximum() {
+    let mut env = Env::new(legacy_token_program());
+    env.create_pool(pool_args()).unwrap();
+    env.register_vessel(env.scrubber_vessel_args()).unwrap();
+
+    // 40,000 kg/day: a 24 h segment may report at most 40,000 kg.
+    assert_alpha_err(
+        env.submit_voyage(voyage_args(1, vec![report(1300, 240, 4001, 2)])),
+        "FuelExceedsDailyMax",
+    );
+    // A 12 h segment at most 20,000 kg; a 23.9 h segment at most 39,833 kg.
+    assert_alpha_err(
+        env.submit_voyage(voyage_args(1, vec![report(1300, 120, 2001, 2)])),
+        "FuelExceedsDailyMax",
+    );
+    assert_alpha_err(
+        env.submit_voyage(voyage_args(1, vec![report(1300, 239, 3984, 2)])),
+        "FuelExceedsDailyMax",
+    );
+    // The bound is physical and also covers segments with the scrubber off
+    // and segments without hours.
+    assert_alpha_err(
+        env.submit_voyage(voyage_args(
+            1,
+            vec![report(1300, 240, 4001, SCRUBBER_OFF_FLAG)],
+        )),
+        "FuelExceedsDailyMax",
+    );
+    assert_alpha_err(
+        env.submit_voyage(voyage_args(
+            1,
+            vec![report(1300, 240, 3000, 0), report(1300, 0, 1, 0)],
+        )),
+        "FuelExceedsDailyMax",
+    );
+    assert_eq!(env.vessel_state().voyage_count, 0);
+
+    // Exactly at the bound on every segment.
+    env.submit_voyage(voyage_args(
+        1,
+        vec![
+            report(1300, 240, 4000, 2),
+            report(1300, 120, 2000, 2),
+            report(1300, 239, 3983, 2),
+            report(1300, 0, 0, 2),
+        ],
+    ))
+    .unwrap();
+}
+
+#[test]
+fn submit_validates_fuel_grade_and_hours_against_duration() {
+    let mut env = Env::new(legacy_token_program());
+    env.create_pool(pool_args()).unwrap();
+    env.register_vessel(env.scrubber_vessel_args()).unwrap();
+
+    for grade in [FuelGrade::Lfo, FuelGrade::MdoMgo, FuelGrade::Lng] {
+        let mut args = voyage_args(1, scrubber_voyage());
+        args.fuel_grade = grade;
+        assert_alpha_err(env.submit_voyage(args), "InvalidFuelGrade");
+    }
+
+    // 1,075 × 0.1 h reported. A voyage of 1,064 × 0.1 h is 1.03% shorter.
+    let mut args = voyage_args(1, scrubber_voyage());
+    assert_eq!(args.hours_at_sea_x10, 1_075);
+    args.arrival_ts = args.departure_ts + 1_064 * 360;
+    assert_alpha_err(env.submit_voyage(args), "ReportMismatch");
+
+    // Within the 1% rounding tolerance: 1,075 ≤ 1,065 × 1.01 = 1,075.65.
+    let mut args = voyage_args(1, scrubber_voyage());
+    args.arrival_ts = args.departure_ts + 1_065 * 360;
+    env.submit_voyage(args).unwrap();
+
+    // Port time makes the voyage longer than the hours at sea.
+    let mut args = voyage_args(2, scrubber_voyage());
+    args.arrival_ts += 86_400;
+    env.submit_voyage(args).unwrap();
+}
+
+/// A scrubber vessel registered before the daily maximum existed has zeroed
+/// curves. It keeps working without the per-segment bound.
+#[test]
+fn scrubber_vessel_without_daily_maximum_is_not_bounded() {
+    let (mut env, _a, _b) = active_scrubber_pool();
+    env.clear_vessel_baseline();
+    assert_eq!(env.vessel_state().daily_max_fuel_kg(), 0);
+
+    // 60,000 kg in 24 h is above the 40,000 kg/day the helper registers.
+    let reports = vec![report(1300, 240, 6000, 2), report(1300, 240, 3000, 2)];
+    env.submit_voyage(voyage_args(1, reports)).unwrap();
+    env.verify_with_fuel_prices(1, VLSFO_PRICE, HSFO_PRICE).unwrap();
+    let voyage = env.voyage_state(1);
+    assert_eq!(voyage.valid_days, 2);
+    assert_eq!(voyage.actual_fuel_kg, 90_000);
+    assert_eq!(voyage.fuel_saving_krw, 18_309_577);
+    assert_eq!(voyage.payable_krw, SCRUBBER_PAYABLE_KRW);
+    env.settle_voyage(1).unwrap();
+    assert_eq!(env.voyage_state(1).status, VoyageStatus::Settled);
+
+    // The other input checks still apply to it.
+    let mut args = voyage_args(2, scrubber_voyage());
+    args.fuel_grade = FuelGrade::Lfo;
+    assert_alpha_err(env.submit_voyage(args), "InvalidFuelGrade");
 }

@@ -75,7 +75,7 @@ import {
   type VesselAccount,
   type VoyageAccount,
 } from "./program.ts";
-import { DEVICE_KIND_SCRUBBER } from "./reference/savings.ts";
+import { DAILY_MAX_POINT, DEVICE_KIND_SCRUBBER } from "./reference/savings.ts";
 import { ExpiredError, Rpc, describeTx, investorTierName, type DescribedTx } from "./rpc.ts";
 import { pendingVoyageView, poolStatus, vesselView, voyageView } from "./views.ts";
 
@@ -221,6 +221,12 @@ export function submitVoyageArgs(input: VoyageFixture["program_input"]) {
       beaufort: report.beaufort,
     })),
   };
+}
+
+function scrubberSlot(vessel: VesselFixture): typeof ZERO_CURVE {
+  const fuelKgPerDay = [...ZERO_CURVE.fuelKgPerDay];
+  fuelKgPerDay[DAILY_MAX_POINT] = vessel.daily_max_fuel_kg ?? 0;
+  return { ...ZERO_CURVE, fuelKgPerDay };
 }
 
 function isScrubber(vessel: VesselFixture | undefined): boolean {
@@ -559,7 +565,7 @@ export function createChainService(config: ChainConfig): ChainService {
   }
 
   async function createSession(investorAddressText: string, options?: SessionOptions): Promise<SessionInfo> {
-    const template = POOL_TEMPLATES[options?.template ?? "greenRetrofit"];
+    const template = POOL_TEMPLATES[options?.template ?? "baseline"];
     const visitor = pubkey(investorAddressText, "투자자");
     // A server-held key as the visitor would mix the visitor's holdings with a role or a preset investor.
     if (Object.values(keys).some((key) => key.publicKey.equals(visitor))) {
@@ -664,10 +670,12 @@ export function createChainService(config: ChainConfig): ChainService {
           charterer,
           dataProvider: keys.dataProvider.publicKey,
           verifier: keys.verifier.publicKey,
-          // A scrubber vessel has no baseline: the two slots are zero-filled.
+          // A scrubber vessel has no baseline: the two slots are zero-filled,
+          // except for the last point of the first one, where the program
+          // reads the vessel's daily maximum consumption.
           baseline:
             vessel.baseline.length === 0
-              ? [ZERO_CURVE, ZERO_CURVE]
+              ? [scrubberSlot(vessel), ZERO_CURVE]
               : vessel.baseline.map((curve) => ({
                   minSpeedCentikn: curve.min_speed_centikn,
                   stepCentikn: curve.step_centikn,
@@ -731,6 +739,8 @@ export function createChainService(config: ChainConfig): ChainService {
         institution: party(institution, TIER_PROFESSIONAL, institutionUnits),
       },
       setupTransactions: [...wave1, ...wave2],
+      template: template.key,
+      method: template.method,
       slot: Math.max(...wave2.map((tx) => tx.slot)),
     };
   }

@@ -60,8 +60,12 @@ pub fn handle_verify_voyage(
     let baseline = vessel.baseline[voyage.loading_condition as usize];
     let (totals, result) = if vessel.uses_price_spread() {
         // Here `fuel_price_krw_per_tonne` is the low-sulphur (VLSFO) price
-        // and `eua_price_krw_per_tonne` the high-sulphur (HSFO) price. Any
-        // pair is accepted: a closed or inverted spread yields zero.
+        // and `eua_price_krw_per_tonne` the high-sulphur (HSFO) price. A
+        // closed or inverted spread is valid and yields zero.
+        require!(
+            fuel_price_krw_per_tonne > 0 && eua_price_krw_per_tonne > 0,
+            AlphaError::InvalidPrice
+        );
         let totals = math::price_spread_totals(vessel.min_hours_x10, &voyage.noon_reports)
             .ok_or(AlphaError::MathOverflow)?;
         let result = math::compute_price_spread_saving(

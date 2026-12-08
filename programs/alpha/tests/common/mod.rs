@@ -13,7 +13,7 @@ use {
             bpf_loader_upgradeable, instruction::Instruction, program_pack::Pack,
             system_instruction, system_program,
         },
-        AccountDeserialize, InstructionData, ToAccountMetas,
+        AccountDeserialize, AccountSerialize, InstructionData, ToAccountMetas,
     },
     anchor_spl::{
         associated_token::{
@@ -44,6 +44,8 @@ pub const V1_PROGRAM: &[u8] = include_bytes!("../fixtures/alpha-v1.so");
 /// Low-sulphur (VLSFO) and high-sulphur (HSFO) fuel prices, KRW per tonne.
 pub const VLSFO_PRICE: u64 = 1_062_286;
 pub const HSFO_PRICE: u64 = 803_677;
+/// Daily maximum consumption registered for the test scrubber vessel.
+pub const SCRUBBER_DAILY_MAX_KG: u32 = 40_000;
 /// Payable of `scrubber_voyage` at these prices (see `math.rs` tests).
 pub const SCRUBBER_PAYABLE_KRW: u64 = 14_647_661;
 
@@ -274,6 +276,29 @@ impl Env {
         self.tkrw = mint.pubkey();
     }
 
+    /// Zeroes both baseline curves of the current vessel in place: the
+    /// state of a scrubber vessel registered before the daily maximum existed.
+    pub fn clear_vessel_baseline(&mut self) {
+        let address = self.vessel();
+        let mut account = self.svm.get_account(&address).unwrap();
+        let mut vessel = self.vessel_state();
+        for curve in vessel.baseline.iter_mut() {
+            *curve = BaselineCurve {
+                min_speed_centikn: 0,
+                step_centikn: 0,
+                fuel_kg_per_day: [0; CURVE_POINTS],
+                fit_a_micro: 0,
+                fit_n_milli: 0,
+                fit_r2_bps: 0,
+                baseline_days: 0,
+            };
+        }
+        let mut data = Vec::new();
+        vessel.try_serialize(&mut data).unwrap();
+        account.data[..data.len()].copy_from_slice(&data);
+        self.svm.set_account(address, account).unwrap();
+    }
+
     /// Replaces the program code in place, as an upgrade does. Every other
     /// account keeps its data.
     pub fn replace_program(&mut self, bytes: &[u8]) {
@@ -281,7 +306,7 @@ impl Env {
     }
 
     /// Scrubber vessel (price spread method) under `self.imo`. The baseline
-    /// curves are unused and left zeroed.
+    /// curves are unused and zeroed except for the daily maximum slot.
     pub fn scrubber_vessel_args(&self) -> RegisterVesselArgs {
         let zero_curve = BaselineCurve {
             min_speed_centikn: 0,
@@ -292,10 +317,12 @@ impl Env {
             fit_r2_bps: 0,
             baseline_days: 0,
         };
+        let mut laden = zero_curve;
+        laden.fuel_kg_per_day[DAILY_MAX_POINT] = SCRUBBER_DAILY_MAX_KG;
         RegisterVesselArgs {
             name: "MV Busan Scrubber".to_string(),
             device_kind: DEVICE_KIND_SCRUBBER,
-            baseline: [zero_curve, zero_curve],
+            baseline: [laden, zero_curve],
             max_beaufort: 0,
             min_hours_x10: 230,
             bau_bps: 500,

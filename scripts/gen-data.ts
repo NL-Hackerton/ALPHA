@@ -28,6 +28,7 @@ import {
   LOADING_CONDITION_INDEX,
   computePriceSpreadSavings,
   computeSavings,
+  withinDailyMax,
   type FuelGrade,
   type LoadingCondition,
   type PriceSpreadPrices,
@@ -367,6 +368,10 @@ const VESSELS: VesselSpec[] = [
 const SCRUBBER_EQUIVALENCE_BPS = 420;
 /** Metering error of the fuel mass flow meter. [assumption, data/README.md 8] */
 const SCRUBBER_METERING_ERROR_BPS = 100;
+// Physical upper bound on daily consumption, registered on chain: a report
+// row above it is rejected. Main engine of about 16,800 kW at full load,
+// 175 g/kWh, 24 h = 70.6 t, rounded up. [assumption, data/README.md 8]
+const SCRUBBER_DAILY_MAX_FUEL_KG = 75_000;
 // Share of the price-spread benefit the charterer pays over. There is no
 // standard practice; 50:50 is one of the terms seen. [assumption, data/README.md 8]
 const SCRUBBER_CHARTERER_SHARE_BPS = 5000;
@@ -851,6 +856,9 @@ function buildScrubber(spreadPrices: PriceSpreadPrices, priceDate: number): { ve
     writeText(`voyages/${key}.csv`, csv);
 
     const noonReports = generated.rows.map(toScrubberProgramUnits);
+    if (!noonReports.every((report) => withinDailyMax(report, SCRUBBER_DAILY_MAX_FUEL_KG))) {
+      throw new Error(`voyage ${key}: a segment burns more than the daily maximum`);
+    }
     const fuelConsumedKg = noonReports.reduce((sum, r) => sum + r.fuel_10kg * 10, 0);
     const hoursAtSeaX10 = noonReports.reduce((sum, r) => sum + r.hours_x10, 0);
     const distanceNmX10 = generated.rows.reduce((sum, r) => sum + Math.round(r.distance_nm * 10), 0);
@@ -956,6 +964,9 @@ function buildScrubber(spreadPrices: PriceSpreadPrices, priceDate: number): { ve
       fuel_grade_note_ko: spec.fuel_grade_note_ko,
       roles: ROLES,
       min_hours_x10: MIN_HOURS_X10,
+      daily_max_fuel_kg: SCRUBBER_DAILY_MAX_FUEL_KG,
+      daily_max_fuel_note_ko:
+        "[가정] 일 최대 소모량 75,000 kg. 주기관 약 16,800 kW가 전부하로 24시간 돌 때의 소모량(175 g/kWh 기준 약 70.6 t)을 올림한 값이다. 이보다 많은 구간 소모량은 운항보고 제출에서 거절된다.",
       // bau_bps and uncertainty_bps carry the two coefficients of the price-spread method.
       bau_bps: SCRUBBER_EQUIVALENCE_BPS,
       bau_note_ko:

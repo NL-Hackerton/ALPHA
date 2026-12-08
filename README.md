@@ -107,13 +107,18 @@ flowchart LR
 
 ```
 Q(대상 소모량, kg) = Σ 가동·유효 구간의 고유황유 소모량
+차액               = floor(max(0, Q × VLSFO 가격(원/t) × (10000 − bau_bps) − Q × HSFO 가격(원/t) × 10000) / 10^7)
+가격차 절감액       = floor(차액 × (10000 − uncertainty_bps) / 10000)
+지급액              = floor(가격차 절감액 × charterer_share_bps / 10000)
+
+표시용(저장하지 않고 금액 식에 쓰지 않는다)
 대체 연료비         = floor(Q × VLSFO 가격(원/t) × (10000 − bau_bps) / 10^7)
 실제 연료비         = floor(Q × HSFO 가격(원/t) / 1000)
-가격차 절감액       = floor(max(0, 대체 연료비 − 실제 연료비) × (10000 − uncertainty_bps) / 10000)
-지급액              = floor(가격차 절감액 × charterer_share_bps / 10000)
 ```
 
-이 방식에서 `bau_bps`는 등가 보정 계수, `uncertainty_bps`는 계량 오차 보수 계수다. 곱셈을 모두 한 뒤 나누고 각 줄은 한 번만 내림한다. `verify_voyage`의 두 가격 인자는 VLSFO 가격과 HSFO 가격으로 해석된다([4절](#4-온체인-설계)의 명령 표).
+이 방식에서 `bau_bps`는 등가 보정 계수, `uncertainty_bps`는 계량 오차 보수 계수다. 차액은 두 연료비를 각각 내림해 빼지 않고 나누기 전의 차이를 한 번만 내림한다. 그래서 표시용 대체 연료비와 실제 연료비의 차는 차액과 같거나 1원 크다. `verify_voyage`의 두 가격 인자는 VLSFO 가격과 HSFO 가격으로 해석되고 둘 다 0보다 커야 한다([4절](#4-온체인-설계)의 명령 표).
+
+지급액이 신고 소모량에 비례하므로 입력을 다음과 같이 막는다. 스크러버 선박은 일 최대 소모량(kg/24시간)을 등록하고, `submit_voyage`는 모든 구간에서 소모량이 `일 최대 소모량 × 시간 ÷ 24` 이하인지 본다(`FuelExceedsDailyMax`). 구간 시간의 합은 항차 기간을 넘을 수 없고(`ReportMismatch`), 항차의 연료 등급은 HFO여야 한다(`InvalidFuelGrade`).
 
 검산 예시는 모의 항차 `9900041-1`이다. 알파 라온(모의), 케이프사이즈 벌크선, 전 구간 스크러버 가동. 값은 `data/vessels.json`과 `data/expected.json`에서 가져왔다.
 
@@ -123,12 +128,11 @@ Q(대상 소모량, kg) = Σ 가동·유효 구간의 고유황유 소모량
 | 계수 | `bau_bps` 420, `uncertainty_bps` 100, `charterer_share_bps` 5000 | |
 | 가격(기준일 2026-12-04) | VLSFO 1,062,286원/t, HSFO 803,677원/t | |
 | 대상 소모량 Q | 유효 13구간의 고유황유 소모량 합 | 525,330 kg |
-| 대체 연료비 | floor(525,330 × 1,062,286 × 9,580 / 10^7) | 534,612,574원 |
-| 실제 연료비 | floor(525,330 × 803,677 / 1,000) | 422,195,638원 |
-| 가격차 절감액 | floor((534,612,574 − 422,195,638) × 9,900 / 10,000) | 111,292,766원 |
+| 차액 | floor((525,330 × 1,062,286 × 9,580 − 525,330 × 803,677 × 10,000) / 10^7) | 112,416,936원 |
+| 가격차 절감액 | floor(112,416,936 × 9,900 / 10,000) | 111,292,766원 |
 | 지급액 | floor(111,292,766 × 5,000 / 10,000) | 55,646,383원 |
 
-같은 선박의 항차 3은 스크러버 고장으로 전 구간이 미가동이어서 대상 소모량과 지급액이 0이다.
+표시용 대체 연료비는 534,612,574원, 실제 연료비는 422,195,638원이다. 같은 선박의 항차 2(일부 구간 미가동)는 절감액 108,600,114원, 지급액 54,300,057원이고, 항차 3은 스크러버 고장으로 전 구간이 미가동이어서 대상 소모량과 지급액이 0이다.
 
 ### 기준선 방식(에너지 절감 설비)
 
@@ -179,7 +183,7 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 | 프로그램 | `programs/alpha/src/math.rs`(기준선 방식 `voyage_totals`·`compute_saving`, 가격차 방식 `price_spread_totals`·`compute_price_spread_saving`) | Rust `u128` 정수 |
 | 참조 구현 | `scripts/lib/savings.ts`(`computeSavings`, `computePriceSpreadSavings`), 웹은 그 사본 `web/src/chain/reference/savings.ts` | TypeScript BigInt |
 
-두 구현은 같은 순서의 정수 연산을 한다. 기준선 방식은 `programs/alpha/tests/data_crosscheck.rs`가 `data/`의 선박 3척과 항차 7건을 프로그램에 그대로 넣고, 항차 계정에 저장된 11개 값이 `data/expected.json`(참조 구현의 결과)과 1 단위까지 같은지 비교한다. 가격차 방식은 `programs/alpha/tests/price_spread.rs`가 입력 6건(정상, 일부 미가동, 전 구간 미가동, 가격차 역전, 손익분기 경계, 소액 반올림)의 온체인 결과를 참조 구현의 결과와 필드별로 비교한다. 웹 화면은 체인에서 읽은 값으로 참조 구현을 다시 돌려 "참조 구현 일치"를 표시한다.
+두 구현은 같은 순서의 정수 연산을 한다. 기준선 방식은 `programs/alpha/tests/data_crosscheck.rs`가 `data/`의 선박 3척과 항차 7건을 프로그램에 그대로 넣고, 항차 계정에 저장된 11개 값이 `data/expected.json`(참조 구현의 결과)과 1 단위까지 같은지 비교한다. 가격차 방식은 `programs/alpha/tests/price_spread.rs`가 `tests/fixtures/price_spread_vectors.json`의 입력들에 대한 온체인 결과를 참조 구현의 결과와 필드별로 비교한다. 웹 화면은 체인에서 읽은 값으로 참조 구현을 다시 돌려 "참조 구현 일치"를 표시한다.
 
 ### 실제 자료로 확인한 것
 
@@ -209,7 +213,7 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 
 ## 4. 온체인 설계
 
-프로그램은 Anchor 1.1.2로 썼고 명령 12개, 계정 5종, 이벤트 13종, 오류 33종이다. 계정 필드, PDA 시드, 명령별 계정 표, 이벤트, 오류 코드는 [docs/PROGRAM.md](docs/PROGRAM.md)에 있다.
+프로그램은 Anchor 1.1.2로 썼고 명령 12개, 계정 5종, 이벤트 13종, 오류 35종이다. 계정 필드, PDA 시드, 명령별 계정 표, 이벤트, 오류 코드는 [docs/PROGRAM.md](docs/PROGRAM.md)에 있다.
 
 ### 계정
 
@@ -231,8 +235,8 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 | `approve_investor` | 계좌관리기관 | 지갑의 적격 여부와 투자자 구분을 정한다. 다시 호출해 해제한다 |
 | `subscribe` | 투자자 + 계좌관리기관 | 청약 대금을 청약 금고로 옮기고 명부에 좌수를 반영한다 |
 | `activate_pool` | 운영자 | 청약을 닫고 청약 대금을 설비 대금 수령 계정으로 보낸다 |
-| `submit_voyage` | 데이터 제공자 | 항차 요약과 noon report, 원본 파일 해시를 기록한다. 스크러버 선박은 구간마다 미가동 표시를 함께 낸다 |
-| `verify_voyage` | 검증기관 | 승인하면 절감액과 지급액을 산정해 저장한다. 반려하면 사유 코드를 남긴다. 가격 인자 `fuel_price_krw_per_tonne`, `eua_price_krw_per_tonne`는 기준선 방식에서 연료 가격과 EUA 가격, 가격차 방식에서 VLSFO 가격과 HSFO 가격으로 해석된다 |
+| `submit_voyage` | 데이터 제공자 | 항차 요약과 noon report, 원본 파일 해시를 기록한다. 스크러버 선박은 구간마다 미가동 표시를 함께 내고, 구간별 소모량 상한·시간 합·연료 등급 검사를 받는다 |
+| `verify_voyage` | 검증기관 | 승인하면 절감액과 지급액을 산정해 저장한다. 반려하면 사유 코드를 남긴다. 가격 인자 `fuel_price_krw_per_tonne`, `eua_price_krw_per_tonne`는 기준선 방식에서 연료 가격(0 불가)과 EUA 가격, 가격차 방식에서 VLSFO 가격과 HSFO 가격(둘 다 0 불가)으로 해석된다 |
 | `settle_voyage` | 용선자 | 지급액을 입금하고 수수료, 준비금, 투자자, 선주로 나눈다 |
 | `claim` | 투자자 | 보유 좌수에 비례한 분배금을 분배 금고에서 받는다 |
 | `transfer_units` | 보내는 투자자 + 계좌관리기관 | 법적 장부의 명의 변경을 명부에 반영한다 |
@@ -250,6 +254,11 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 | 승인된 적 없는 지갑으로 명의를 옮긴다 | Anchor `AccountNotInitialized` (3012) |
 | 지갑이 명부 단위를 Token-2022 프로그램으로 직접 보낸다 | Token-2022 `AccountFrozen` (17) |
 | 스크러버가 아닌 선박의 운항보고에 스크러버 미가동 표시를 넣는다 | `InvalidBeaufort` (6019) |
+| 스크러버 선박의 구간 소모량이 일 최대 소모량 × 시간 ÷ 24를 넘는다 | `FuelExceedsDailyMax` (6033) |
+| 스크러버 선박의 구간 시간 합이 항차 기간을 넘는다 | `ReportMismatch` (6006) |
+| 가격차 방식 항차의 연료 등급이 HFO가 아니다 | `InvalidFuelGrade` (6034) |
+| 가격차 방식의 검증에서 두 가격 가운데 0이 있다 | `InvalidPrice` (6023) |
+| 설비 분류 코드가 0~3 밖이거나 스크러버 선박의 일 최대 소모량이 0이다 | `InvalidParameter` (6022) |
 | 항차를 순번을 건너뛰어 제출한다 | `InvalidVoyageNumber` (6020) |
 | noon report 합계가 항차 요약과 1% 넘게 다르다 | `ReportMismatch` (6006) |
 | 등록된 데이터 제공자·검증기관·용선자가 아닌 키로 서명한다 | `UnauthorizedProvider` (6005), `UnauthorizedVerifier` (6007), `UnauthorizedCharterer` (6012) |
@@ -277,16 +286,18 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 
 ### 세션 풀의 구성
 
-`새 데모 시작`을 누르면 방문자 전용 풀이 만들어진다. 수수료와 계정 임대료는 릴레이어가 낸다(트랜잭션 수와 비용은 [6절](#6-온체인-증거)).
+`새 데모 시작`을 누르면 방문자 전용 풀이 만들어진다. 풀은 두 가지 가운데 고른다. 기준선 방식의 절감 설비 풀과 가격차 방식의 "스크러버 리스 풀"이다(`POST /api/session`의 `template` 값 `baseline`, `priceSpread`). 수수료와 계정 임대료는 릴레이어가 낸다. 세션의 트랜잭션 수와 비용은 [6절](#6-온체인-증거)과 `docs/TX-LINKS.md`에 있다.
 
-| 항목 | 값 |
-|---|---|
-| 풀 | 모의 선박 3척(로터세일, 공기윤활, PBCF), 목표 471,000좌, 1좌 10,000원 |
-| 선청약 | 전문투자자 463,500좌(한도 미적용), 일반투자자 B 2,500좌. 풀 잔여 5,000좌 |
-| 방문자 | 일반투자자로 적격 승인된 지갑, tKRW 50,000,000원, 1인 한도 30,000,000원(3,000좌) |
-| 상대 지갑 | 일반투자자 B(500좌까지 받을 수 있다), 적격 해제 지갑, 미승인 지갑 |
-| 항차 | 미제출 상태의 모의 항차 7건. 용선자 계정에는 전 항차의 지급액만큼 tKRW가 들어 있다 |
-| 유지 | 세션 쿠키는 7일간 유효하다. 세션 생성은 접속 주소당 하루 20회, 서버 전체로 시간당 30회까지다 |
+| 항목 | 절감 설비 풀(기준선 방식) | 스크러버 리스 풀(가격차 방식) |
+|---|---|---|
+| 풀 | 모의 선박 3척(로터세일, 공기윤활, PBCF), 목표 471,000좌 | 모의 스크러버 선박 1척, 목표 397,000좌 |
+| 항차 | 미제출 상태의 모의 항차 7건 | 미제출 상태의 모의 항차 3건(전 구간 가동, 일부 미가동, 고장으로 전 구간 미가동) |
+| 선청약 | 전문투자자(한도 미적용)와 일반투자자 B 2,500좌. 풀 잔여 5,000좌 | 같음 |
+| 방문자 | 일반투자자로 적격 승인된 지갑, tKRW 50,000,000원, 1인 한도 30,000,000원(3,000좌). 1좌 10,000원 | 같음 |
+| 상대 지갑 | 일반투자자 B(500좌까지 받을 수 있다), 적격 해제 지갑, 미승인 지갑 | 같음 |
+| 용선자 | 전 항차의 지급액만큼 tKRW가 들어 있다 | 같음 |
+
+세션 쿠키는 7일간 유효하다. 세션 생성은 접속 주소당 하루 20회, 서버 전체로 시간당 30회까지다.
 
 세션이 없을 때는 기준 풀이 보인다. 기준 풀은 전 흐름을 미리 거친 조회용 풀이며 두 개다. 기준선 방식의 풀은 항차 7건 가운데 5건이 정산, 1건이 검증 후 미정산, 1건이 반려 상태다. 가격차 방식의 풀 "부산 스크러버 리스 1호(모의)"는 스크러버 선박 1척의 항차 3건이 모두 정산 상태다(전 구간 가동, 일부 미가동, 고장으로 전 구간 미가동).
 
@@ -296,7 +307,7 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 |---|---|---|---|
 | 1 | 개요 `/` | 없음 | 기준 풀의 검증 절감 누계, 총량 대사, EU MRV 공개값(실제 공개 데이터) |
 | 1-1 | 풀 표시줄 | `기준 풀 보기`에서 `부산 스크러버 리스 1호(모의) · 가격차 방식` | 스크러버 항차 3건의 대상 소모량, 대체 연료비와 실제 연료비, 가격차 절감액, 지급액. 고장 항차(항차 3)는 전 구간 미가동으로 지급액 0원 |
-| 2 | 풀 표시줄 | `새 데모 시작` | 대화 상자의 풀 생성, 선박 등록, 적격 승인이 확정으로 바뀐다. 태그가 `내 풀`로 바뀐다 |
+| 2 | 풀 표시줄 | `새 데모 시작`, 풀 선택 | 대화 상자의 풀 생성, 선박 등록, 적격 승인이 확정으로 바뀐다. 태그가 `내 풀`로 바뀐다. 아래 3~14는 절감 설비 풀의 순서다 |
 | 3 | 투자자 `/invest` | 수량 3,001좌로 `청약 반영` | 거절. 1인 한도 30,000,000원 초과(`InvestorCapExceeded`) |
 | 4 | 투자자 | 수량 3,000좌로 `청약 반영` | 확정. 내 계정의 보유 좌수와 tKRW 잔액 |
 | 5 | 계좌관리기관 `/registry` | `풀 활성화` | 풀 상태가 Active로 바뀌고 청약 대금이 선주 계정으로 나간다 |
@@ -312,7 +323,9 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 
 <p>표 4. 데모 순서. 화면 문구는 web/src의 것이다</p>
 
-알파 나래(모의)의 항차 3은 공기윤활 압축기 고장 사례다. 항차 1~3을 차례로 제출한 뒤 항차 3을 승인하면 인정 절감량 0, 지급액 0원으로 확정된다. 세션 풀은 기준선 방식의 선박으로 구성되며, 가격차 방식은 기준 풀에서 조회한다.
+알파 나래(모의)의 항차 3은 공기윤활 압축기 고장 사례다. 항차 1~3을 차례로 제출한 뒤 항차 3을 승인하면 인정 절감량 0, 지급액 0원으로 확정된다.
+
+스크러버 리스 풀을 고르면 같은 화면에서 가격차 방식의 흐름을 직접 돌린다. 순서는 청약 반영 → 풀 활성화 → 운항보고 제출 → 미검증 항차 정산 거절(`VoyageNotVerified`) → 검증 승인 → 지급액 입금 → 청구다. 검증기관 화면에는 기준선 곡선 대신 구간별 소모량과 스크러버 가동 여부, 대상 소모량, 대체 연료비와 실제 연료비, 가격차 절감액이 나온다. 항차 3을 승인하면 전 구간 미가동으로 지급액 0원이 된다.
 
 화면 점검 기록은 [docs/QA-REPORT.md](docs/QA-REPORT.md)에 있다. 화면 전수 점검(폭 6종, 키보드 흐름 포함)은 로컬 검증자에서 했고, 라이브(devnet) 점검은 같은 문서 9절에 있다.
 
@@ -330,42 +343,42 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 |---|---|
 | 클러스터 | Solana devnet |
 | 프로그램 ID | `AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen` ([Solana Explorer](https://explorer.solana.com/address/AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen?cluster=devnet)) |
-| 기록 생성 시각(UTC) | 2026-12-08T04:29:03.579Z |
+| 기록 생성 시각(UTC) | 2026-12-08T05:26:51.620Z |
 | 트랜잭션 | 51건(성공 40건, 거절 11건) |
 
 항차 한 건(IMO 9900014의 1항차)의 제출, 검증, 정산, 청구는 다음과 같다.
 
 | 단계 | 명령 | 수수료(lamports) | 연산량(CU) | 서명 |
 |---|---|---|---|---|
-| 운항보고 제출 | `submit_voyage` | 10,000 | 63,888 | [`beZxb2hn…xMsy`](https://explorer.solana.com/tx/beZxb2hnRHxa4PjRdfc7aAPozDMJKSAXnC8Du375CgkCu98cMBrgzuhGxrdjrx7qsK6FhgV5q94pDdhMFCUxMsy?cluster=devnet) |
-| 검증 승인 | `verify_voyage` | 10,000 | 48,539 | [`8KLDSi9F…KWqE`](https://explorer.solana.com/tx/8KLDSi9F2LbYqh3nJi9U93ntS2FEMW1ZWXsbqBYzrMuKAh569VNW8wjD7PbX7jedN9xNfrkUkggW6KmQ9GNKWqE?cluster=devnet) |
-| 정산 | `settle_voyage` | 10,000 | 88,848 | [`5LvNBkkD…dChm`](https://explorer.solana.com/tx/5LvNBkkDy1Gefh2AwQ1Lpk8rbYy6w1ZZQwAQyEGdDHJEbUbtG3R2DBe9pY2AziqWa9rXTr784iw6xT6ewjfPdChm?cluster=devnet) |
-| 분배금 청구 | `claim` | 10,000 | 29,297 | [`3dRQA4VT…S199`](https://explorer.solana.com/tx/3dRQA4VTFQrqGjbfk1uzCniSe8Fuwa1PHPU9KjkJm3CogQvTEPW2pUzZD32vtF4S7B64n7xjDKddcNw6q1YXS199?cluster=devnet) |
-| 검증과 정산의 합 | | 20,000 | 137,387 | |
+| 운항보고 제출 | `submit_voyage` | 10,000 | 56,421 | [`4yuoPvT5…H5pm`](https://explorer.solana.com/tx/4yuoPvT5nWhhG2j2xxGwJPCM21twViFWCwJD4rLdFPaUPy6YZdPa7wJA2xWYfVsv9DKpkwPmj7Bvn272iMG5H5pm?cluster=devnet) |
+| 검증 승인 | `verify_voyage` | 10,000 | 48,538 | [`58j8qyyb…YtNd`](https://explorer.solana.com/tx/58j8qyybFxJ4PLqUKQrS6Y7vHSzzPMYnED9aUZ8Ps2hYpkoWsemDEzBJE6HKa7L2eT1sjasaU5xWgh3mxuooYtNd?cluster=devnet) |
+| 정산 | `settle_voyage` | 10,000 | 88,848 | [`29mwUMa8…DHXN`](https://explorer.solana.com/tx/29mwUMa8LavVRUtxqohnUnhqgdR8oAYMfezS7BtzrJm665c7ZyfryJNuj9LxBpUQvS7rNNJ1K7g2ozjv7ERDDHXN?cluster=devnet) |
+| 분배금 청구 | `claim` | 10,000 | 24,797 | [`42LHye9h…2YUC`](https://explorer.solana.com/tx/42LHye9hUVsFwhMA8uqveUYnuYx3mCdx4SmD3cqX8VojorJQNzq5MkLKAayjKGZfVJY6Rh5Q5t56HPMqtsJV2YUC?cluster=devnet) |
+| 검증과 정산의 합 | | 20,000 | 137,386 | |
 
 가격차 방식(스크러버) 풀 부산 스크러버 리스 1호(모의)의 항차는 다음과 같다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이고, 산정에 쓴 가격차는 258,609원/t이다.
 
 | 항차 | 대상 소모량 Q(kg) | 인정 대상 소모량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |
 |---|---|---|---|---|---|---|---|
-| 9900041-1 | 525,330 | 520,076 | 55,646,383 | 38,179 | 83,601 | [`52rHKDLt…Kvf4`](https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet) | [`Ygy7qHAZ…5f1k`](https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet) |
-| 9900041-2 | 512,620 | 507,493 | 54,300,057 | 40,883 | 86,230 | [`4mEhNA3K…Tpuo`](https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet) | [`4RybV2Jh…pm4G`](https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet) |
-| 9900041-3 | 0 | 0 | 0 | 41,620 | 75,660 | [`3e5nnUtP…VsGh`](https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet) | [`PWha8uLW…jKGz`](https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet) |
+| 9900041-1 | 525,330 | 520,076 | 55,646,383 | 38,168 | 83,671 | [`3iuHn1kP…adJB`](https://explorer.solana.com/tx/3iuHn1kP9DcSfR9j4outTcBU2MEV9metYjvLA83ErxW5T3quuKBfaZVNT4EkhgWnL71T7wdqaxGb4G8rb2V4adJB?cluster=devnet) | [`3LRtJWMa…j8hu`](https://explorer.solana.com/tx/3LRtJWMa38sG9W56iBshiWjDTvqcQqFhKRZ1qpiBht6r7K7r8tCAGGMMYRXCrXjvBA5EGiUUwdpiabp8cXUNj8hu?cluster=devnet) |
+| 9900041-2 | 512,620 | 507,493 | 54,300,057 | 40,872 | 86,300 | [`x5io6qBk…PqF3`](https://explorer.solana.com/tx/x5io6qBkMA3GTzaHJkw9R5ekDj75XcHoGz2LHVWoWJXo1DSLHN7uVS8tuhKrpqzr9opT9K2UX8mFzWnfGGzPqF3?cluster=devnet) | [`2SfCmYVU…86NW`](https://explorer.solana.com/tx/2SfCmYVUwZK7Z9HTzveZDb6bgE5XepRchrri1qmtVX2ZsZirN6V6FoeVJxHwkUyS92R2REbBjdzBjdwRoJJR86NW?cluster=devnet) |
+| 9900041-3 | 0 | 0 | 0 | 41,647 | 75,730 | [`ZfnZeh2T…pQSt`](https://explorer.solana.com/tx/ZfnZeh2TnzwypQmBthVQHuGfGMP5r2u5MzrJna2HrZHkKZBdA7kF74cd75cHeKaXT6wQvDT3H5Vj7ZnV3y2pQSt?cluster=devnet) | [`2upnmHsE…m96V`](https://explorer.solana.com/tx/2upnmHsEndGAYBDjEiabJaGzzZyCPw2SY9Fi7kh65wCGyQBNz4fk5yo7MywGSsvDr9votAPowVB5NUwMoeLUm96V?cluster=devnet) |
 
 프로그램이 거절한 트랜잭션은 다음과 같다. 사전 시뮬레이션 없이 보내 서명이 체인에 남는다.
 
 | 상황 | 명령 | 오류 | 사유 | 서명 |
 |---|---|---|---|---|
-| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | [`5hDCQYGP…Vg6y`](https://explorer.solana.com/tx/5hDCQYGPtcDUHE7Zui99ttDeD3DaK9DD73hkuMgsx2HnMKSF57a4mbKtY64PkhXGB7ghqUz8XX6B63FyhpNpVg6y?cluster=devnet) |
-| 기준선 선박의 운항보고에 스크러버 미가동 표시 | `submit_voyage` | `InvalidBeaufort` | 보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시) | [`5fVkCNH5…iBKA`](https://explorer.solana.com/tx/5fVkCNH5JckHcpdHnQT44y3c89CCqnCSSfAU6GecFKss2mXgt89PV7oHqcYAMnBgJjGqfxwG5eTeUANutE4hiBKA?cluster=devnet) |
-| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | [`3GKyDLAH…vGjf`](https://explorer.solana.com/tx/3GKyDLAHTkR2YbJ11BfxuL9KtMbSb8yzYUTnup8RbeHJJR4b4qsYM44mt5v4zAwGFBwFz6oHMmfGjo5C8tzsvGjf?cluster=devnet) |
-| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | [`5JGf6r61…BLQp`](https://explorer.solana.com/tx/5JGf6r61KJzBfc5ujKwbfQDJPFhaVNXH8ndvV1nF3byiw1H4PgC6pTFn86umr9EEAeVKWjWFjpMfsWzsAYCdBLQp?cluster=devnet) |
-| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | [`5AcCyhgY…oSZa`](https://explorer.solana.com/tx/5AcCyhgYXQBA2NVg5wn9FEs3goAumJNbCKZD87JzmAH3iRsAP96jaQRgPxXjZsutyiW9aVEyUHVraBaJ78ZcoSZa?cluster=devnet) |
-| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | [`b1YCpWMQ…HRRR`](https://explorer.solana.com/tx/b1YCpWMQfwMdThCKWEAgjtD8WPccYnP2B6L3Z5fgQ8zE7sRL9VZUVB6tnBxK241ewZbYM6eyWPXCZJV6HxDHRRR?cluster=devnet) |
-| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`4ncTnXh9…Qkjy`](https://explorer.solana.com/tx/4ncTnXh9zziJCxaARt1BiVPmeDNoDyu6MCb6mCsJfgmsGzCjNMduSTLWShJXq8TJveNno6ccZBp8vEToL4BbQkjy?cluster=devnet) |
-| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | [`5BM8NHyJ…VMSh`](https://explorer.solana.com/tx/5BM8NHyJu8K8GZ5Ve3oarBccyyfaEUacUkASiSfexDf1WL5fhVN6rcZaKeFdKZZtuivn4vM9nnq7wgACUE7yVMSh?cluster=devnet) |
-| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | [`5DDiCZE2…MXvc`](https://explorer.solana.com/tx/5DDiCZE2cCbvVbsnWpC3MzfB4We5ELjdke6Z2d34xe2pa7XhUcmnRgCgxe4BSWbPv8LzW4pwCADH9im18CLgMXvc?cluster=devnet) |
-| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`7Qu7MbBo…5YPA`](https://explorer.solana.com/tx/7Qu7MbBowiMfzWrsrekXt5418qNP5B98VBggh6RqtvJaA8dD8c2kw75Crb19zviofamu4jqUepAj88jESC75YPA?cluster=devnet) |
-| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | [`3paEBD9w…32sJ`](https://explorer.solana.com/tx/3paEBD9wfTTccorh21R3r6GC6VxXjj7H3Y4XrkB3BVDado4ftogGhtWXxJZKS5ThA1xu4TimoWo9P4LULJW632sJ?cluster=devnet) |
+| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | [`5QLnd6Q6…7DNe`](https://explorer.solana.com/tx/5QLnd6Q6JqDsjTmjpFH76fpAYZhbYj7ECFmqRyCr6Q47oazXxnEr3pbwDE3zZLyPmDJjM538Tp8mmGy1M8oZ7DNe?cluster=devnet) |
+| 기준선 선박의 운항보고에 스크러버 미가동 표시 | `submit_voyage` | `InvalidBeaufort` | 보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시) | [`cHNTBHF6…kZRi`](https://explorer.solana.com/tx/cHNTBHF6M8MWmGHd1oPv5Kh3Turm2nm8uwNx9PCqqrojLMvZkGfQPQkVSLK7ZhYSwyWoWrojF1iuV5p2Yc2kZRi?cluster=devnet) |
+| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | [`2fxNuX8o…7UXE`](https://explorer.solana.com/tx/2fxNuX8oF8xyK6jMVDHokefck9kLrp6LpQ4rgb9GPSdFJdcbFbQQVHAjFXVsxj7rsECPWEHr51SJBspEXrkv7UXE?cluster=devnet) |
+| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | [`2pE1a7Hg…sGtn`](https://explorer.solana.com/tx/2pE1a7Hga1g4cuqGEVXktcueUuF3KSoYjxxbpZm3S6XnKm54GsaSucAa8aguRGcs8D4HXKshTmi6bSt4WmVfsGtn?cluster=devnet) |
+| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | [`2uNPriZx…LLfv`](https://explorer.solana.com/tx/2uNPriZxip3m19TC1jrXBvdMzkCZcG7BokxEDpapA96hk4tKudJpG7exLdA5zMgpGnTqKL84GgybNQt5UwUCLLfv?cluster=devnet) |
+| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | [`2bYztzUf…u66R`](https://explorer.solana.com/tx/2bYztzUfNbtkBoJp8gZtt7Bva9Q4VqNp2tPoY4nCEtecZH5co7DLGX8PC8pcKaNBL13ML11U9igBBbKKFWcXu66R?cluster=devnet) |
+| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`3HaMoyQs…e4yU`](https://explorer.solana.com/tx/3HaMoyQsAH3Z34XaCpAHVf1PfexskDvbLawcbxC858LHZdywtW7krABKV3Y8wJw1mo43aKpC7N6iBLa3NVjve4yU?cluster=devnet) |
+| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | [`27LBauBR…SG5E`](https://explorer.solana.com/tx/27LBauBRGB5e2fs7ypnSbj98CN44quHSNprKYBgd1w7QaK2AVGBWYDyxWo9ajqkWSfgCUxtbAbxZVbRsfiP2SG5E?cluster=devnet) |
+| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | [`26GQeUA1…KGNk`](https://explorer.solana.com/tx/26GQeUA1b5SN4txshKifPgvneo4YBFkUcELAXm2zygMmTHsoqsQuh8S719mCK2uvLkNcaEJQYbhDqM3EUZY6KGNk?cluster=devnet) |
+| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`4nXawNMU…NNzD`](https://explorer.solana.com/tx/4nXawNMUetJnny1VUUxXMw9V9Hfrixq1Drr7jPACJ6MU1C79nX5pfP61ZQsS6CTzAh5URYtc1RkWbsTdDmcpNNzD?cluster=devnet) |
+| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | [`5tkZPByk…QQ6D`](https://explorer.solana.com/tx/5tkZPByk6HH3TDst8FedC3kZo6qH3ptHfpZGcog89voNw8Zsci2edsbZZhCswnismy4WwNaxfsFeWLAQqS8fQQ6D?cluster=devnet) |
 
 릴레이어가 부담한 비용(수수료와 계정 임대료)은 다음과 같다.
 
@@ -395,7 +408,7 @@ EU MRV 공개본에는 선박별 연간 합계만 있고 항차별·일별 값�
 | 명령 | 하는 일 |
 |---|---|
 | `pnpm gen:data` | `scripts/gen-data.ts`가 고정 시드로 `data/` 아래 모의 파일을 다시 만든다. 같은 명령은 같은 바이트를 낸다 |
-| `pnpm check:data` | 파일을 읽어 회귀와 산정을 다시 하고 조건을 확인한다(377개 확인) |
+| `pnpm check:data` | 파일을 읽어 회귀와 산정을 다시 하고 조건을 확인한다(381개 확인) |
 | `pnpm sync:data` | IDL, 데이터, 참조 구현을 `web/src/chain/`으로 복사한다. `--check`를 붙이면 사본이 낡았는지만 본다 |
 
 `data/mrv-public.json`은 `scripts/mrv-aggregate.py`가 원본 Excel에서 만든다(`pnpm mrv:aggregate <xlsx 경로>`). 원본 파일은 저장소에 넣지 않았고, 스크립트는 SHA-256이 고정값과 다른 파일을 거부한다. 받는 주소와 집계 방법은 `research/mrv-public.md`에 있다.
@@ -419,7 +432,7 @@ pnpm install                 # 루트 스크립트의 의존성
 pnpm --dir web install       # 웹 앱의 의존성
 
 pnpm build:program           # SBPFv3 빌드: target/deploy/alpha.so, target/idl/alpha.json, target/types/alpha.ts
-cargo test -p alpha          # 프로그램 테스트 63건(LiteSVM이 alpha.so를 읽는다)
+cargo test -p alpha          # 프로그램 테스트 68건(LiteSVM이 alpha.so를 읽는다)
 pnpm check:data              # 모의 데이터와 참조 구현 검산
 pnpm sync:data --check       # 웹 쪽 사본이 최신인지 확인
 pnpm --dir web test          # 웹 테스트 14건
@@ -432,15 +445,15 @@ pnpm typecheck               # 루트 스크립트의 형 검사
 
 | 테스트 | 건수 | 내용 |
 |---|---|---|
-| `programs/alpha/src/` 단위 테스트 | 21 | 산정식(기준선 방식, 가격차 방식)과 분배식의 손 계산 대조, 경계값 |
+| `programs/alpha/src/` 단위 테스트 | 22 | 산정식(기준선 방식, 가격차 방식)과 분배식의 손 계산 대조, 경계값 |
 | `tests/data_crosscheck.rs` | 1 | 모의 항차 7건의 온체인 산정값과 참조 구현 기대값의 일치 |
 | `tests/flow.rs` | 10 | 청약부터 청구, 이전, 대사까지의 흐름과 금액 |
 | `tests/rejections.rs` | 24 | 거절 경로와 입력 검증 |
-| `tests/price_spread.rs` | 6 | 가격차 방식(스크러버) 항차의 산정, 참조 구현 대조, 정산과 청구 |
+| `tests/price_spread.rs` | 10 | 가격차 방식(스크러버) 항차의 산정, 입력 검사, 참조 구현 대조, 정산과 청구 |
 | `tests/upgrade.rs` | 1 | 이전 빌드로 만든 계정이 프로그램 교체 뒤에도 그대로 동작하는지 |
 | `web`(`node --test`) | 14 | 표시 형식, 풀 ID 검증, 세션 토큰, 호출 한도와 세션 한도, 요청 출처 검사 |
 
-<p>표 8. 테스트. `cargo test -p alpha`는 63건, `pnpm --dir web test`는 14건이 통과한다</p>
+<p>표 8. 테스트. `cargo test -p alpha`는 68건, `pnpm --dir web test`는 14건이 통과한다</p>
 
 ### 로컬 검증자와 웹 앱
 
@@ -448,7 +461,8 @@ pnpm typecheck               # 루트 스크립트의 형 검사
 pnpm localnet                # 터미널 1: 프로그램을 올린 로컬 검증자(127.0.0.1:8899). 켜 둔다
 pnpm setup:localnet          # 터미널 2: 역할 키, tKRW 민트, 설정 계정, web/.env.local
 pnpm seed:localnet           # 기준 풀 생성(전 흐름을 거친 조회용 풀)
-pnpm e2e:localnet            # 세션 하나를 끝까지 실행하고 단계마다 확인
+pnpm e2e:localnet            # 세션 하나를 끝까지 실행하고 단계마다 확인(스크러버 세션 포함)
+pnpm e2e:spread:localnet     # 스크러버 세션(가격차 방식)만 따로 실행
 pnpm tx-links:localnet       # docs/TX-LINKS.md 생성
 pnpm readme:sync --cluster localnet   # README의 배포·온체인 구간 갱신
 pnpm --dir web dev           # http://localhost:3000
@@ -480,7 +494,7 @@ pnpm --dir web dev           # http://localhost:3000
 |---|---|
 | `programs/alpha/` | Solana 프로그램(Anchor). `src/math.rs`가 산정식과 분배식, `src/instructions/`가 명령 12개, `tests/`가 LiteSVM 테스트 |
 | `web/` | Next.js 웹 앱. `src/app/`이 역할 화면과 API, `src/chain/`이 체인 계층(IDL, 조회, 트랜잭션 조립, 참조 구현), `src/server/`가 세션과 호출 한도 |
-| `scripts/` | 데이터 생성(`gen-data.ts`), 사본 동기화(`sync-data.ts`), 프로그램 빌드(`build-program.sh`), 클러스터 준비(`setup-cluster.ts`, `seed-reference.ts`), 전 흐름 실행(`e2e.ts`), 서명 표와 README 구간 생성(`tx-links.ts`, `readme-sync.ts`), 공개 자료 집계(`mrv-aggregate.py`, `realdata-kamsarmax.py`), 로컬 검증자와 devnet 배포 셸 스크립트 |
+| `scripts/` | 데이터 생성(`gen-data.ts`), 사본 동기화(`sync-data.ts`), 프로그램 빌드(`build-program.sh`), 클러스터 준비(`setup-cluster.ts`, `seed-reference.ts`), 전 흐름 실행(`e2e.ts`, 스크러버 세션은 `e2e-price-spread.ts`), 서명 표와 README 구간 생성(`tx-links.ts`, `readme-sync.ts`), 공개 자료 집계(`mrv-aggregate.py`, `realdata-kamsarmax.py`), 로컬 검증자와 devnet 배포 셸 스크립트 |
 | `data/` | EU MRV 공개값 집계, 가격, 실선 자료 요약, 모의 선박·기준선·항차, 산정 기대값. 설명은 `data/README.md` |
 | `docs/` | 프로그램 규격(`PROGRAM.md`), 서명 표(`TX-LINKS.md`), 화면 점검 기록(`QA-REPORT.md`), 웹 앱 배포 설정(`DEPLOY.md`), 소개서 디자인 기준(`design-reference.md`), 영상 대본(`scripts/`) |
 | `research/` | 절감 설비의 도메인 근거(`domain-esd.md`), 스크러버 가격차와 계약·기록의 근거(`domain-scrubber.md`), EU MRV 공개본 집계 기록(`mrv-public.md`), 공개 실선 자료 검증(`real-noon-validation.md`) |
@@ -495,14 +509,14 @@ pnpm --dir web dev           # http://localhost:3000
 | 법률 검토 전 | 구조와 용어(분배 명부, 계좌관리기관, 일반투자자·전문투자자 구분, 1인 한도)는 법률 자문을 받지 않았다. Solana는 법적 토큰증권 계좌부가 아니며, 온체인 단위는 증권이 아니다 |
 | 현업 검증 전 | 선사, 용선자, 선급, 증권사 실무자의 검토를 받지 않았다. 등장하는 기관 역할은 구조 설명용이며 협의된 곳은 없다 |
 | 항차 데이터 모의 | 선박, 기준선, 항차 운항보고는 두 방식 모두 고정 시드로 만든 모의다. 잡음의 크기, 일별 절감률 변동, 스크러버 가동 구간은 시연용 가정이며 실선 계측값이 아니다 |
-| 가격차는 검증기관 입력 | 가격차 방식의 VLSFO·HSFO 가격은 검증기관이 `verify_voyage`에 넣은 값이다. 프로그램은 가격의 출처를 확인하지 않는다 |
+| 가격과 기준일은 검증기관 입력 | 두 방식 모두 가격(연료, EUA, VLSFO, HSFO)과 가격 기준일은 검증기관이 `verify_voyage`에 넣은 값이다. 프로그램은 0 여부만 보고 가격 지수와 대조하지 않는다 |
+| 일 최대 소모량은 운영자 입력 | 스크러버 선박의 구간별 소모량 상한에 쓰는 일 최대 소모량은 선박을 등록할 때 운영자가 넣는 값이다. 프로그램은 그 값의 근거를 확인하지 않는다 |
 | 유종과 가동 여부는 신고 기록 | 스크러버 가동 여부와 구간별 소모량은 데이터 제공자가 낸 운항보고의 값이다. 벙커 인도서나 EGCS 기록부와의 대조는 프로그램 밖에서 해야 한다 |
 | 실선 검증의 범위 | 기준선 방식을 실제 자료에 적용한 확인은 한 척, 약 57일분뿐이다. 설비를 단 선박의 설치 전후 자료로 검증한 적은 없다 |
 | 원화 토큰 모의 | tKRW는 운영자 키가 발행하는 시험용 토큰이다. 실제 원화나 예금과 연결되지 않는다 |
 | 역할 키를 서버가 보관 | 데모에서는 선주·용선자·데이터 제공자·검증기관·계좌관리기관·운영자 키를 웹 서버가 보관하고 버튼으로 서명한다. 실제 운영에서는 각 기관이 자기 키로 서명해야 한다 |
 | 감사받지 않은 프로그램 | 보안 감사를 받지 않은 시제품이며 시연용이다 |
 | 운항 데이터의 진위 | noon report의 진위는 온체인에서 확인하지 않는다. `report_hash`로 원본 파일과 대조할 수 있을 뿐이다 |
-| 가격 | 외부 가격 오라클이 없다. `verify_voyage`의 연료·EUA 가격은 검증기관이 넣은 값을 그대로 쓴다 |
 | 변경 불가 항목 | 설정 계정을 고치는 명령이 없다. 선박의 역할 키, 기준선, 계수는 등록 뒤 바꿀 수 없다 |
 | 없는 명령 | 준비금 인출, 풀 종료, 활성화되지 않은 풀의 청약 환불, 강제이전, 분배 금고의 내림 잔액 회수 |
 | 서버 메모리의 한도 | 새 세션 한도(IP당 하루 20, 시간당 30)와 세션별 호출 한도는 서버 인스턴스의 메모리에서 세므로 인스턴스마다 따로 적용되고 재시작하면 초기화된다 |

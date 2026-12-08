@@ -28,10 +28,10 @@ import {
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode, type RefObject } from "react";
-import type { TxResult } from "@/chain/contract";
+import type { PoolTemplateName, TxResult } from "@/chain/contract";
 import { count, shortAddress } from "@/lib/format";
 import { usePool } from "@/lib/data";
-import { METHOD_LABELS, NAV_ITEMS } from "@/lib/labels";
+import { METHOD_LABELS, NAV_ITEMS, TEMPLATE_LABELS } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 import { carbonText, Progress } from "./basics";
 import { poolIsSpread } from "./voyage";
@@ -41,6 +41,8 @@ function isCurrent(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" || pathname.startsWith("/voyages") : pathname === href;
 }
 
+const TEMPLATES: PoolTemplateName[] = ["baseline", "priceSpread"];
+
 const SETUP_STEPS = [
   { label: "풀 생성", instructions: ["create_pool", "createPool"] },
   { label: "선박 등록", instructions: ["register_vessel", "registerVessel"] },
@@ -48,7 +50,7 @@ const SETUP_STEPS = [
 ];
 
 function SetupDialog({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }) {
-  const { creating, createError, setupTransactions, dismissSetup } = useSession();
+  const { creating, createError, setupTransactions, setupTemplate, dismissSetup } = useSession();
   const open = creating || createError !== null || setupTransactions !== null;
   const done = setupTransactions !== null;
   const confirmed = (step: (typeof SETUP_STEPS)[number]): TxResult[] =>
@@ -67,6 +69,7 @@ function SetupDialog({ launcher }: { launcher: RefObject<HTMLButtonElement | nul
       // "still creating" check lives in dismissSetup itself.
       onRequestClose={dismissSetup}
     >
+      <p className={styles.setupPool}>{TEMPLATE_LABELS[setupTemplate]}</p>
       <ProgressIndicator vertical className={styles.setupSteps}>
         {SETUP_STEPS.map((step) => (
           <ProgressStep
@@ -111,6 +114,7 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
   // Without a usable session nothing can be changed; starting one is then
   // the main action of every screen.
   const usable = session !== null && !sessionExpired;
+  const startOff = !status || !status.sessionsOpen || creating || busy;
   const { pool } = usePool();
   // Saving method of the pool on screen: known at once for a reference pool,
   // from its vessels for a session pool.
@@ -126,64 +130,86 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
       <Column lg={16} md={8} sm={4}>
         <div className={styles.poolBar}>
           <div className={styles.poolBarLead}>
-          {/* Which pool is shown is unknown until the status answer arrives. */}
-          {status ? (
-            <Tag
-              type={isReference ? "gray" : "blue"}
-              size="md"
-              // Dropped on small screens next to the expiry tag so the bar stays one row tall.
-              className={sessionExpired ? styles.smHide : undefined}
-            >
-              {isReference ? "기준 풀" : "내 풀"}
-            </Tag>
-          ) : null}
-          {/* Dropped on small screens so the bar stays one row tall. */}
-          {poolId ? (
-            <Tag type="outline" size="md" className={styles.smHide}>
-              풀 {shortAddress(poolId)}
-            </Tag>
-          ) : null}
-          {status && !usable ? (
-            <Tag type={sessionExpired ? "red" : "gray"} size="md">
-              {sessionExpired ? "세션 만료" : "세션 없음"}
-            </Tag>
-          ) : null}
-          {method ? (
-            <Tag type="outline" size="md" className={styles.smHide}>
-              {METHOD_LABELS[method]}
-            </Tag>
-          ) : null}
-          {referencePools.length > (isReference ? 1 : 0) ? (
-            <MenuButton label="기준 풀 보기" kind="ghost" size="sm" menuAlignment="bottom-start">
-              {referencePools.map((pool) => (
-                <MenuItem
-                  key={pool.id}
-                  label={`${pool.name} · ${METHOD_LABELS[pool.method]}`}
-                  onClick={() => showReference(pool.id)}
-                />
-              ))}
-            </MenuButton>
-          ) : null}
-          {session && isReference ? (
-            <Button kind="ghost" size="sm" onClick={() => setView("mine")}>
-              내 풀 보기
-            </Button>
-          ) : null}
+            {/* Which pool is shown is unknown until the status answer arrives. */}
+            {status ? (
+              <Tag
+                type={isReference ? "gray" : "blue"}
+                size="md"
+                // Dropped on small screens next to the expiry tag so the bar stays one row tall.
+                className={sessionExpired ? styles.smHide : undefined}
+              >
+                {isReference ? "기준 풀" : "내 풀"}
+              </Tag>
+            ) : null}
+            {/* Dropped on small screens so the bar stays one row tall. */}
+            {poolId ? (
+              <Tag type="outline" size="md" className={styles.smHide}>
+                풀 {shortAddress(poolId)}
+              </Tag>
+            ) : null}
+            {status && !usable ? (
+              <Tag type={sessionExpired ? "red" : "gray"} size="md">
+                {sessionExpired ? "세션 만료" : "세션 없음"}
+              </Tag>
+            ) : null}
+            {method ? (
+              <Tag type="outline" size="md" className={styles.smHide}>
+                {METHOD_LABELS[method]}
+              </Tag>
+            ) : null}
+            {referencePools.length > (isReference ? 1 : 0) ? (
+              <MenuButton label="기준 풀 보기" kind="ghost" size="sm" menuAlignment="bottom-start">
+                {referencePools.map((pool) => (
+                  <MenuItem
+                    key={pool.id}
+                    label={`${pool.name} · ${METHOD_LABELS[pool.method]}`}
+                    onClick={() => showReference(pool.id)}
+                  />
+                ))}
+              </MenuButton>
+            ) : null}
+            {session && isReference ? (
+              <Button kind="ghost" size="sm" onClick={() => setView("mine")}>
+                내 풀 보기
+              </Button>
+            ) : null}
           </div>
           {closed ? (
             <Tag type="red" size="md">
               {closed === "rpc_unavailable" ? "RPC 응답 없음" : "릴레이어 잔액 부족"}
             </Tag>
           ) : null}
-          <Button
-            ref={launcher}
-            kind={status && !usable ? "primary" : "tertiary"}
-            size="sm"
-            disabled={!status || !status.sessionsOpen || creating || busy}
-            onClick={() => void startSession()}
-          >
-            새 데모 시작
-          </Button>
+          <div className={styles.poolBarStart}>
+            {/* The button after it makes a pool of the kind on screen; the menu names
+                the kind. Carbon's menu button does not hydrate from server markup, so
+                it mounts with the status answer, left of the button, which stays put. */}
+            {status ? (
+              <MenuButton
+                label="풀 종류"
+                kind="ghost"
+                size="sm"
+                menuAlignment="bottom-start"
+                disabled={startOff}
+              >
+                {TEMPLATES.map((template) => (
+                  <MenuItem
+                    key={template}
+                    label={TEMPLATE_LABELS[template]}
+                    onClick={() => void startSession(template)}
+                  />
+                ))}
+              </MenuButton>
+            ) : null}
+            <Button
+              ref={launcher}
+              kind={status && !usable ? "primary" : "tertiary"}
+              size="sm"
+              disabled={startOff}
+              onClick={() => void startSession()}
+            >
+              새 데모 시작
+            </Button>
+          </div>
         </div>
       </Column>
     </Grid>
