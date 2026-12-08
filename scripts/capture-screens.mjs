@@ -105,6 +105,8 @@ async function capture({ base, root }) {
   };
 
   await metrics(1.5);
+  // Overlay scrollbars would otherwise be caught while they fade out.
+  await page.cdp("Emulation.setScrollbarsHidden", { hidden: true });
   await open("/");
   await page.click("loc=role:button[name='새 데모 시작']");
   await page.waitForFunction(

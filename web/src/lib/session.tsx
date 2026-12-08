@@ -13,6 +13,7 @@ import {
 import useSWR, { mutate } from "swr";
 import type { ServiceStatus, SessionInfo, TxResult } from "@/chain/contract";
 import { ApiError, getJson, postJson } from "@/lib/api";
+import { noteConfirmed, refreshAll } from "@/lib/refresh";
 import { newInvestorKeypair, saveInvestorKeypair } from "@/lib/wallet";
 
 const SESSION_STORAGE = "alpha.session";
@@ -188,8 +189,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveInvestorKeypair(keypair);
       store(SESSION_STORAGE, JSON.stringify(stored));
       store(VIEW_STORAGE, "mine");
+      noteConfirmed(info.poolId, info.slot);
       setSetupTransactions(info.setupTransactions);
-      await mutate(() => true);
+      // The session exists from here on: the dialog reports the outcome and
+      // can be closed while the screens behind it re-read the new pool,
+      // which takes seconds on a rate-limited RPC.
+      creatingNow.current = false;
+      setCreating(false);
+      void refreshAll();
     } catch (cause) {
       setCreateError(cause instanceof ApiError ? cause.reason : "네트워크 응답 없음");
     } finally {

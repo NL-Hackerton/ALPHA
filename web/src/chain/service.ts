@@ -31,6 +31,8 @@ import type {
   Cluster,
   InvestorView,
   PoolView,
+  ReadMeta,
+  ReadOptions,
   RoleName,
   ServiceStatus,
   SessionInfo,
@@ -200,6 +202,12 @@ function tagWithPool(instruction: TransactionInstruction, pool: PublicKey): Tran
   return instruction;
 }
 
+/** Reference pool records written by scripts/seed-reference.ts; older bundles have no slot. */
+interface BundledRecords {
+  poolId: string;
+  records: (Omit<TxRecord, "slot"> & { slot?: number })[];
+}
+
 interface Boot {
   /** Owner program of the tKRW mint (SPL Token or Token-2022). */
   tokenProgram: PublicKey;
@@ -274,6 +282,7 @@ export function createChainService(config: ChainConfig): ChainService {
       feeLamports: described.feeLamports,
       computeUnits: described.computeUnits,
       error: described.error,
+      slot: described.slot,
     };
   }
 
@@ -281,9 +290,9 @@ export function createChainService(config: ChainConfig): ChainService {
   // signature: those this process sent itself, those a listing fetched, and
   // the reference pool's, which are bundled at seed time.
   const recordCache = new Map<string, TxRecord>();
-  const bundled = (referenceTransactions as Record<string, { poolId: string; records: TxRecord[] } | undefined>)[config.cluster];
+  const bundled = (referenceTransactions as Record<string, BundledRecords | undefined>)[config.cluster];
   if (bundled !== undefined && bundled.poolId === config.referencePoolId) {
-    for (const record of bundled.records) recordCache.set(record.signature, record);
+    for (const record of bundled.records) recordCache.set(record.signature, { ...record, slot: record.slot ?? 0 });
   }
 
   function remember(signature: string, response: VersionedTransactionResponse, described: DescribedTx): TxRecord {
@@ -291,6 +300,7 @@ export function createChainService(config: ChainConfig): ChainService {
       signature,
       explorerUrl: explorerTx(signature),
       blockTime: response.blockTime ?? 0,
+      slot: response.slot,
       instruction: described.instruction,
       label: described.label,
       summary: described.summary,
@@ -367,7 +377,7 @@ export function createChainService(config: ChainConfig): ChainService {
     return rebuildOnExpiry(instructions, signers, async (tx) => {
       if (tx.signature === null || tx.recentBlockhash === undefined) throw new Error("서명되지 않은 트랜잭션");
       const signature = utils.bytes.bs58.encode(tx.signature);
-      const succeeded = await rpc.sendAndWait(tx.serialize(), signature, tx.recentBlockhash);
+      const { succeeded, slot } = await rpc.sendAndWait(tx.serialize(), signature, tx.recentBlockhash);
       if (!succeeded) {
         const response = await rpc.receipt(signature);
         const described = describeTx(response, SESSION_TERMS.investorCapKrw);
@@ -384,6 +394,7 @@ export function createChainService(config: ChainConfig): ChainService {
         feeLamports: null,
         computeUnits: null,
         error: null,
+        slot,
       };
     });
   }
@@ -642,19 +653,20 @@ export function createChainService(config: ChainConfig): ChainService {
         institution: party(institution, TIER_PROFESSIONAL, SESSION_TERMS.institutionUnits),
       },
       setupTransactions: [...wave1, ...wave2],
+      slot: Math.max(...wave2.map((tx) => tx.slot)),
     };
   }
 
-  async function getPool(poolId: string): Promise<PoolView> {
+  async function getPool(poolId: string, options?: ReadOptions): Promise<PoolView> {
     const addresses = poolAddresses(parsePoolId(poolId));
     const vesselKeys = VESSELS.map((vessel) => vesselAddress(addresses.pool, vessel.imo));
     const voyageKeys = VOYAGES.map((voyage) =>
       voyageAddress(vesselAddress(addresses.pool, voyage.imo), voyage.voyage_no),
     );
-    const [{ feeBps }, infos] = await Promise.all([
+    const [{ feeBps }, { infos, slot, stale }] = await Promise.all([
       boot(),
-      rpc.call((connection) =>
-        connection.getMultipleAccountsInfo([
+      rpc.accounts(
+        [
           addresses.pool,
           addresses.securityMint,
           addresses.subscriptionVault,
@@ -662,7 +674,8 @@ export function createChainService(config: ChainConfig): ChainService {
           addresses.reserveVault,
           ...vesselKeys,
           ...voyageKeys,
-        ]),
+        ],
+        options?.minSlot ?? null,
       ),
     ]);
     const [poolInfo, mintInfo, subscriptionInfo, vaultInfo, reserveInfo] = infos;
@@ -687,6 +700,8 @@ export function createChainService(config: ChainConfig): ChainService {
     });
 
     return {
+      slot,
+      stale,
       poolId,
       address: addresses.pool.toBase58(),
       name: pool.name,
@@ -724,35 +739,36 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
-  async function getVoyage(poolId: string, imo: number, voyageNo: number): Promise<VoyageView> {
+  async function getVoyage(poolId: string, imo: number, voyageNo: number, options?: ReadOptions): Promise<VoyageView & ReadMeta> {
     const fixture = requireVoyageFixture(imo, voyageNo);
     const vessel = vesselAddress(poolAddresses(parsePoolId(poolId)).pool, imo);
     const voyage = voyageAddress(vessel, voyageNo);
-    const [vesselInfo, voyageInfo] = await rpc.call((connection) => connection.getMultipleAccountsInfo([vessel, voyage]));
+    const { infos, slot, stale } = await rpc.accounts([vessel, voyage], options?.minSlot ?? null);
+    const [vesselInfo, voyageInfo] = infos;
     if (vesselInfo === null) throw new ChainError("not_found", `풀에 등록되지 않은 선박: IMO ${imo}`);
-    if (voyageInfo === null) return pendingVoyageView(poolId, fixture);
-    return voyageView(
-      poolId,
-      voyage,
-      decode<VesselAccount>("vessel", vesselInfo),
-      decode<VoyageAccount>("voyage", voyageInfo),
-      fixture,
-    );
+    const view =
+      voyageInfo === null
+        ? pendingVoyageView(poolId, fixture)
+        : voyageView(
+            poolId,
+            voyage,
+            decode<VesselAccount>("vessel", vesselInfo),
+            decode<VoyageAccount>("voyage", voyageInfo),
+            fixture,
+          );
+    return { ...view, slot, stale };
   }
 
-  async function getInvestor(poolId: string, walletText: string): Promise<InvestorView> {
+  async function getInvestor(poolId: string, walletText: string, options?: ReadOptions): Promise<InvestorView> {
     const wallet = pubkey(walletText, "지갑");
     const addresses = poolAddresses(parsePoolId(poolId));
     const { tokenProgram } = await boot();
     const securityToken = ataAddress(wallet, addresses.securityMint, TOKEN_2022_PROGRAM_ID);
-    const [poolInfo, investorInfo, securityInfo, tkrwInfo] = await rpc.call((connection) =>
-      connection.getMultipleAccountsInfo([
-        addresses.pool,
-        investorAddress(addresses.pool, wallet),
-        securityToken,
-        ataAddress(wallet, settlementMint, tokenProgram),
-      ]),
+    const { infos, slot, stale } = await rpc.accounts(
+      [addresses.pool, investorAddress(addresses.pool, wallet), securityToken, ataAddress(wallet, settlementMint, tokenProgram)],
+      options?.minSlot ?? null,
     );
+    const [poolInfo, investorInfo, securityInfo, tkrwInfo] = infos;
     if (poolInfo === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
     const pool = decode<PoolAccount>("pool", poolInfo);
     const unitPriceKrw = pool.unitPriceKrw.toNumber();
@@ -774,6 +790,8 @@ export function createChainService(config: ChainConfig): ChainService {
         ? 0n
         : (BigInt(units) * BigInt(pool.accPerUnit.toString())) / ACC_PRECISION - BigInt(investor.rewardDebt.toString());
     return {
+      slot,
+      stale,
       poolId,
       wallet: wallet.toBase58(),
       exists: investor !== null,
@@ -839,12 +857,14 @@ export function createChainService(config: ChainConfig): ChainService {
 
     return signatures.map((entry) => {
       const cached = recordCache.get(entry.signature);
-      if (cached !== undefined) return cached;
+      // Bundled records predate the slot field; the signature list has it.
+      if (cached !== undefined) return cached.slot === entry.slot ? cached : { ...cached, slot: entry.slot };
       // No body yet: report what the signature list itself says and do not cache.
       return {
         signature: entry.signature,
         explorerUrl: explorerTx(entry.signature),
         blockTime: entry.blockTime ?? 0,
+        slot: entry.slot,
         instruction: "unknown",
         label: "기타 트랜잭션",
         summary: null,

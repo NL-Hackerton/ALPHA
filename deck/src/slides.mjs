@@ -248,8 +248,16 @@ ${product.screens.map(shot).join("\n")}
 
     // ---------------- 7. on-chain ----------------
     const sol = (lamports) => dec(lamports / 1e9, 6);
-    const sig = (t) => (isLocal || !t.explorerUrl ? `<span class="mono num">${shortSig(t.signature)}</span>` : `<a class="mono" href="${esc(t.explorerUrl)}">${shortSig(t.signature)}</a>`);
+    const sig = (t) => (isLocal || !t.explorerUrl ? `<span class="mono num">${shortSig(t.signature)}</span>` : `<a class="mono num" href="${esc(t.explorerUrl)}">${shortSig(t.signature)}</a>`);
     const flow = FLOW.map((k) => o.steps.find((s) => s.ok && s.instruction === k));
+    const run = f.evidence.local_run;
+    const sameRun = run && run.cluster === o.cluster;
+    if (sameRun) {
+      const v = flow.find((x) => x.instruction === "verify_voyage").computeUnits;
+      if (v !== run.verify_cu || o.voyageCost.computeUnits !== run.verify_cu + run.settle_cu || o.steps.length !== run.tx_total)
+        throw new Error(`7쪽: deck/data/onchain.json과 docs/TX-LINKS.md의 값이 다르다(verify_voyage ${v} / ${run.verify_cu} CU, 트랜잭션 ${o.steps.length} / ${run.tx_total}건). 같은 실행 기록으로 맞춘다.`);
+    }
+    const programLink = o.cluster === "localnet" ? esc(o.programId) : `<a href="https://explorer.solana.com/address/${esc(o.programId)}${o.cluster === "mainnet-beta" ? "" : `?cluster=${o.cluster}`}">${esc(o.programId)}</a>`;
     const rejected = o.steps.filter((s) => !s.ok);
     const okCount = o.steps.length - rejected.length;
     const required = (s) => REQUIRED_REJECTIONS.some((r) => r.instruction === s.instruction && r.errorName === s.errorName && r.label === s.step);
@@ -270,7 +278,7 @@ ${product.screens.map(shot).join("\n")}
         body: `<div class="grid">
 <div class="c9 stack">
   <table class="dense tight">
-    <caption>첫 항차의 단계별 트랜잭션(${clusterKo}, ${esc(o.generatedAt.slice(0, 10))} 실행)${sup(1)}</caption>
+    <caption>첫 항차의 단계별 트랜잭션: e2e 실행 기록(${clusterKo}, ${esc(o.generatedAt.slice(0, 10))}). 6쪽 화면과는 다른 세션${sup(1)}</caption>
     <colgroup><col style="width:24%"><col style="width:22%"><col style="width:26%"><col style="width:14%"><col style="width:14%"></colgroup>
     <thead><tr><th>단계</th><th>명령</th><th>서명${isLocal ? "" : "(탐색기 링크)"}</th><th class="r">수수료 (SOL)</th><th class="r">연산량 (CU)</th></tr></thead>
     <tbody>
@@ -290,11 +298,11 @@ ${product.screens.map(shot).join("\n")}
 <div class="c7 stack">
   <div class="tile stack-s">
     <div class="block-title">프로그램 ID</div>
-    <p class="mono">${esc(o.programId)}</p>
+    <p class="mono">${programLink}</p>
     <div class="block-title">실행 기록</div>
-    <p>${clusterKo}, 트랜잭션 ${o.steps.length}건(성공 ${okCount}건, 거절 ${rejected.length}건)</p>
-    ${team.live_url ? `<div class="block-title rule-top">라이브</div><div class="live"><div class="qr">${liveQr}</div><p class="t-body-l">${esc(team.live_url)}</p></div>` : ""}
+    <p>${clusterKo}, 트랜잭션 ${o.steps.length}건(성공 ${okCount}건, 거절 ${rejected.length}건)${sameRun && run.full_session_cost_sol ? `. 세션 생성 ${run.session_create_tx}건 ${dec(run.session_create_seconds, 1)}초 ${dec(run.session_cost_sol, 6)} SOL, 세션 완주 ${dec(run.full_session_cost_sol, 6)} SOL` : ""}</p>
   </div>
+  ${team.live_url ? `<div class="tile accent-edge live"><div class="qr">${liveQr}</div><div><div class="block-title">라이브(지갑 설치 없이 실행)</div><p class="t-lead"><a href="${esc(team.live_url)}">${esc(team.live_url.replace(/^https?:\/\//, ""))}</a></p></div></div>` : ""}
   ${
     voyageRows.length
       ? `<table class="dense tight">
@@ -310,7 +318,7 @@ ${product.screens.map(shot).join("\n")}
 </div>
 </div>`,
         footnotes: [
-          `수수료와 연산량은 각 트랜잭션의 meta.fee, meta.computeUnitsConsumed. ${isLocal ? "로컬 검증자 기록이라 탐색기 링크 대신 서명 앞뒤 8자만 보임. 전체 서명은 docs/TX-LINKS.md." : "서명은 탐색기 링크."} 시험용 원화 토큰 사용, 항차별 운항 데이터는 모의.`,
+          `수수료와 연산량은 각 트랜잭션의 meta.fee, meta.computeUnitsConsumed. ${isLocal ? "로컬 검증자 기록이라 탐색기 링크 대신 서명 앞뒤 8자만 보임. 전체 서명은 docs/TX-LINKS.md." : "서명과 프로그램 ID는 탐색기 링크. 세션 비용은 수수료와 계정 임대료의 합(docs/TX-LINKS.md)."} 시험용 원화 토큰 사용, 항차별 운항 데이터는 모의.`,
           `온체인 산정값과 참조 구현(data/expected.json)의 일치는 프로그램 테스트 data_crosscheck가 항차마다 확인. noon report 40행 항차의 verify_voyage는 ${int(f.evidence.verify_cu_max_reports)} CU(docs/PROGRAM.md, LiteSVM 측정).`,
         ],
       }),
@@ -457,7 +465,7 @@ ${cfRows}
   const measured = onchain
     ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(onchain.voyageCost.feeLamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(flowVerify.computeUnits)} CU(${CLUSTER_LABEL[onchain.cluster]} 실측, ${esc(onchain.generatedAt.slice(0, 10))})${sup(3)}</li>`
     : lr
-      ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(lr.verify_settle_fee_lamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(lr.verify_cu)} CU(noon report ${lr.noon_reports}행, 로컬 검증자 실측)${sup(3)}</li>`
+      ? `<li>항차 1건의 검증과 정산 수수료 합계 ${dec(lr.verify_settle_fee_lamports / 1e9, 6)} SOL, <span class="mono">verify_voyage</span> ${int(lr.verify_cu)} CU(noon report ${lr.noon_reports}행, ${CLUSTER_LABEL[lr.cluster] ?? lr.cluster} 실측)${sup(3)}</li>`
       : "";
   out.push(
     slide({
@@ -512,7 +520,7 @@ ${cfRows}
       footnotes: [
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
-        `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(로컬 검증자 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
+        `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(${CLUSTER_LABEL[lr.cluster] ?? lr.cluster} 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
         `싱가포르 VLSFO ${int(SCR.vlsfo_usd)}달러/t, HSFO ${int(SCR.hsfo_usd)}달러/t(2026-12 월중 평균, ENGINE 2026-12-04), 환율 ${dec(P.usd_krw, 2)}원(${P.usd_krw_as_of}, 보도·발췌 확인). 예시는 전 해상일 가동과 소모량 전부 고유황유를 가정하며 스크러버 운전비는 미반영. 스크러버 금융리스 채권 검토는 공개 보도 기준(CEO스코어데일리 2026-10-22).`,
       ],
     }),
@@ -591,13 +599,14 @@ ${cfRows}
 
   // ---------------- 12. team, evidence, limits ----------------
   const teamLine = [team.team_name && `팀 ${esc(team.team_name)}`, team.participation && `${esc(team.participation)} 참가`, ...members.map((m) => [m.name, m.role].filter(Boolean).map(esc).join(": "))].filter(Boolean).join(" · ");
-  const links = [team.repo_url && `저장소 ${esc(team.repo_url)}`, team.live_url && `라이브 ${esc(team.live_url)}`, team.contact && `연락처 ${esc(team.contact)}`].filter(Boolean);
+  const aLink = (u) => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\//, ""))}</a>`;
+  const links = [team.live_url && `라이브 ${aLink(team.live_url)}`, team.repo_url && `저장소 ${aLink(team.repo_url)}`, team.contact && `연락처 ${esc(team.contact)}`].filter(Boolean);
   const backgrounds = members.flatMap((m) => m.background ?? []).map(esc);
   const sourceCount = f.evidence.sources_domain_esd + f.evidence.sources_mrv_public;
   const done = [
     ...backgrounds,
     backgrounds.length ? null : `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
-    onchain ? `${CLUSTER_LABEL[onchain.cluster]}에서 트랜잭션 ${onchain.steps.length}건 실행 기록 공개` : lr ? `로컬 검증자에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
+    onchain ? `${CLUSTER_LABEL[onchain.cluster]}에 배포하고 트랜잭션 ${onchain.steps.length}건의 실행 기록 공개` : lr ? `${CLUSTER_LABEL[lr.cluster] ?? lr.cluster}에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
     `모의 항차 ${f.mock.voyages.length}건의 산정 기대값과 참조 구현 공개`,
     `조사 출처 ${sourceCount}건과 확인 못한 항목 공개${sup(1)}`,
   ].filter(Boolean);
@@ -606,7 +615,7 @@ ${cfRows}
       page: 12,
       total,
       title: "공개 표준과 1차 공개 자료만으로 설계했고, 확인하지 못한 것과 한계를 그대로 밝힌다",
-      body: `<p class="t-body-l">${teamLine}${links.length ? `<br><span class="t-small">${links.join(" · ")}</span>` : ""}</p>
+      body: `<p class="t-body-l">${teamLine}${links.length ? `<br><span class="t-body">${links.join(" · ")}</span>` : ""}</p>
 <div class="grid stretch">
 <div class="c4 tile stack-s">
   <div class="block-title">이력과 한 일</div>

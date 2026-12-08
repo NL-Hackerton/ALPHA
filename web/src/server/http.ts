@@ -57,6 +57,35 @@ export async function respond<T>(
  * JSON object body of a POST. Refuses requests that do not come from this
  * site's own pages or do not carry JSON before reading anything.
  */
+export const SLOT_HEADER = "x-alpha-slot";
+export const STALE_HEADER = "x-alpha-stale";
+
+/** `?minSlot=`: the slot of a confirmation the caller has seen, or null. */
+export function minSlotOf(request: Request): number | null {
+  const raw = new URL(request.url).searchParams.get("minSlot");
+  return raw === null ? null : integerOf(raw, 0, Number.MAX_SAFE_INTEGER, "슬롯 형식 아님");
+}
+
+/**
+ * respond for chain reads: the slot the answer was read at and whether it is
+ * older than the caller asked for travel in headers, so that list and object
+ * answers are marked the same way.
+ */
+export function respondRead<T>(run: () => Promise<{ value: T; slot: number; stale: boolean }>): Promise<NextResponse> {
+  let meta = { slot: 0, stale: false };
+  return respond(
+    async () => {
+      const { value, ...rest } = await run();
+      meta = rest;
+      return value;
+    },
+    (response) => {
+      response.headers.set(SLOT_HEADER, String(meta.slot));
+      if (meta.stale) response.headers.set(STALE_HEADER, "1");
+    },
+  );
+}
+
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
   const host = request.headers.get("host") ?? new URL(request.url).host;
   const rejection = postRejection(request.headers, host);

@@ -25,6 +25,10 @@
 // - submitVoyage, verifyVoyage, settleVoyage and activatePool reject with
 //   code "refused" and send nothing when the voyage or pool is already past
 //   that step. listTransactions caps `limit` at 100.
+// - Read-your-writes: TxResult, TxRecord and SessionInfo carry the confirmed
+//   `slot`. getPool, getVoyage and getInvestor take { minSlot } and answer
+//   with ReadMeta (`slot` the node answered at, `stale` when it had not
+//   reached minSlot in time).
 // - Session composition: a professional investor and a retail counterparty
 //   subscribe before the visitor. SessionInfo gained `parties` and
 //   `unapprovedWallet`; `ineligibleWallet` now has an Investor account marked
@@ -67,8 +71,24 @@ export interface TxError {
   reason: string;
 }
 
+// Slot a read was answered at. `stale` is true when the caller asked for
+// minSlot and the node had not reached it within the wait; the caller should
+// read once more.
+export interface ReadMeta {
+  slot: number;
+  stale: boolean;
+}
+
+export interface ReadOptions {
+  // Answer from this slot or later, so that a read sees a transaction the
+  // caller knows was confirmed in that slot.
+  minSlot?: number;
+}
+
 export interface TxResult {
   signature: string;
+  // Slot the transaction was confirmed in.
+  slot: number;
   ok: boolean;
   explorerUrl: string;
   instruction: string; // program instruction name, e.g. "subscribe"
@@ -188,7 +208,7 @@ export interface VoyageView {
   matchesReference: boolean | null;
 }
 
-export interface PoolView {
+export interface PoolView extends ReadMeta {
   poolId: string;
   address: string;
   name: string;
@@ -227,7 +247,7 @@ export interface PoolView {
   };
 }
 
-export interface InvestorView {
+export interface InvestorView extends ReadMeta {
   poolId: string;
   wallet: string;
   exists: boolean;
@@ -270,6 +290,7 @@ export interface TxRecord {
   signature: string;
   explorerUrl: string;
   blockTime: number;
+  slot: number;
   instruction: string;
   // Korean action name; never a raw instruction name (mint_to -> 모의 원화 지급).
   label: string;
@@ -309,6 +330,8 @@ export interface SessionInfo {
   // succeeded: their receipts are not read during setup. listTransactions
   // reports them once fetched.
   setupTransactions: TxResult[];
+  // Slot of the last setup transaction: reads of the new pool should ask for it.
+  slot: number;
 }
 
 export interface ServiceStatus {
@@ -348,9 +371,9 @@ export interface ChainService {
   // and the counterparty, tKRW funding of the visitor and the charterer.
   createSession(investor: string): Promise<SessionInfo>;
 
-  getPool(poolId: string): Promise<PoolView>;
-  getVoyage(poolId: string, imo: number, voyageNo: number): Promise<VoyageView>;
-  getInvestor(poolId: string, wallet: string): Promise<InvestorView>;
+  getPool(poolId: string, options?: ReadOptions): Promise<PoolView>;
+  getVoyage(poolId: string, imo: number, voyageNo: number, options?: ReadOptions): Promise<VoyageView & ReadMeta>;
+  getInvestor(poolId: string, wallet: string, options?: ReadOptions): Promise<InvestorView>;
   // Most recent first. Includes failed transactions.
   listTransactions(poolId: string, limit?: number): Promise<TxRecord[]>;
 

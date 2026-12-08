@@ -417,7 +417,12 @@ const localRun =
   txVerify && txSettle && txKey
     ? {
         source: "docs/TX-LINKS.md",
-        cluster: /로컬 검증자/.test(txDoc) ? "localnet" : "unknown",
+        cluster: /\| 클러스터 \| Solana devnet/.test(txDoc) ? "devnet" : /로컬 검증자/.test(txDoc) ? "localnet" : "unknown",
+        run_date: (txDoc.match(/실행 시각\(UTC\) \| (\d{4}-\d{2}-\d{2})/) ?? [])[1] ?? null,
+        session_create_seconds: Number((txDoc.match(/세션 생성 시간 \| ([\d.]+)초/) ?? [])[1] ?? NaN),
+        session_create_tx: num(txDoc.match(/세션 생성 시간 \| [\d.]+초\(트랜잭션 (\d+)건\)/)),
+        session_cost_sol: Number((txDoc.match(/세션 하나의 비용 \| ([\d.]+) SOL/) ?? [])[1] ?? NaN),
+        full_session_cost_sol: Number((txDoc.match(/세션 완주 비용 \| ([\d.]+) SOL/) ?? [])[1] ?? NaN),
         voyage_key: txKey,
         noon_reports: readJson(join(repo, `data/voyages/${txKey}.json`)).program_input.noon_reports.length,
         verify_cu: Number(txVerify[2].replace(/,/g, "")),

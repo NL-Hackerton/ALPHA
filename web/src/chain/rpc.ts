@@ -2,7 +2,7 @@
 // of confirmed transactions.
 
 import { BorshInstructionCoder, convertIdlToCamelCase, type Idl } from "@anchor-lang/core";
-import { Connection, type VersionedTransactionResponse } from "@solana/web3.js";
+import { Connection, type AccountInfo, type PublicKey, type VersionedTransactionResponse } from "@solana/web3.js";
 
 import type { Cluster, TxArgs, TxError } from "./contract.ts";
 import { decodeTxError } from "./errors.ts";
@@ -17,6 +17,9 @@ const BLOCKHASH_MEMORY = 64;
 const HEIGHT_CHECK_MS = 2_000;
 const RESEND_MS = 4_000;
 const FETCH_ATTEMPTS = 20;
+const MIN_SLOT_WAIT_MS = 4_000;
+const MIN_SLOT_RETRY_MS = 500;
+const MIN_CONTEXT_SLOT_NOT_REACHED = -32016;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -30,9 +33,23 @@ export class ExpiredError extends ChainError {
   }
 }
 
+export interface Confirmation {
+  succeeded: boolean;
+  /** Slot the transaction landed in. */
+  slot: number;
+}
+
+/** Accounts read in one request, with the slot the node answered at. */
+export interface AccountsRead {
+  infos: (AccountInfo<Buffer> | null)[];
+  slot: number;
+  /** True when `minSlot` was asked for and the node had not reached it in time. */
+  stale: boolean;
+}
+
 interface PendingSignature {
-  promise: Promise<boolean>;
-  resolve: (succeeded: boolean) => void;
+  promise: Promise<Confirmation>;
+  resolve: (confirmation: Confirmation) => void;
   reject: (error: Error) => void;
   deadline: number;
   /** Last block height at which the transaction's blockhash is valid, when known. */
@@ -73,6 +90,35 @@ export class Rpc {
     }
   }
 
+  /**
+   * Reads accounts in one request. With `minSlot` the node must answer from
+   * that slot or later: a node that is behind (JSON-RPC error -32016) is
+   * asked again for a few seconds, after which whatever it has is returned
+   * and marked stale.
+   */
+  async accounts(keys: PublicKey[], minSlot: number | null): Promise<AccountsRead> {
+    const read = (minContextSlot: number | undefined) =>
+      this.call((connection) =>
+        connection.getMultipleAccountsInfoAndContext(keys, { commitment: "confirmed", minContextSlot }),
+      ).then((response) => ({ infos: response.value, slot: response.context.slot }));
+    if (minSlot === null) return { ...(await read(undefined)), stale: false };
+    const deadline = Date.now() + MIN_SLOT_WAIT_MS;
+    for (;;) {
+      try {
+        return { ...(await read(minSlot)), stale: false };
+      } catch (error) {
+        const cause = error instanceof Error ? error.cause : null;
+        const behind =
+          typeof cause === "object" && cause !== null && "code" in cause && cause.code === MIN_CONTEXT_SLOT_NOT_REACHED;
+        if (!behind) throw error;
+        if (Date.now() + MIN_SLOT_RETRY_MS > deadline) break;
+        await sleep(MIN_SLOT_RETRY_MS);
+      }
+    }
+    const latest = await read(undefined);
+    return { ...latest, stale: latest.slot < minSlot };
+  }
+
   async latestBlockhash(): Promise<string> {
     const now = Date.now();
     if (this.blockhash === null || now - this.blockhash.fetchedAt > BLOCKHASH_TTL_MS) {
@@ -90,12 +136,12 @@ export class Rpc {
   /**
    * Sends without preflight so that a transaction the program rejects still
    * lands and keeps its signature, and waits until it is confirmed. Resolves
-   * to whether it succeeded. `blockhash` is the transaction's recent
+   * to whether it succeeded and the slot it landed in. `blockhash` is the transaction's recent
    * blockhash; waiting ends with ExpiredError as soon as it has expired
    * without the transaction landing. Every retry re-sends the same signed
    * bytes, so nothing can run twice.
    */
-  async sendAndWait(raw: Uint8Array, signature: string, blockhash: string): Promise<boolean> {
+  async sendAndWait(raw: Uint8Array, signature: string, blockhash: string): Promise<Confirmation> {
     await this.send(raw);
     return this.waitConfirmed(signature, raw, this.lastValidHeights.get(blockhash) ?? null);
   }
@@ -117,13 +163,13 @@ export class Rpc {
     return this.call((connection) => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }));
   }
 
-  private waitConfirmed(signature: string, raw: Uint8Array, lastValidBlockHeight: number | null): Promise<boolean> {
+  private waitConfirmed(signature: string, raw: Uint8Array, lastValidBlockHeight: number | null): Promise<Confirmation> {
     // The same transaction sent twice is one transaction on chain: both callers wait on one promise.
     const waiting = this.pending.get(signature);
     if (waiting !== undefined) return waiting.promise;
-    let resolve!: (succeeded: boolean) => void;
+    let resolve!: (confirmation: Confirmation) => void;
     let reject!: (error: Error) => void;
-    const promise = new Promise<boolean>((onResolve, onReject) => {
+    const promise = new Promise<Confirmation>((onResolve, onReject) => {
       resolve = onResolve;
       reject = onReject;
     });
@@ -158,7 +204,7 @@ export class Rpc {
         heightCheckedAt = Date.now();
         blockHeight = await this.call((connection) => connection.getBlockHeight("confirmed")).catch(() => null);
       }
-      let statuses: ({ confirmationStatus?: string; err: unknown } | null)[] | null;
+      let statuses: ({ confirmationStatus?: string; err: unknown; slot: number } | null)[] | null;
       try {
         statuses = (await this.call((connection) => connection.getSignatureStatuses(signatures))).value;
       } catch {
@@ -171,7 +217,7 @@ export class Rpc {
         const status = statuses?.[index]?.confirmationStatus;
         if (status === "confirmed" || status === "finalized") {
           this.pending.delete(signature);
-          waiter.resolve(statuses?.[index]?.err === null);
+          waiter.resolve({ succeeded: statuses?.[index]?.err === null, slot: statuses?.[index]?.slot ?? 0 });
           return;
         }
         let failure: ChainError | null = null;
@@ -304,6 +350,7 @@ export interface DescribedTx {
   error: TxError | null;
   /** Pool account of the alpha instruction, used to look up the investor cap. */
   pool: string | null;
+  slot: number;
 }
 
 export function describeTx(response: VersionedTransactionResponse, investorCapKrw: number | null): DescribedTx {
@@ -371,5 +418,6 @@ export function describeTx(response: VersionedTransactionResponse, investorCapKr
     computeUnits: meta?.computeUnitsConsumed ?? null,
     error,
     pool,
+    slot: response.slot,
   };
 }

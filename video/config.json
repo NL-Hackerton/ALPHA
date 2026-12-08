@@ -2,8 +2,8 @@
   "product": "ALPHA",
   "definition": "검증된 절감액만 분배하는 Solana 검증·분배 계층",
   "event": "부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA",
-  "liveUrl": "",
-  "repoUrl": "",
+  "liveUrl": "https://alpha-rwa.vercel.app",
+  "repoUrl": "https://github.com/NL-Hackerton/ALPHA",
   "presenter": "",
   "voiceSpeed": 1.0
 }

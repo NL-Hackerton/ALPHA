@@ -31,6 +31,35 @@ export function cachedRead<T>(key: string, read: () => Promise<T>): Promise<T> {
   return value;
 }
 
+/**
+ * cachedRead for a caller that knows a slot the answer must include (it saw
+ * a transaction confirmed there, possibly through another server instance).
+ * A cached answer is used only if it was read at that slot or later;
+ * otherwise the chain is read again, with the slot passed on so that a
+ * lagging RPC node is waited for. Without `minSlot` this is cachedRead.
+ */
+export async function cachedReadFrom<T>(
+  key: string,
+  minSlot: number | null,
+  read: (minSlot: number | null) => Promise<T>,
+  slotOf: (value: T) => number,
+): Promise<T> {
+  if (minSlot === null) return cachedRead(key, () => read(null));
+  const hit = reads.get(key);
+  if (hit && Date.now() - hit.at < READ_TTL_MS) {
+    const cached = await (hit.value as Promise<T>).catch(() => null);
+    if (cached !== null && slotOf(cached) >= minSlot) return cached;
+    // A concurrent request may have replaced the entry with a newer read.
+    const newer = reads.get(key);
+    if (newer && newer !== hit) {
+      const value = await (newer.value as Promise<T>).catch(() => null);
+      if (value !== null && slotOf(value) >= minSlot) return value;
+    }
+  }
+  reads.delete(key);
+  return cachedRead(key, () => read(minSlot));
+}
+
 /** Called after every state change so the next read reflects it. */
 export function invalidateReads(): void {
   reads.clear();

@@ -1150,14 +1150,19 @@
   "evidence": {
     "sources_domain_esd": 34,
     "sources_mrv_public": 4,
-    "verify_cu_max_reports": 57495,
+    "verify_cu_max_reports": 58252,
     "local_run": {
       "source": "docs/TX-LINKS.md",
-      "cluster": "localnet",
+      "cluster": "devnet",
+      "run_date": "2026-12-08",
+      "session_create_seconds": 9.6,
+      "session_create_tx": 9,
+      "session_cost_sol": 0.015156,
+      "full_session_cost_sol": 0.030394,
       "voyage_key": "9900014-1",
       "noon_reports": 25,
-      "verify_cu": 48381,
-      "settle_cu": 114588,
+      "verify_cu": 48534,
+      "settle_cu": 88848,
       "verify_settle_fee_lamports": 20000,
       "tx_total": 50
     }

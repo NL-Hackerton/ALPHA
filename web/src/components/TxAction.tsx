@@ -15,8 +15,9 @@ import {
 import { createPortal } from "react-dom";
 import type { TxResult } from "@/chain/contract";
 import { ApiError } from "@/lib/api";
-import { refreshAll, type StageSetter } from "@/lib/data";
+import type { StageSetter } from "@/lib/data";
 import { computeUnits, sol } from "@/lib/format";
+import { refreshAll } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 import { Notice, Progress, ui } from "./basics";
 import { NextStep } from "./gate";

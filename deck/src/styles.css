@@ -244,7 +244,7 @@ svg .pt-x { fill: var(--cds-layer-01); stroke: var(--cds-text-secondary); stroke
 .screens .crop { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--cds-border-strong-01); background: var(--cds-layer-01); }
 .screens .crop img { position: absolute; display: block; max-width: none; }
 .live { display: flex; align-items: center; gap: var(--spacing-06); }
-.live .qr { width: 160px; height: 160px; flex: none; }
+.live .qr { width: 128px; height: 128px; flex: none; }
 .live .qr svg { width: 100%; height: 100%; }
 .screens figcaption { margin-top: var(--spacing-03); font-size: var(--t-small-size); line-height: var(--t-small-lh); }
 .screens figcaption b { font-weight: 600; }
