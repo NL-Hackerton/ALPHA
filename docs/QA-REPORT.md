@@ -16,7 +16,7 @@
 | 경로 | `/`, `/voyages/[imo]/[no]`, `/invest`, `/report`, `/verify`, `/settle`, `/registry`, `/tx` |
 | 산출물 | 스크린샷과 측정값(저장소에는 넣지 않았다). `final/`(본 상태 48장), `final/ref/`(기준 풀·반려 항차 54장), `final/empty/`(새 데모 직후 48장), `final/states/`(대기·성공·거절 18장, 1280×720 2장), `final-flow/`(1920×1080 흐름 단계), `video-viewport/`(1280×640 흐름 단계 64장), `final/report.json`(측정값) |
 
-devnet과 실제 배포 URL은 점검하지 않았다. 점검은 localnet에 한정된다.
+1~8절의 점검은 로컬 검증자에 한정된다. devnet과 실제 배포 주소의 점검은 9절에 있다.
 
 ## 2. 점검 방법
 

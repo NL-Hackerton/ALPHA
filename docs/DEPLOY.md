@@ -38,7 +38,7 @@
 | `ALPHA_REFERENCE_POOL_ID` | 아니오 | 기준 풀 id. 없으면 세션 없는 방문자에게 보일 풀이 없다 |
 | `ALPHA_SESSION_MIN_LAMPORTS` | 아니오 | 릴레이어 잔액이 이 값 아래면 새 세션을 받지 않는다 |
 | `ALPHA_SESSION_SECRET` | 예 | 세션 토큰 서명 키. 32자 이상 |
-| `ALPHA_KEY_ADMIN` | 예 | 관리자 비밀키(64바이트의 base64) |
+| `ALPHA_KEY_ADMIN` | 예 | 운영자 비밀키(64바이트의 base64) |
 | `ALPHA_KEY_ACCOUNT_MANAGER` | 예 | 계좌관리기관 비밀키 |
 | `ALPHA_KEY_DATA_PROVIDER` | 예 | 데이터 제공자 비밀키 |
 | `ALPHA_KEY_VERIFIER` | 예 | 검증기관 비밀키 |

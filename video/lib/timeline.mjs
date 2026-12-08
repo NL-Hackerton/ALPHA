@@ -1,5 +1,6 @@
 // Time mapping between the raw recording and the edited body of the demo video.
 
+// wait.head and wait.tail override the two figures for one wait (0 removes it whole).
 // A transaction wait keeps this many seconds of its start and end; the rest is removed.
 export const WAIT_HEAD = 0.5;
 export const WAIT_TAIL = 0.3;
@@ -11,8 +12,9 @@ export function removedIntervals(timeline) {
   for (const wait of timeline.waits ?? []) {
     // A wait may keep a longer start (wait.head) so a progress display stays readable.
     const head = wait.head ?? WAIT_HEAD;
-    if (wait.to - wait.from > head + WAIT_TAIL + 0.2) {
-      spans.push([wait.from + head, wait.to - WAIT_TAIL]);
+    const tail = wait.tail ?? WAIT_TAIL;
+    if (wait.to - wait.from > head + tail + 0.2) {
+      spans.push([wait.from + head, wait.to - tail]);
     }
   }
   spans.sort((a, b) => a[0] - b[0]);

@@ -225,13 +225,13 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 
 ### 3.1 `initialize_config`
 
-Config를 만든다. 프로그램의 업그레이드 권한자만 호출할 수 있고 그 서명자(`admin`)가 관리자가 된다. 검사: `program`의 ProgramData 주소가 `program_data`와 같고 `program_data.upgrade_authority_address`가 `admin`과 같아야 한다(아니면 `UnauthorizedAdmin`. 업그레이드 권한이 없는 프로그램은 초기화할 수 없다). `fee_bps > 10000`이면 `InvalidSplit`, 정산 민트의 소수 자릿수가 0이 아니면 `InvalidParameter`, 정산 민트가 Token-2022 소유이고 확장이 하나라도 있으면 `UnsupportedSettlementMint`(구 SPL Token 민트는 그대로 통과). 이벤트 `ConfigInitialized`.
+Config를 만든다. 프로그램의 업그레이드 권한자만 호출할 수 있고 그 서명자(`admin`)가 운영자가 된다. 검사: `program`의 ProgramData 주소가 `program_data`와 같고 `program_data.upgrade_authority_address`가 `admin`과 같아야 한다(아니면 `UnauthorizedAdmin`. 업그레이드 권한이 없는 프로그램은 초기화할 수 없다). `fee_bps > 10000`이면 `InvalidSplit`, 정산 민트의 소수 자릿수가 0이 아니면 `InvalidParameter`, 정산 민트가 Token-2022 소유이고 확장이 하나라도 있으면 `UnsupportedSettlementMint`(구 SPL Token 민트는 그대로 통과). 이벤트 `ConfigInitialized`.
 
 - 인자: `account_manager: pubkey`, `fee_bps: u16`
 
 | # | 계정 | 서명 | 가변 | 주소·설명 |
 |---|---|---|---|---|
-| 0 | `admin` | O |  | 프로그램 업그레이드 권한자. 이후 관리자 키 |
+| 0 | `admin` | O |  | 프로그램 업그레이드 권한자. 이후 운영자 키 |
 | 1 | `payer` | O | O | 수수료·임대료 지불자(릴레이어) |
 | 2 | `config` |  | O | PDA ["config"] |
 | 3 | `settlement_mint` |  |  | tKRW 민트. 소수 0자리, Token-2022면 확장 없음 |
@@ -558,7 +558,7 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 | 6010 | 0x177a | `NothingToClaim` | 청구액이 0 |
 | 6011 | 0x177b | `PoolNotActive` | 풀이 Active가 아니다 |
 | 6012 | 0x177c | `UnauthorizedCharterer` | 등록된 용선자가 아니다 |
-| 6013 | 0x177d | `UnauthorizedAdmin` | 관리자가 아니다 |
+| 6013 | 0x177d | `UnauthorizedAdmin` | 운영자가 아니다 |
 | 6014 | 0x177e | `UnauthorizedAccountManager` | 계좌관리기관이 아니다 |
 | 6015 | 0x177f | `InvalidVoyageStatus` | 항차가 Submitted 상태가 아니다 |
 | 6016 | 0x1780 | `InvalidReportCount` | noon report 개수가 1~40이 아니다 |

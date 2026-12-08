@@ -450,7 +450,7 @@ ${cfRows}
 </div>`,
       footnotes: [
         `발행 단가 발언(${L.organizer_issue_example_eok}억 원 발행 시 수수료 약 2%, 법률 자문 등 ${L.organizer_legal_cost_eok}억 원 이상, 수백억 원 규모여야 사업성): CEO스코어데일리 2026-10-22. 고정비 풀당 1억 원과 척당 1,000만 원은 가정. 척당 발행액은 설비비 ${usdMan(I.single.capex_usd)}만 달러. 법률 검토 전, 항차별 운항 데이터는 모의, 현업 검증 전.`,
-        `편입 대상: Metzger(2021, WMU J. Marit. Aff. 21(1))의 사례 선박인 일반화물선(크기는 문헌에 없음). IFO380 일 ${pHigh.fuel_t_per_day_ifo380} t(VLSFO 환산 ${dec(pHigh.fuel_t_per_day)} t), 연 약 ${pHigh.sea_days_per_year} 해상일, 로터세일 2기. 기준 밖 예시: Kamsarmax 급 가정이며 EU 관련 연료 연 ${int(prem.low_eu_fuel_t)} t는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.low_eu_fuel_vs_kr_bulk_median)}배. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건.`,
+        `편입 대상: Metzger(2021, WMU J. Marit. Aff. 21(1))의 사례 선박(IFO380 일 ${pHigh.fuel_t_per_day_ifo380} t, VLSFO 환산 ${dec(pHigh.fuel_t_per_day)} t), 연 약 ${pHigh.sea_days_per_year} 해상일, 로터세일 2기. 기준 밖 예시: Kamsarmax 급 가정이며 EU 관련 연료 연 ${int(prem.low_eu_fuel_t)} t는 한국선급 검증 벌크선 중앙값 ${int(S.kr_bulk.fuel_median_t)} t의 약 ${dec(prem.low_eu_fuel_vs_kr_bulk_median)}배. 지급 비율 ${pct(prem.charterer_share, 0)}는 Metzger(2021)의 pay-as-you-save 조건.`,
         `인정 절감률 = (1 − ${dec(prem.bau, 2)}) × (1 − ${dec(prem.uncertainty, 4)}) − (1 − 실제 절감률). 보수 계수는 모의 로터세일 선박의 값. 유효일 비율은 모의 7항차 ${f.mock.all_days}일 중 ${f.mock.valid_days}일. 단가는 5쪽과 같고 EU 관련 항차 비중 ${pct(prem.eu_voyage_share, 0)} × 역외 ${pct(prem.eu_coverage, 0)}. 만기 ${prem.maturity_years}년, 분배가 원리금 전부, 만기 때 준비금 잔액은 투자자 몫, 설비 잔존 가치 0.`,
         `데모 풀의 모의 선박 ${pool.ships}척은 기능 시연용이며 편입 심사를 거치지 않음(이 기준으로는 기준 밖 규모). 8%로 생성한 모의 로터세일 항차의 인정 절감률 ${mockRotor.map((v) => bpsFloor(v.creditable_rate)).join(", ")}.`,
         `(나)의 ${pct(C.options.onoff_uncertainty, 1)}는 근거 없는 가정. (다)의 최저 지급액은 발행액의 ${prem.maturity_years}년 원리금 균등 상환액(연 ${eok(Oh.hybrid.floor_annual_krw)}억 원).`,
@@ -484,7 +484,7 @@ ${cfRows}
 <div class="c5 tile accent-edge stack-s">
   <div class="block-title">한 문장 차별점</div>
   <p class="t-body-l">발행된 증권의 현금흐름이 실제 절감에서 나왔는지를 항차 단위로 증명하고, 그 증명이 있어야만 돈이 나간다.</p>
-  <p class="t-small">주최 측 실증의 사후 검증·분배·공시 부품. 데이터 제공자의 서명이 입력, 증권사가 발행한 증권의 분배가 출력. 두 회사의 기존 역할을 대체하지 않고 이음</p>
+  <p class="t-small">주최 측 실증의 사후 검증·분배·공시 부품. 입력은 데이터 제공자의 서명, 출력은 증권의 분배. 두 회사의 역할을 대체하지 않고 이음</p>
 </div>
 <div class="c5 tile stack-s">
   <div class="block-title">왜 블록체인</div>
@@ -503,17 +503,17 @@ ${cfRows}
   </ul>
 </div>
 </div>
-<div class="tile accent-edge">
+<div class="tile accent-edge" style="padding-top:var(--spacing-04);padding-bottom:var(--spacing-04)">
 <div class="block-title">주최 측 실증 자산(스크러버 금융리스 채권)에 붙는 방식${sup(4)}</div>
 <div class="grid">
- <ul class="plain c8 t-small">
-  <li>스크러버는 연료를 줄이지 않고 싼 고유황유를 쓰게 하는 설비. 절감액 = 스크러버 가동 중 소모한 고유황유량 × (저유황유 가격 − 고유황유 가격)</li>
-  <li>가격차 ${int(SCR.spread_usd)}달러/t = ${int(SCR.spread_krw)}원/t. 일 ${SCR.fuel_t_per_day} t × ${SCR.sea_days_per_year}일 선박이면 연 가격차 절감액 약 ${eok(SCR.annual_spread_saving_krw)}억 원 [계산]</li>
+<ul class="plain c8">
+  <li>절감액 = 스크러버 가동 중 소모한 고유황유량 × (저유황유 가격 − 고유황유 가격)</li>
+  <li>가격차 ${int(SCR.spread_usd)}달러/t(${int(SCR.spread_krw)}원/t). 일 ${SCR.fuel_t_per_day} t × ${SCR.sea_days_per_year}일이면 연 약 ${eok(SCR.annual_spread_saving_krw)}억 원 [계산]</li>
 </ul>
- <ul class="plain c8 t-small">
-  <li>바뀌는 것: 검증 입력이 속력-연료 기준선 대신 벙커 인도서와 운항보고의 유종별 소모량, 스크러버 가동 기록</li>
-  <li>그대로인 것: 서명 제출 → 검증 승인 → 약정분 입금 → 분배 → 명부·대사</li>
-  <li>구현 구분: 지금 프로그램의 산정식은 기준선 방식 하나. 가격차 방식은 산정 모듈을 더해야 함</li>
+<ul class="plain c8">
+  <li>바뀌는 것: 검증 입력(벙커 인도서, 유종별 소모량, 스크러버 가동 기록)</li>
+  <li>그대로: 서명 제출 → 검증 승인 → 약정분 입금 → 분배 → 명부·대사</li>
+  <li>가격차 산정 모듈은 미구현. 지금 산정식은 기준선 방식 하나</li>
 </ul>
 </div>
 </div>`,
@@ -521,7 +521,7 @@ ${cfRows}
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
         `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(${CLUSTER_LABEL[lr.cluster] ?? lr.cluster} 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
-        `싱가포르 VLSFO ${int(SCR.vlsfo_usd)}달러/t, HSFO ${int(SCR.hsfo_usd)}달러/t(2026-12 월중 평균, ENGINE 2026-12-04), 환율 ${dec(P.usd_krw, 2)}원(${P.usd_krw_as_of}, 보도·발췌 확인). 예시는 전 해상일 가동과 소모량 전부 고유황유를 가정하며 스크러버 운전비는 미반영. 스크러버 금융리스 채권 검토는 공개 보도 기준(CEO스코어데일리 2026-10-22).`,
+        `싱가포르 VLSFO ${int(SCR.vlsfo_usd)}달러/t, HSFO ${int(SCR.hsfo_usd)}달러/t(2026-12 월중 평균, ENGINE 2026-12-04), 환율 ${dec(P.usd_krw, 2)}원(${P.usd_krw_as_of}, 보도·발췌 확인). 예시는 전 해상일 가동과 소모량 전부 고유황유를 가정하며 스크러버 운전비는 미반영. 스크러버 금융리스 채권 검토는 각주 1의 보도 기준.`,
       ],
     }),
   );
@@ -582,7 +582,7 @@ ${cfRows}
     <div class="flow">
       <div class="step" style="flex:3"><div class="label">0~3개월</div><div class="sub">부산 탄소감축 STO 실증에 검증·분배 모듈 제안. 검증기관과 Schedule II 서식 검토</div></div>
       <div class="step" style="flex:6"><div class="label">3~9개월</div><div class="sub">선사 1곳·설비 1종 시범 정산(모의 원화). 설비 투자비와 절감률, 유효일 비율, 계측 잡음 실측</div></div>
-      <div class="step" style="flex:3"><div class="label">9~12개월</div><div class="sub">장외거래소 유통 상품의 사후 공시 연계. 싱가포르 선사와 GCMD FEET형 펀드로 확장</div></div>
+      <div class="step" style="flex:3"><div class="label">9~12개월</div><div class="sub">장외거래소 상품의 사후 공시와 연결</div></div>
     </div>
   </div>
   <p class="t-small">수수료 매출의 전제: 토큰증권 개정법 시행(${L.sto_law_effective})과 비금전신탁 수익증권 발행 근거 입법. 부산 연계: 한국선급(부산 본사)이 검증기관 자리, 한국선급 검증 ${int(S.ships)}척이 1차 대상 선대${sup(4)}</p>

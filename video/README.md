@@ -58,7 +58,7 @@ node frames.mjs out/pitch-final.mp4
 
 ### 3.1 devnet 녹화의 멈춤 배율
 
-2026-12-08에 라이브 주소(Solana devnet)에서 `--hold-scale 0.8`로 녹화한 본이 172.9초다(본편 162.9초, 재생 속도 보정 없음).
+2026-12-08에 라이브 주소(Solana devnet)에서 `--hold-scale 0.8`로 녹화한 본이 171.4초다(본편 161.4초, 재생 속도 보정 없음).
 
 - devnet에서는 탐색기 구간 2회(구간마다 요약 2.4초, 로그 3.0초에 배율을 곱한 시간과 이동)와 확정 대기가 더해진다. 배율 1.0이면 본편이 장면 `budget`의 합(165초)을 10초 넘게 넘는다. 0.8이면 조작 시간이 `budget`의 합과 거의 같아진다.
 - 기다리는 시간은 1.0초를 넘으면 앞 0.5초와 뒤 0.3초만 남는다. devnet의 확정 대기가 2초든 20초든 최종 길이는 같다. 새 데모 시작의 대기만 진행 표시가 보이게 앞 2.5초를 남긴다.
@@ -78,7 +78,7 @@ node record-demo.mjs --base https://alpha-rwa.vercel.app --hold-scale 0.8
 node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.srt
 ```
 
-이 타임라인에는 손으로 넣은 대기 구간이 하나 있다. 계좌관리기관 화면의 첫 로딩(녹화본 54.4~57.8초)이 3초 넘게 보여 `waits`에 더했다. 그 뒤 화면 이동의 로딩을 대기로 기록하도록 `demo/scenes.mjs`의 `go`를 고쳤으므로 다음 녹화부터는 자동으로 잘린다.
+이 타임라인에는 손으로 넣은 대기 구간이 둘 있다. 계좌관리기관 화면의 첫 로딩(녹화본 54.30~57.86초)과 청구 앞 투자자 화면의 로딩(142.14~142.70초)에서 빈 스켈레톤이 보여, 통째로 빼도록 `head`와 `tail`을 0으로 두고 `waits`에 더했다. 그 뒤 화면 이동의 로딩을 대기로 기록하도록 `demo/scenes.mjs`의 `go`를 고쳤으므로 다음 녹화부터는 자동으로 잘린다.
 
 ## 4. 각 단계가 하는 일
 
@@ -96,7 +96,7 @@ node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.
 
 ### 4.2 데모 합성 (`compose-demo.mjs`)
 
-- 녹화본에서 `cuts`를 통째로 빼고, `waits`는 앞 0.5초와 뒤 0.3초만 남긴다(`head`가 적힌 대기는 앞을 그만큼 남긴다). 뺀 구간은 고장 항차 앞의 운항보고 제출 3건(자막에 적는다)과 기다리는 시간(트랜잭션 확정, 탐색기와 화면의 로딩)이다. 자막 띠의 글은 영상과 같은 이름의 SRT 파일로도 나온다. 화면에 나오는 결과는 모두 실제 트랜잭션의 결과다.
+- 녹화본에서 `cuts`를 통째로 빼고, `waits`는 앞 0.5초와 뒤 0.3초만 남긴다(`head`, `tail`이 적힌 대기는 그 값만큼 남긴다). 뺀 구간은 고장 항차 앞의 운항보고 제출 3건(자막에 적는다)과 기다리는 시간(트랜잭션 확정, 탐색기와 화면의 로딩)이다. 자막 띠의 글은 영상과 같은 이름의 SRT 파일로도 나온다. 화면에 나오는 결과는 모두 실제 트랜잭션의 결과다.
 - 앞에 5초 카드(제품 이름, 한 줄 정의, 프로그램 ID, 클러스터, 기술 구성 한 줄), 뒤에 5초 카드(라이브 주소, 저장소 주소, 프로그램 ID)를 붙인다.
 - 녹화본(1920×960)을 프레임 위쪽에 두고 아래 120px 띠에 단계(예: 3 / 7), 장면 제목, 자막을 둔다. 띠와 카드는 HTML을 PNG로 그려 `overlay`로 놓는다(이 PC의 ffmpeg에는 `drawtext`와 `subtitles` 필터가 없다). 자막이 두 줄을 넘으면 합성이 멈춘다. 자막의 `{cu}`는 그 자막이 이름을 든 명령의 실측 연산량(녹화 기록의 `computeUnits`)으로 바뀐다.
 - 길이가 170~178초를 벗어나면 본편의 재생 속도를 7% 안에서 조정해 175초에 맞춘다. 7%를 넘게 조정해야 하면 실패한다. 그때는 `demo/scenes.mjs`의 멈춤 시간과 `budget`을 고쳐 다시 녹화한다.
@@ -108,7 +108,13 @@ node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.
 - 모델은 계정의 모델 목록을 API로 받아, 한국어 음성 합성이 되는 것 가운데 `eleven_v4`, `eleven_v3`, `eleven_multilingual_v2` 순서로 먼저 있는 것을 쓴다. 2026-12-08에는 `eleven_v4`였다.
 - 문장 경계 시각은 API의 글자별 시각 정보에서 얻는다. 장면 교체와 자막이 이 시각을 쓴다(`out/tts/manifest.json`).
 - `--compare`는 첫 구간을 환경 변수 `ELEVENLABS_VOICE_CANDIDATES`(쉼표로 나눈 목소리 ID)의 후보들로 합성해 `out/voice-samples/`에 표본과 `metrics.json`을 남긴다.
-- `--presenter <이름>`은 `config.json`의 `presenter` 대신 그 이름으로 합성한다(길이 확인용).
+- 발표자 이름을 넣은 판은 다음 한 줄로 만든다. 팀 구간만 다시 합성되고 첫 문장 "ALPHA를 만든 <이름>입니다."가 더해진다. 음성이 약 1.6초 늘어 전체가 약 177.7초가 된다(시험 이름으로 잰 값. 상한 180초).
+
+```
+ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... node tts.mjs --presenter "<이름>" && node compose-pitch.mjs
+```
+
+- `--presenter`는 `config.json`의 `presenter`보다 앞선다. 이름이 정해지면 `config.json`에 적어 두는 쪽이 안전하다(인자 없이 `tts.mjs`를 다시 돌리면 이름 없는 판으로 돌아간다). 이름이 길어 `tts.mjs`가 길이 초과로 멈추면 `pitch/script.mjs`의 문장을 줄인다.
 
 ### 4.4 피칭 합성 (`compose-pitch.mjs`)
 
