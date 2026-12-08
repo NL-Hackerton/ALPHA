@@ -17,3 +17,5 @@ test-ledger/
 /video/node_modules/
 /assets/music/suno/
 /submission/
+__pycache__/
+*.pyc

@@ -522,7 +522,7 @@ const real_noon = {
   doi: realNoon.source.doi,
   license: realNoon.source.license,
   minute_rows: realNoon.minute_rows,
-  days_approx: realNoon.minute_rows / 1440,
+  days_approx: Math.ceil(realNoon.minute_rows / 1440),
   report_days: realNoon.report_days,
   valid_days: realNoon.day_status.valid,
   min_r2: realNoon.rules.min_r2,

@@ -13,10 +13,10 @@ export const SCREENS = [
   { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 236, w: 640 } },
 ];
 
-// Shown on page 6 only when the file exists. Set crop once the captures arrive (same rule as SCREENS).
+// Shown on page 6 only when the file exists.
 export const OPTIONAL_SCREENS = [
-  { file: "scrubber-voyage.png", role: "검증기관(스크러버)", does: "가동 구간의 고유황유 소모량과 가격차로 절감액 산정", crop: { x: 0, y: 0, w: 1920 } },
-  { file: "scrubber-failure.png", role: "스크러버 고장 항차", does: "전 구간 미가동이면 대상 소모량과 지급액이 0", crop: { x: 0, y: 0, w: 1920 } },
+  { file: "scrubber-voyage.png", role: "스크러버 항차", does: "가격차와 절감액. 대체 연료비에서 실제 연료비를 뺀 산정 내역", crop: { x: 356, y: 505, w: 824 } },
+  { file: "scrubber-failure.png", role: "스크러버 고장 항차", does: "전 구간 미가동이면 대상 소모량과 절감액이 0", crop: { x: 356, y: 505, w: 824 } },
 ];
 
 export const FLOW = ["submit_voyage", "verify_voyage", "settle_voyage", "claim"];

@@ -63,7 +63,7 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     lab((Rr(5) + L(7)) / 2, R1 + 26, "전자등록"),
 
     // row 2
-    node(1, R2, "선박 + 절감 설비"),
+    node(1, R2, "선박 + 설비"),
     node(3, R2, "용선자", "지급 의무자"),
     node(4, R2, "장외거래소", "예비인가 단계"),
     node(5, R2, "투자자", "적격 확인"),
@@ -81,7 +81,7 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     // band boxes
     node(1, RB, "데이터 제공자 서명", "submit_voyage", bbh, true),
     node(2, RB, "검증기관 승인", "verify_voyage", bbh, true),
-    node(3, RB, "절감량 산정", "보정 기준선 − 실제", bbh),
+    node(3, RB, "절감액 산정", "가격차 · 기준선", bbh),
     node(4, RB, "정산 에스크로", "settle_voyage", bbh, true),
     node(5, RB, "분배 명세", "claim", bbh, true),
     node(6, RB, "분배 명부", "법적 장부 수량의 반영", bbh),
@@ -95,7 +95,7 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     line("l-data", `M${cx(1)} ${R2 + bh}V${RB - 3}`),
     lab(cx(1) + 12, R2 + bh + 30, "noon report, EU MRV 항차 값", "start"),
     line("l-money", `M${cx(3)} ${R2 + bh}V${R2 + bh + 40}H${cx(4)}V${RB - 3}`),
-    lab(cx(3) + 12, R2 + bh + 30, `검증된 절감액의 ${share}`, "start", true),
+    lab(cx(3) + 12, R2 + bh + 30, `검증된 절감액의 약정 비율`, "start", true),
     line("l-money", `M${cx(5)} ${RB}V${R2 + bh + 3}`),
     lab(cx(5) + 12, R2 + bh + 24, `투자자 몫 ${inv}%`, "start", true),
     lab(cx(5) + 12, R2 + bh + 46, "현행: 증권사 계좌 지급 뒤 대사", "start"),
@@ -163,7 +163,8 @@ ${out.join("\n")}</svg>`;
 // ---------- page 5: baseline curves and voyage days ----------
 export function baselineChart(f, width, height) {
   const b = f.baseline_chart;
-  const m = { l: 72, r: 24, t: 40, b: 64 };
+  const compact = width < 800;
+  const m = { l: 72, r: 24, t: compact ? 72 : 40, b: 64 };
   const all = [...b.laden.curve, ...b.ballast.curve, ...b.normal_points, ...b.fault_points];
   const x0 = Math.floor(Math.min(...all.map((p) => p.speed_kn)) * 2) / 2;
   const x1 = Math.ceil(Math.max(...all.map((p) => p.speed_kn)) * 2) / 2;
@@ -204,11 +205,18 @@ export function baselineChart(f, width, height) {
   parts.push(`<text class="s-lab" x="${X(bl.speed_kn) + 24}" y="${Y(bl.fuel_t_per_day) + 40}" style="font-weight:600">공선 기준선</text>`);
   parts.push(`<text class="s-lab" x="${X(bl.speed_kn) + 24}" y="${Y(bl.fuel_t_per_day) + 62}">R² ${dec(b.ballast.r2, 3)} · ${b.ballast.fit_days}일</text>`);
   const valid = (pts) => pts.filter((p) => p.status === "valid").length;
-  const kx = m.l + 24;
-  const ky = m.t + 28;
-  parts.push(`<circle class="pt" cx="${kx}" cy="${ky - 5}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky}">1항차 만선(정상), 유효일 ${valid(b.normal_points)}</text>`);
-  parts.push(`<rect class="pt-fault" x="${kx - 4.5}" y="${ky + 14.5}" width="9" height="9" transform="rotate(45 ${kx} ${ky + 19})"/><text class="s-lab" x="${kx + 16}" y="${ky + 24}">3항차 만선(압축기 고장), 유효일 ${valid(b.fault_points)}</text>`);
-  parts.push(`<circle class="pt-x" cx="${kx}" cy="${ky + 43}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky + 48}">제외일(양쪽에서 뺀다)</text>`);
+  if (compact) {
+    const ky = 46;
+    parts.push(`<circle class="pt" cx="6" cy="${ky - 5}" r="5"/><text class="s-lab" x="20" y="${ky}">1항차 정상, 유효 ${valid(b.normal_points)}일</text>`);
+    parts.push(`<rect class="pt-fault" x="225.5" y="${ky - 9.5}" width="9" height="9" transform="rotate(45 230 ${ky - 5})"/><text class="s-lab" x="244" y="${ky}">3항차 압축기 고장, 유효 ${valid(b.fault_points)}일</text>`);
+    parts.push(`<circle class="pt-x" cx="508" cy="${ky - 5}" r="5"/><text class="s-lab" x="522" y="${ky}">제외일</text>`);
+  } else {
+    const kx = m.l + 24;
+    const ky = m.t + 28;
+    parts.push(`<circle class="pt" cx="${kx}" cy="${ky - 5}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky}">1항차 만선(정상), 유효일 ${valid(b.normal_points)}</text>`);
+    parts.push(`<rect class="pt-fault" x="${kx - 4.5}" y="${ky + 14.5}" width="9" height="9" transform="rotate(45 ${kx} ${ky + 19})"/><text class="s-lab" x="${kx + 16}" y="${ky + 24}">3항차 만선(압축기 고장), 유효일 ${valid(b.fault_points)}</text>`);
+    parts.push(`<circle class="pt-x" cx="${kx}" cy="${ky + 43}" r="5"/><text class="s-lab" x="${kx + 16}" y="${ky + 48}">제외일(양쪽에서 뺀다)</text>`);
+  }
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="기준선 곡선과 항차 실제 소모량">${parts.join("\n")}</svg>`;
 }
 

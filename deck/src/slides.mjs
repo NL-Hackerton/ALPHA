@@ -85,7 +85,7 @@ ${foot(1, total)}
 <p class="t-body-l">ALPHA 단위는 증권이 아니라 법적 계좌부 수량을 비추는 분배 명부다. 청약과 이전 명령은 계좌관리기관 키의 공동 서명이 있어야 실행된다.</p>`,
       footnotes: [
         "기관 이름은 역할 설명용이며 협의된 바 없음. 비금전신탁 수익증권 경로와 성과 조건부 장래채권 신탁의 효력은 법률 검토 전.",
-        `분배 순서(${WF}), 준비금 목표액, 1인 한도는 라이브 데모 풀 "${esc(pool.name)}"(모의 선박 ${pool.ships}척, 발행 ${eok(pool.issue_krw)}억 원)의 설정값. 1인 한도는 ${man(pool.investor_cap_arg_krw)}만 원과 발행금액의 ${pool.investor_cap_pct_of_issue}% 중 적은 금액.`,
+        `용선자의 약정 비율은 데모의 절감 설비 풀 ${sharePct}, 스크러버 풀 ${psSharePct} [가정]. 분배 순서(${WF}), 준비금 목표액, 1인 한도는 라이브 데모 풀 "${esc(pool.name)}"(모의 선박 ${pool.ships}척, 발행 ${eok(pool.issue_krw)}억 원)의 설정값. 1인 한도는 ${man(pool.investor_cap_arg_krw)}만 원과 발행금액의 ${pool.investor_cap_pct_of_issue}% 중 적은 금액.`,
         `장외거래소: KDX·NXT 컨소시엄이 ${L.otc_prelim_license} 수익증권 장외거래중개업 예비인가(금융위원회), 본인가는 확인 못함.`,
         "원화 스테이블코인 미입법. 현행 운영은 산정과 분배 명세를 온체인에 확정하고 원화는 계좌관리기관(증권사) 계좌에서 지급한 뒤 대사. 데모의 파란 선은 시험용 원화 토큰의 이동.",
       ],
@@ -223,7 +223,7 @@ ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></spa
 </div>
 <div class="c8 stack-s">
   <div class="block-title">기준선 방식: ${esc(bc.vessel_ko)} ${esc(bc.size_class)} 벌크선, ${esc(bc.device_ko)}. 개조 전 회귀 기준선과 실제 소모량의 차이${sup(2)}</div>
-  ${baselineChart(f, 716, 228)}
+  ${baselineChart(f, 716, 276)}
   <table class="dense tight">
     <caption>인정 절감량 = max(0, 기대 소모량 × (1 − ${dec(bau, 2)}) × (1 − ${dec(unc, 4)}) − 실제 소모량). 지급액 = 절감액 × ${sharePct}</caption>
     <colgroup><col style="width:34%"><col style="width:12%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:15%"></colgroup>
@@ -298,7 +298,7 @@ ${product.screens.map(shot).join("\n")}
         total,
         title: `두 방식의 항차 검증·정산과 거절 ${rejected.length}건이 ${clusterKo} 트랜잭션으로 남는다`,
         body: `<div class="grid">
-<div class="c9 stack">
+<div class="c10 stack">
   <table class="dense tight">
     <caption>기준선 방식 첫 항차의 단계별 트랜잭션: e2e 실행 기록(${clusterKo}, ${esc(o.generatedAt.slice(0, 10))}). 6쪽 화면과는 다른 세션${sup(1)}</caption>
     <colgroup><col style="width:24%"><col style="width:22%"><col style="width:26%"><col style="width:14%"><col style="width:14%"></colgroup>
@@ -310,14 +310,14 @@ ${product.screens.map(shot).join("\n")}
   </table>
   <table class="dense tight">
     <caption>거절 ${rejected.length}건: 실패한 트랜잭션도 서명이 원장에 남는다</caption>
-    <colgroup><col style="width:20%"><col style="width:16%"><col style="width:21%"><col style="width:26%"><col style="width:17%"></colgroup>
+    <colgroup><col style="width:27%"><col style="width:14%"><col style="width:19%"><col style="width:25%"><col style="width:15%"></colgroup>
     <thead><tr><th>경우</th><th>명령</th><th>오류</th><th>사유</th><th>서명</th></tr></thead>
     <tbody>
     ${rejRows.map((s) => `<tr><td><span class="tag err"></span>${esc(s.step)}</td><td class="mono">${esc(s.instruction)}</td><td class="mono">${esc(s.errorName)}</td><td>${esc((s.reason ?? "").replace(/\(.*\)$/, "").trim())}</td><td>${sig(s)}</td></tr>`).join("\n")}
     </tbody>
   </table>
 </div>
-<div class="c7 stack">
+<div class="c6 stack">
   <div class="tile stack-s">
     <div class="block-title">프로그램 ID</div>
     <p class="mono">${programLink}</p>
@@ -513,7 +513,7 @@ ${esdRow(`소모량이 작은 선박, ${pLow.label}`, `${pct(prem.uncertainty, 2
 <div class="block-title">주최 측 실증 자산(스크러버 금융리스 채권)에 붙는 방식: 가격차 방식을 구현해 ${onchain ? CLUSTER_LABEL[onchain.cluster] : "프로그램 테스트"}에서 실행(7쪽)${sup(4)}</div>
 <div class="grid">
 <ul class="plain c8">
-  <li>절감액 = (가동 중 고유황유 소모량 × 저유황유 가격 × (1 − ${dec(SCR.equivalence, 3)}) − 같은 소모량 × 고유황유 가격) × (1 − ${dec(SCR.metering, 2)})</li>
+  <li>절감액 = (Q × 저유황유 가격 × ${dec(1 - SCR.equivalence, 3)} − Q × 고유황유 가격) × ${dec(1 - SCR.metering, 2)}. Q는 가동 중 고유황유 소모량</li>
   <li>스크러버 항차 ${SCR.voyages.length}건의 지급액: ${SCR.voyages.map((v) => `${int(v.payable_krw)}원`).join(", ")}(고장 항차)</li>
 </ul>
 <ul class="plain c8">
@@ -667,9 +667,9 @@ ${roleTiles.length ? `<div class="grid stretch" style="grid-template-columns:rep
   </table>
 </div>
 </div>
-<p class="t-body">설계 근거: BIMCO ESD Retrofit Addendum 2026 공지와 소개문, Gold Standard 방법론 v2.0 전문, EU MRV 규정 2015/757과 EU ETS 지침 2023/959 전문. 다음 단계: 법률 검토, 실증 대상 설비 1종의 실제 noon report로 기준선 적합과 잡음 실측, Schedule II 서식의 현업 검토.</p>`,
+<p class="t-body">설계 근거: BIMCO·INTERTANKO 스크러버 공동 지침(2019), IMO MEPC.340(77), BIMCO ESD Retrofit Addendum 2026 공지, Gold Standard 방법론 v2.0, EU MRV 규정 2015/757과 EU ETS 지침 2023/959. 다음 단계: 법률 검토, 실증 설비 1종의 유종별 소모·가동 기록으로 가격차 방식 실측, 산정 규칙 서식의 현업 검토.</p>`,
       footnotes: [
-        `출처 목록: research/domain-esd.md의 출처 목록 ${f.evidence.sources_domain_esd}건, research/mrv-public.md의 출처 ${f.evidence.sources_mrv_public}건. 확인 못한 항목의 전체 목록은 research/domain-esd.md의 "확인하지 못한 것과 재확인 대상" 절. 원본: EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음).`,
+        `출처 목록: research/domain-esd.md ${f.evidence.sources_domain_esd}건, research/domain-scrubber.md ${f.evidence.sources_domain_scrubber}건, research/mrv-public.md ${f.evidence.sources_mrv_public}건. 확인 못한 항목의 전체 목록은 각 문서의 "확인하지 못한 것" 절. 실선 자료 검증: research/real-noon-validation.md. 원본: EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음), Zenodo ${esc(RN.doi)}.`,
       ],
     }),
   );
