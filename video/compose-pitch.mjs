@@ -30,7 +30,8 @@ if (args.clip) {
 } else if (existsSync(timelineFile)) {
   // Default: the verification result of the recorded demo (savings computed on chain).
   const timeline = JSON.parse(readFileSync(timelineFile, "utf8"));
-  const verify = timeline.scenes.find((scene) => scene.id === "verify");
+  // The price-spread verification when the recording has one, else the baseline one.
+  const verify = timeline.scenes.find((scene) => scene.id === "scrubber-verify") ?? timeline.scenes.find((scene) => scene.id === "verify");
   const tx = verify?.transactions.find((item) => item.instruction.replace(/_/g, "").toLowerCase() === "verifyvoyage");
   const file = join(OUT, timeline.video);
   if (tx && existsSync(file)) clip = { file, start: Number(args["clip-start"] ?? tx.at + 0.4) };

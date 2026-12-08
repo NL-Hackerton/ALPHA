@@ -279,7 +279,7 @@ export function buildScenes(config) {
     "team-work": scene(
       "g10",
       `<div class="kicker">한 일</div>
-<div style="margin:auto 0 0"><div class="big" style="font-size:150px;line-height:176px">명령 12개 · 테스트 63건</div>
+<div style="margin:auto 0 0"><div class="big" style="font-size:150px;line-height:176px">명령 12개 · 테스트 68건</div>
 <div class="label">산정 방식 2종(기준선, 가격차)을 구현해 Solana devnet에 배포</div></div>
 <div class="rows" style="grid-template-columns:repeat(4,1fr);margin:56px 0 auto">
   <div style="font-weight:600">4인 팀</div><div></div><div></div><div></div>
