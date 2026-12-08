@@ -1,5 +1,6 @@
 // Pitch scenes as HTML (1920x1080). One claim line plus one big figure or one
 // diagram per scene. Values come from the deck figures and research/mrv-public.md.
+import { readFileSync } from "node:fs";
 import { escapeHtml as esc, HEIGHT, WIDTH } from "../lib/common.mjs";
 
 const EVENT = "ALPHA · 부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
@@ -51,9 +52,9 @@ const nodes = {
   investor: { x: 128, y: 250, title: "투자자", sub: "설비 자금" },
   owner: { x: 800, y: 250, title: "선주", sub: "설비 설치" },
   charterer: { x: 1472, y: 250, title: "용선자", sub: "연료·배출권 부담" },
-  ship: { x: 800, y: 470, title: "선박 + 절감 설비", sub: "항차 운항" },
+  ship: { x: 800, y: 470, title: "선박 + 설비", sub: "항차 운항" },
   split: { x: 128, y: 720, title: "분배", sub: "투자자 · 선주" },
-  verify: { x: 800, y: 720, title: "절감량 검증", sub: "운항 데이터 · 검증기관 승인" },
+  verify: { x: 800, y: 720, title: "절감액 검증", sub: "운항 기록 · 검증기관 승인" },
   escrow: { x: 1472, y: 720, title: "정산 에스크로", sub: "검증된 절감액의 약정분" },
 };
 
@@ -79,7 +80,7 @@ const FLOW_STEPS = [
   flow([[448, 302], [788, 302]], MONEY, { x: 618, y: 284, text: "1  설비 자금", anchor: "middle" }) +
     flow([[960, 354], [960, 458]], { stroke: "var(--text-primary)", width: 2, dash: "", marker: "m-line" }, { x: 984, y: 416, text: "설비 설치" }),
   // 2. voyage data is verified
-  flow([[960, 574], [960, 708]], DATA, { x: 984, y: 650, text: "2  항차 운항 데이터" }),
+  flow([[960, 574], [960, 708]], DATA, { x: 984, y: 650, text: "2  항차 운항 기록" }),
   // 3. charterer pays the agreed share of verified savings
   flow([[1632, 354], [1632, 708]], MONEY, { x: 1608, y: 540, text: "3  검증된 절감액의 약정분", anchor: "end" }) +
     flow([[1120, 772], [1460, 772]], DATA, { x: 1290, y: 754, text: "인정 절감량", anchor: "middle" }),
@@ -112,8 +113,8 @@ ${closing ? `<div class="band g100"><div class="tag">전제</div><div class="tex
 
 // ---------- 12-month path ----------
 const PATH = [
-  ["0~3개월", "실증 과제에 검증·분배 모듈 제안. 요청: 설비 1종의 석 달 치 운항보고로 기준선 검증"],
-  ["3~9개월", "선사 1곳·설비 1종 시범 정산. 원화는 모의"],
+  ["0~3개월", "실증에 가격차 모듈 제안. 요청: 석 달 치 유종별 소모 기록과 가동 기록"],
+  ["3~9개월", "선박 1척 시범 정산. 원화는 모의"],
   ["9~12개월", "장외거래소 상품의 사후 공시 연계"],
 ];
 
@@ -133,65 +134,126 @@ function pathScene(step) {
 // ---------- position next to the organizer's pilot ----------
 function pilotScene(step) {
   const hide = (from) => (step >= from ? "" : "visibility:hidden;");
-  const rows =
-    step === 2
-      ? `<div>수수료</div><div>항차 1건의 검증과 정산 합계 0.00002 SOL</div>
-  <div>실측</div><div>verify_voyage와 settle_voyage, 20,000 lamports</div>`
-      : `<div>투자자</div><div>분배금이 어느 항차의 어떤 절감에서 나왔는지 직접 확인</div>
-  <div>공개 원장</div><div>항차별 입력, 계수, 결과, 분배</div>`;
   return scene(
     "g10",
-    `<div class="kicker">부산 탄소감축 STO 실증과의 관계</div>
+    `<div class="kicker">부산 STO 실증과의 관계</div>
 <div class="claim">증권은 증권사가, 사후 검증과 분배는 ALPHA가</div>
 <div class="tiles" style="grid-template-columns:1fr;gap:16px;margin:auto 0 0">
   <div class="tile" style="min-height:0"><div class="head">허가형 원장 · 증권사</div><div class="text">증권의 발행, 유통, 계좌관리</div></div>
-  <div class="tile mark" style="${hide(1)}min-height:0;background:var(--layer-accent)"><div class="head">Solana · ALPHA</div><div class="text">항차별 절감 검증, 분배 실행, 공시</div></div>
+  <div class="tile mark" style="${hide(1)}min-height:0;background:var(--layer-accent)"><div class="head">Solana · ALPHA</div><div class="text">항차별 검증, 분배 실행, 공시</div></div>
 </div>
 <div class="rows" style="${hide(2)}margin:32px 0 auto;grid-template-columns:200px 1fr">
-  ${rows}
+  <div>투자자</div><div>분배금이 어느 항차에서 나왔는지 직접 확인</div>
+  <div>공개 원장</div><div>항차별 입력, 계수, 결과, 분배</div>
 </div>
-<div class="note">기관은 구조 설명용 후보이며 협의된 바 없음. 수수료는 docs/TX-LINKS.md의 실측</div>`,
+<div class="note">기관은 구조 설명용 후보이며 협의된 바 없음</div>`,
+  );
+}
+
+// ---------- issuance profit by pool size (values from the deck's figures) ----------
+function issuanceScene() {
+  const figures = JSON.parse(readFileSync(new URL("../../deck/data/figures.json", import.meta.url), "utf8"));
+  const eok = (krw) => `${krw < 0 ? "−" : "+"}${(Math.abs(krw) / 1e8).toFixed(2)}억 원`;
+  const tiles = figures.issuance.rows
+    .map(
+      (row) =>
+        `<div class="tile${row.net_krw > 0 ? " mark" : ""}" style="min-height:0"><div class="head">${row.ships}척</div><div class="big" style="font-size:68px;line-height:104px;letter-spacing:-1px;white-space:nowrap">${eok(row.net_krw)}</div></div>`,
+    )
+    .join("");
+  const capex = (figures.issuance.capex_krw / 1e8).toFixed(1);
+  return scene(
+    "g10",
+    `<div class="kicker">건당 발행 비용 · 풀 규모별 발행 손익</div>
+<div class="claim">여러 척을 한 풀로 묶어 고정비를 나눈다</div>
+<div class="tiles" style="grid-template-columns:repeat(4,1fr);gap:24px">${tiles}</div>
+<div class="note">[계산, 전제는 가정] 발행 규모 × 수수료 2% − 고정비(풀당 1억 원에 선박 1척 추가마다 1,000만 원). 척당 설비 ${capex}억 원. 신탁 보수, 평가, 공시, 계좌관리 비용과 용선자 신용 위험은 넣지 않음</div>`,
+  );
+}
+
+// ---------- scrubber: the asset and the price-spread method ----------
+function scrubberAsset() {
+  return scene(
+    "g10",
+    `<div class="kicker">부산 STO 실증과의 연결</div>
+<div class="claim">실증이 검토한 자산은 스크러버 금융리스 채권 [보도]</div>
+<div class="tiles" style="grid-template-columns:1fr 1fr">
+  <div class="tile"><div class="head">스크러버 · 황산화물 규제 대응 설비</div><div class="text">연료를 줄이지 않는다.<br>값싼 고유황유를 쓰게 한다</div></div>
+  <div class="tile mark"><div class="head">돈이 나오는 곳</div><div class="text">저유황유와 고유황유의 가격차</div></div>
+</div>
+<div class="note">공개 보도(CEO스코어데일리 2026-10-22) 기준이며 선종과 방식은 보도에 없음. 스크러버는 탄소 감축 설비가 아님</div>`,
+  );
+}
+
+const SCRUBBER_VOYAGES = [
+  ["항차 1 · 전 구간 가동", "55,646,383원"],
+  ["항차 2 · 일부 구간 미가동", "54,300,057원"],
+  ["항차 3 · 스크러버 고장", "0원"],
+];
+
+function scrubberMethod() {
+  return scene(
+    "g10",
+    `<div class="kicker">가격차 방식</div>
+<div class="claim">켜진 구간의 고유황유 소모량 × 유종 가격차. 기준선이 필요 없다</div>
+<div class="body mono" style="margin-top:40px;font-size:30px;line-height:48px">
+  대상 소모량 Q = 스크러버 가동 구간의 고유황유 소모량(미가동 구간 제외)<br>
+  절감액 = max(0, 대체 연료비 − 실제 연료비) × (1 − 0.01) · 지급액 = 절감액 × 50%
+</div>
+<div class="rows" style="grid-template-columns:1fr 480px;margin:auto 0">
+  ${SCRUBBER_VOYAGES.map(([name, paid]) => `<div style="font-weight:400">${esc(name)}</div><div style="font-weight:600;text-align:right">${esc(paid)}</div>`).join("")}
+</div>
+<div class="note">모의 선박 알파 라온(Capesize 벌크선)의 항차 3건을 devnet에서 정산한 지급액. 가격 기준일 2026-12-04. 적용 비율 50%와 계량 오차 1%는 [가정]</div>`,
+  );
+}
+
+// ---------- public sensor data check ----------
+function realDataScene() {
+  return scene(
+    "g10",
+    `<div class="kicker">공개 실선 자료 검증</div>
+<div class="claim">회귀만으로는 잡음을 덮지 못했다</div>
+<div class="tiles" style="grid-template-columns:1fr 1fr">
+  <div class="tile"><div class="head">속력-연료 회귀의 R² (만선)</div><div class="big" style="font-size:136px;line-height:152px">0.016</div><div class="body">요건 0.8 초과</div></div>
+  <div class="tile mark"><div class="head">설비 없는 배의 5일 구간 기대 대비 실제</div><div class="big" style="font-size:104px;line-height:152px">−6.0%~+15.2%</div><div class="body">모의의 보수 계수 1.66%로는 설비 없이 3.4%가 절감으로 인정</div></div>
+</div>
+<div class="note">Kamsarmax 벌크선 1척의 1분 센서 자료 81,342행(약 57일)에 기준선 방식의 규칙을 그대로 적용. Zenodo DOI 10.5281/zenodo.13846854(CC BY 4.0). 한 척, 57일, 일정 출력 운항 구간이라 실선 일반의 값으로 쓸 수 없음</div>`,
+  );
+}
+
+function stagesScene() {
+  return scene(
+    "g10",
+    `<div class="kicker">적용 순서</div>
+<div class="claim">스크러버부터 적용하고, 절감 설비는 on/off 시험을 붙인 다음 단계로 둔다</div>
+<div class="tiles" style="grid-template-columns:1fr 1fr">
+  <div class="tile mark"><div class="head">1 · 가격차 방식 · 스크러버 리스</div><div class="text">기준선 없이 계량 기록으로 산정</div></div>
+  <div class="tile"><div class="head">2 · 기준선 방식 · 연료 절감 설비</div><div class="text">on/off 시험과 흘수 변수가 전제</div></div>
+</div>
+<div class="note">두 방식 모두 프로그램에 구현되어 devnet에서 동작</div>`,
   );
 }
 
 // ---------- expected return (not a promise) ----------
+const RETURNS = [
+  ["가격차 82달러/t", "−10.8%", "싱가포르 2026-10 월평균"],
+  ["가격차 195달러/t", "10.2%", "싱가포르 2026-12 월중 평균(현재)"],
+  ["가격차 240달러/t", "16.3%", "2022년 평균"],
+];
+
 function returnsScene() {
+  const tiles = RETURNS.map(
+    ([head, value, basis], i) =>
+      `<div class="tile${i === 1 ? " mark" : ""}"><div class="head">${esc(head)}</div><div class="big" style="font-size:120px;line-height:144px">${esc(value)}</div><div class="body">${esc(basis)}</div></div>`,
+  ).join("");
   return scene(
     "g10",
-    `<div class="kicker">투자자 수익과 위험</div>
-<div class="claim">예상 수익률은 편입 기준이 정한다. 확정 수익이 아니다</div>
-<div class="tiles" style="grid-template-columns:1fr 1fr">
-  <div class="tile mark"><div class="head">편입 대상 선박 기준 10년 IRR</div><div class="big" style="font-size:144px;line-height:160px">9.3%</div></div>
-  <div class="tile"><div class="head">기준 밖 규모</div><div class="big" style="font-size:144px;line-height:160px">−0.4%</div></div>
-</div>
-<div class="note">[계산, 전제는 가정] 실제 절감률 8%, 척당 설비 200만 달러, 5척 풀, 만기 10년. 편입 대상은 일 40.7t × 연 300 해상일, 기준 밖은 일 30t × 연 250 해상일. 절감이 없으면 분배도 없다</div>`,
+    `<div class="kicker">투자자 수익과 위험 · 스크러버 리스 풀의 10년 IRR</div>
+<div class="claim">가격차가 좁아지면 손실이다. 예상이며 확정 수익이 아니다</div>
+<div class="tiles" style="grid-template-columns:repeat(3,1fr)">${tiles}</div>
+<div class="note">[계산, 전제는 가정] 스크러버 5척 풀, 척당 설비 39.7억 원, 용선자 적용 비율 50%, 만기 10년, 잔존 가치 0. 편입 기준 6%는 가격차 168달러부터 넘는다</div>`,
   );
 }
 
-// ---------- issuance chart ----------
-function issuanceChart() {
-  // Net result of one issuance by pool size, in 0.01 billion KRW.
-  const rows = [["1척", -0.47], ["5척", 1.25], ["12척", 4.27]];
-  const zero = 520;
-  const unit = 96;
-  const bars = rows
-    .map(([name, value], i) => {
-      const x = 360 + i * 440;
-      const h = Math.abs(value) * unit;
-      const y = value >= 0 ? zero - h : zero;
-      const text = `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}억 원`;
-      return `<rect x="${x}" y="${y}" width="200" height="${h}" fill="${value >= 0 ? "var(--blue-60)" : "var(--border-strong)"}"/>
-<text x="${x + 100}" y="${value >= 0 ? y - 20 : y + h + 52}" font-size="40" font-weight="300" text-anchor="middle">${text}</text>
-<text x="${x + 100}" y="${value >= 0 ? zero + 48 : zero - 20}" font-size="28" font-weight="600" text-anchor="middle">${name}</text>`;
-    })
-    .join("");
-  return `<svg width="1664" height="640" viewBox="0 0 1664 640" style="margin:auto 0">
-<line x1="200" y1="${zero}" x2="1464" y2="${zero}" stroke="var(--text-primary)" stroke-width="1"/>
-<text x="200" y="${zero - 16}" font-size="22">발행 1건의 손익 0</text>
-${bars}</svg>`;
-}
-
-// ---------- scene table ----------
 export function buildScenes(config) {
   const live = config.liveUrl || "제출 전 입력";
   const repo = config.repoUrl || "제출 전 입력";
@@ -205,27 +267,25 @@ export function buildScenes(config) {
     "team-standards": scene(
       "g10",
       `<div class="kicker">팀</div>
-<div class="claim">실무자가 아니어서, 공개 표준만으로 설계하고<br>확인하지 못한 것은 목록으로 밝혔다</div>
+<div class="claim">실무자가 아니어서, 공개 표준으로 설계하고<br>공개된 실선 자료로 직접 검증했다</div>
 <div class="rows">
   <div>계약</div><div>BIMCO Energy Saving Device Retrofit Addendum 2026</div>
   <div>절감량 산정</div><div>Gold Standard 선박 개조 에너지 효율 방법론 v2.0</div>
   <div>항차 보고 항목</div><div>EU MRV 규정 (EU) 2015/757</div>
-  <div>규모 자료</div><div>EMSA THETIS-MRV 공개본</div>
+  <div>실선 자료</div><div>Kamsarmax 벌크선 1척의 센서 자료 약 57일(공개, CC BY 4.0)</div>
 </div>
-<div class="note" style="font-size:28px;line-height:40px">이 문제를 고른 이유 · 부산에서 이미 실증이 진행 중인 자산</div>`,
+<div class="note" style="font-size:28px;line-height:40px">확인하지 못한 것은 문서에 목록으로 밝힘</div>`,
     ),
     "team-work": scene(
       "g10",
       `<div class="kicker">한 일</div>
-<div style="margin:auto 0 0"><div class="big" style="font-size:168px;line-height:184px">17,528척 → 369척</div>
-<div class="label">EU 공개 자료(EMSA THETIS-MRV 2025년 보고분)에서 한국선급 검증 선박을 직접 집계</div></div>
-<div class="rows" style="grid-template-columns:repeat(3,1fr);margin:56px 0 0">
-  <div>프로그램 명령 12개</div><div style="font-weight:600">테스트 52건 통과</div><div>4인 팀</div>
-</div>
-<div class="rows" style="grid-template-columns:repeat(4,1fr);margin:0 0 auto;font-size:26px;line-height:36px;font-weight:400">
+<div style="margin:auto 0 0"><div class="big" style="font-size:150px;line-height:176px">명령 12개 · 테스트 63건</div>
+<div class="label">산정 방식 2종(기준선, 가격차)을 구현해 Solana devnet에 배포</div></div>
+<div class="rows" style="grid-template-columns:repeat(4,1fr);margin:56px 0 auto">
+  <div style="font-weight:600">4인 팀</div><div></div><div></div><div></div>
   <div style="font-weight:400">PM·기획·개발</div><div style="font-weight:400">보안·블록체인 도메인</div><div style="font-weight:400">백엔드·인프라</div><div style="font-weight:400">프론트엔드·기획</div>
 </div>
-<div class="note">EMSA THETIS-MRV 2025년 보고분 공개본 v106. 테스트는 cargo test -p alpha 통과 기준</div>`,
+<div class="note">테스트는 cargo test -p alpha 통과 건수 기준</div>`,
     ),
     "scale-ships": scene(
       "g10",
@@ -244,32 +304,19 @@ export function buildScenes(config) {
 </div>
 <div class="note">[계산] 2025년 보고 물량에 2026-12 가격과 환율을 곱한 규모 추정. 연료 1,012,030t × 801달러, EU ETS 대상 CO₂ 1,692,873t × 84.01유로. 연료는 전량 VLSFO 단가, 배출권은 100% 제출 기준(2026년 배출분부터 100%)</div>`,
     ),
-    "scale-split": scene(
+    "scale-candidates": scene(
       "g10",
-      `<div class="kicker">정기용선</div>
-<div class="claim">설비비는 선주가 내고, 절감은 용선자에게 간다</div>
-<div class="tiles" style="grid-template-columns:1fr 1fr">
-  <div class="tile"><div class="head">선주</div><div class="text">절감 설비 설치비 부담</div></div>
-  <div class="tile mark"><div class="head">용선자</div><div class="text">연료비와 배출권 비용 부담.<br>설비가 줄인 비용의 수혜</div></div>
-</div>
-<div class="note">BIMCO ETSA 2022 (c)(i)(발췌 확인), EU ETS 지침 3gc조</div>`,
+      `<div class="kicker">문제의 크기</div>
+<div class="fill"><div class="big">83~120척</div>
+<div class="label">연료 소모가 커서 절감 설비를 편입할 만한 선박</div></div>
+<div class="note">[계산, 전제는 가정] 집계 대상 359척 가운데 일 41.96t 이상(연 250 해상일 가정) 83척, 일 34.97t 이상(연 300 해상일 가정) 120척. 컨테이너선, 자동차운반선, LNG 운반선에 몰려 있음</div>`,
     ),
-    "scale-gap": scene(
+    fee: scene(
       "g10",
-      `<div class="kicker">빈자리</div>
-<div class="claim">계약의 틀은 생겼고, 실행 도구가 비어 있다</div>
-<div class="tiles" style="grid-template-columns:1fr 1fr">
-  <div class="tile"><div class="head">생긴 것 · 2026-10-21</div><div class="text">BIMCO Energy Saving Device Retrofit Addendum 2026.<br>성능 평가는 당사자가 Schedule II에 합의</div></div>
-  <div class="tile mark"><div class="head">비어 있는 것</div><div class="text">합의한 방법대로 절감을 평가하고<br>그 결과대로 돈을 나누는 공용 도구</div></div>
-</div>
-<div class="note">BIMCO 공지와 계약 소개문 확인. 조항 본문은 회원 전용이라 확인하지 못함</div>`,
-    ),
-    "pilot-cost": scene(
-      "g10",
-      `<div class="kicker">건당 발행 비용</div>
-<div class="claim">여러 척을 한 풀로 묶어 고정비를 나눈다</div>
-${issuanceChart()}
-<div class="note">[계산, 전제는 가정] 수수료 2%, 고정비는 풀당 1억 원에 선박 1척 추가마다 1,000만 원, 척당 설비 200만 달러</div>`,
+      `<div class="kicker">Solana를 고른 이유</div>
+<div class="fill"><div class="big">0.00002 SOL</div>
+<div class="label">항차 1건의 검증과 정산 수수료 합계</div></div>
+<div class="note">verify_voyage와 settle_voyage, 20,000 lamports. docs/TX-LINKS.md의 devnet 실측</div>`,
     ),
     close: scene(
       "g100",
@@ -283,7 +330,12 @@ ${issuanceChart()}
   };
   for (let step = 0; step <= 5; step += 1) scenes[`flow-${step}`] = flowScene(step);
   for (let step = 0; step <= 4; step += 1) scenes[`path-${step}`] = pathScene(step);
-  for (let step = 0; step <= 3; step += 1) scenes[`pilot-${step}`] = pilotScene(step);
+  for (let step = 0; step <= 2; step += 1) scenes[`pilot-${step}`] = pilotScene(step);
+  scenes.issuance = issuanceScene();
+  scenes["scrubber-asset"] = scrubberAsset();
+  scenes["scrubber-method"] = scrubberMethod();
+  scenes.realdata = realDataScene();
+  scenes.stages = stagesScene();
   scenes.returns = returnsScene();
   return scenes;
 }

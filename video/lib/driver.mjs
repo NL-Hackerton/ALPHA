@@ -240,10 +240,17 @@ export class Driver {
 
   // ---- app-level steps ----
 
-  /** Resolves once no loading skeleton is on the page. */
+  /** Resolves once no loading skeleton has been on the page for half a second (it may show up late). */
   async loaded() {
-    await sleep(250);
-    await this.page.locator(".cds--skeleton, .cds--skeleton__text").first().waitFor({ state: "detached", timeout: 60_000 }).catch(() => {});
+    const skeleton = this.page.locator(".cds--skeleton, .cds--skeleton__text");
+    const deadline = Date.now() + 60_000;
+    let clearSince = null;
+    while (Date.now() < deadline) {
+      if ((await skeleton.count()) > 0) clearSince = null;
+      else clearSince ??= Date.now();
+      if (clearSince !== null && Date.now() - clearSince >= 500) return;
+      await sleep(80);
+    }
   }
 
   /** Clicks a button that sends a transaction and waits for its result on screen. */

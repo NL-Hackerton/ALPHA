@@ -37,7 +37,7 @@ export function introCard({ config, programId, cluster }) {
   ${facts([
     ["프로그램 ID", programId, true],
     ["클러스터", `Solana ${cluster}`, true],
-    ["구성", "Anchor 1.1.2 · Token-2022(기본 동결, 영구 위임) · 명령 12개"],
+    ["구성", "Anchor 1.1.2 · Token-2022(기본 동결, 영구 위임) · 명령 12개 · 산정 방식 2종(기준선, 가격차)"],
     ["이 영상", "실제 트랜잭션으로 녹화. 운항 데이터는 모의"],
   ])}
 </div>`;

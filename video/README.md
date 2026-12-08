@@ -32,7 +32,7 @@ pnpm install --ignore-workspace
 
 ```
 # 1) 데모 녹화: 실제 트랜잭션이 나간다(약 3분 30초)
-node record-demo.mjs --base https://alpha-rwa.vercel.app --hold-scale 0.8   # 3.1절
+node record-demo.mjs --base https://alpha-rwa.vercel.app --hold-scale 0.7   # 3.1절
 
 # 2) 데모 합성: 음악 파일이 없거나 주소가 비어 있으면 실패한다
 node compose-demo.mjs --music music/bed.mp3          # out/demo-final.mp4, out/demo-final.srt (음악 전: --no-music, 3.2절)
@@ -58,41 +58,41 @@ node frames.mjs out/pitch-final.mp4
 
 ### 3.1 devnet 녹화의 멈춤 배율
 
-2026-12-08에 라이브 주소(Solana devnet)에서 `--hold-scale 0.8`로 녹화한 본이 171.4초다(본편 161.4초, 재생 속도 보정 없음).
+2026-12-08에 라이브 주소(Solana devnet)에서 `--hold-scale 0.7`로 녹화한 본이 171.6초다(장면 8개, 본편 161.6초, 재생 속도 보정 없음).
 
-- devnet에서는 탐색기 구간 2회(구간마다 요약 2.4초, 로그 3.0초에 배율을 곱한 시간과 이동)와 확정 대기가 더해진다. 배율 1.0이면 본편이 장면 `budget`의 합(165초)을 10초 넘게 넘는다. 0.8이면 조작 시간이 `budget`의 합과 거의 같아진다.
+- devnet에서는 탐색기 구간 2회(구간마다 요약 2.4초, 로그 3.0초에 배율을 곱한 시간과 이동)와 확정 대기가 더해진다. 배율 1.0이면 본편이 장면 `budget`의 합(165초)을 10초 넘게 넘는다. 0.7이면 조작 시간이 `budget`의 합(163.1초)과 거의 같아진다.
 - 기다리는 시간은 1.0초를 넘으면 앞 0.5초와 뒤 0.3초만 남는다. devnet의 확정 대기가 2초든 20초든 최종 길이는 같다. 새 데모 시작의 대기만 진행 표시가 보이게 앞 2.5초를 남긴다.
 - `budget`은 누적으로 맞춘다. 앞 장면이 넘친 시간은 뒤 장면의 여유에서 갚고, 본편이 `budget`의 합보다 짧으면 장면 끝에서 그만큼 기다린다. 자막의 최소 4초는 배율과 무관하게 지켜진다.
 - 녹화 뒤 `compose-demo.mjs`가 재생 속도를 0.97~1.0배 밖으로 조정했다고 출력하면 배율을 0.05씩 고쳐 다시 녹화한다(길면 낮추고 짧으면 높인다).
 - 녹화 한 번에 릴레이어 SOL 약 0.03과 세션 풀 하나를 쓴다.
 
 ```
-node record-demo.mjs --base https://alpha-rwa.vercel.app --hold-scale 0.8
+node record-demo.mjs --base https://alpha-rwa.vercel.app --hold-scale 0.7
 ```
 
 ### 3.2 음악 파일이 오기 전과 온 뒤
 
-음악 없이 최종 검사를 모두 거친 판은 `node compose-demo.mjs --no-music`으로 만든다(`out/demo-final-nobgm.mp4`, 무음 트랙, 자막 파일 `out/demo-final-nobgm.srt`). 음악이 오면 다시 녹화하지 않고 합성만 한다. `out/demo-raw.webm`과 `out/demo-timeline.json`을 그대로 둔다(사본: `out/demo-raw-devnet-3.webm`, `out/demo-timeline-devnet-3.json`).
+음악 없이 최종 검사를 모두 거친 판은 `node compose-demo.mjs --no-music`으로 만든다(`out/demo-final-nobgm.mp4`, 무음 트랙, 자막 파일 `out/demo-final-nobgm.srt`). 음악이 오면 다시 녹화하지 않고 합성만 한다. `out/demo-raw.webm`과 `out/demo-timeline.json`을 그대로 둔다(사본: `out/demo-raw-devnet-4.webm`, `out/demo-timeline-devnet-4.json`).
 
 ```
 node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.srt
 ```
 
-이 타임라인에는 손으로 넣은 대기 구간이 둘 있다. 계좌관리기관 화면의 첫 로딩(녹화본 54.30~57.86초)과 청구 앞 투자자 화면의 로딩(142.14~142.70초)에서 빈 스켈레톤이 보여, 통째로 빼도록 `head`와 `tail`을 0으로 두고 `waits`에 더했다. 그 뒤 화면 이동의 로딩을 대기로 기록하도록 `demo/scenes.mjs`의 `go`를 고쳤으므로 다음 녹화부터는 자동으로 잘린다.
+이 타임라인에는 손으로 고친 대기 구간이 셋 있다. 빈 스켈레톤이 보여 통째로 빼도록 `head`와 `tail`을 0 가까이 두었다: 계좌관리기관 화면의 첫 로딩(녹화본 65.80~67.32초), 스크러버 기준 풀 개요의 로딩(193.12~193.50초), 기준 풀의 투자자 화면에서 "내 풀 보기"로 내 풀에 돌아오는 구간(211.03~272.80초. 기준 풀의 투자자 화면은 "내 계정" 칸의 스켈레톤이 사라지지 않아 `loaded`가 60초를 다 기다렸다). 다음에 녹화할 때는 `demo/scenes.mjs`의 마지막 장면에서 "내 풀 보기"를 먼저 누르고 "투자자"로 가도록 순서를 바꾸면 이 대기가 없어진다(바꾸지 않았다. 다시 녹화하지 않았기 때문이다). 스켈레톤이 늦게 뜨는 경우를 놓치지 않도록 `lib/driver.mjs`의 `loaded`는 0.5초 동안 스켈레톤이 없어야 끝나게 고쳤다(이 수정 뒤에는 녹화하지 않았다).
 
 ## 4. 각 단계가 하는 일
 
 ### 4.1 데모 녹화 (`record-demo.mjs`)
 
 - Chromium을 CSS 1280×640, 표시 배율 150%로 띄워 1920×960 장치 픽셀로 녹화한다. 화면의 본문 글자(14px)는 영상에서 21px 높이가 된다. 화면은 이 크기에서 각 행동의 버튼과 결과가 스크롤 없이 들어오게 배치돼 있다(`docs/QA-REPORT.md`). 배율과 띠 높이는 `lib/driver.mjs`의 `SCALE`, `BAND`다.
-- `demo/scenes.mjs`의 장면 7개를 차례로 조작한다. 풀 활성화도 화면에서 누르는 장면으로 들어 있다. 요소는 역할과 한글 레이블로 찾는다(예: `getByRole("button", { name: "검증 승인" })`). 클릭과 입력은 실제 마우스·키보드 이벤트이고, 버튼마다 실제 트랜잭션이 나간다. 결과는 화면의 "확정" 또는 "거절" 알림이 뜰 때까지 기다린다.
+- `demo/scenes.mjs`의 장면 8개를 차례로 조작한다. 일곱 번째 장면(가격차 방식 · 스크러버)은 기준 풀을 조회만 한다. 풀 활성화도 화면에서 누르는 장면으로 들어 있다. 요소는 역할과 한글 레이블로 찾는다(예: `getByRole("button", { name: "검증 승인" })`). 클릭과 입력은 실제 마우스·키보드 이벤트이고, 버튼마다 실제 트랜잭션이 나간다. 결과는 화면의 "확정" 또는 "거절" 알림이 뜰 때까지 기다린다.
 - 커서는 녹화 세션에만 넣는 표시 요소다(`lib/driver.mjs`의 `CURSOR_SCRIPT`). 페이지의 값과 상태는 건드리지 않는다.
 - 마우스는 가감속을 주어 움직이고, 스크롤은 휠 이벤트를 잘게 나눠 보낸다. 검증 승인 뒤 절감량 산정 표로 내려갈 때는 더 느리게 스크롤한다(`reveal`의 `slow`).
 - devnet이면 검증 승인(성공)과 지갑 직접 전송(거절)의 서명을 같은 탭에서 explorer.solana.com으로 연다. 상태(Success 또는 Error)와 Logs 제목이 보일 때까지 기다린 뒤(이 로딩은 대기로 잘린다) 요약을 보이고, 휠 이벤트 한 번으로 페이지 끝의 프로그램 로그로 가서 머문다. 장면은 탐색기에서 끝나고, 다음 화면 이동 때 앱을 다시 연다(이 로딩도 잘린다). 로컬 검증자면 건너뛴다. `--explorer never`로 끌 수 있다.
 - 산출물: `out/demo-raw.webm`, `out/demo-timeline.json`. 타임라인에는 장면의 시작·끝, 자막의 시작·끝, 트랜잭션의 서명·명령·성공 여부·오류·수수료·연산량, 편집으로 뺄 구간(`cuts`), 확정 대기 구간(`waits`)이 들어 있다. 실패하면 `out/record-failure.png`를 남기고 종료 코드 1로 끝난다.
 - 자막은 4초 이상 머문다. 자막을 바꾸기 전에 모자란 시간을 기다린다.
 - 장면마다 `budget`(초)이 있고 누적으로 맞춘다. 본편이 그때까지의 `budget` 합보다 짧으면 장면 끝에서 기다린다. 0.5초 넘게 길면 로그에 `OVER`가 찍힌다.
-- 선택 인자: `--hold-scale 0.8`(멈춤 시간을 일괄 조정, 3.1절), `--headed`(창을 띄워 확인), `--only id,id`(일부 장면만. 디버깅용이며 앞 장면의 상태가 필요하다).
+- 선택 인자: `--hold-scale 0.7`(멈춤 시간을 일괄 조정, 3.1절), `--headed`(창을 띄워 확인), `--only id,id`(일부 장면만. 디버깅용이며 앞 장면의 상태가 필요하다).
 
 ### 4.2 데모 합성 (`compose-demo.mjs`)
 
@@ -104,7 +104,7 @@ node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.
 
 ### 4.3 피칭 내레이션 (`tts.mjs`)
 
-- `pitch/script.mjs`의 구간 7개를 구간별 파일로 합성한다(`out/tts/<구간>.mp3`). 합성기에는 읽기 표기(`READINGS`)로 바꾼 글을 보낸다.
+- `pitch/script.mjs`의 구간 8개를 구간별 파일로 합성한다(`out/tts/<구간>.mp3`). 합성기에는 읽기 표기(`READINGS`)로 바꾼 글을 보낸다.
 - 모델은 계정의 모델 목록을 API로 받아, 한국어 음성 합성이 되는 것 가운데 `eleven_v4`, `eleven_v3`, `eleven_multilingual_v2` 순서로 먼저 있는 것을 쓴다. 2026-12-08에는 `eleven_v4`였다.
 - 문장 경계 시각은 API의 글자별 시각 정보에서 얻는다. 장면 교체와 자막이 이 시각을 쓴다(`out/tts/manifest.json`).
 - `--compare`는 첫 구간을 환경 변수 `ELEVENLABS_VOICE_CANDIDATES`(쉼표로 나눈 목소리 ID)의 후보들로 합성해 `out/voice-samples/`에 표본과 `metrics.json`을 남긴다.

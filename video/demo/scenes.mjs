@@ -40,37 +40,27 @@ export const outro = { seconds: 5 };
 const quantity = (d) => d.page.getByRole("spinbutton", { name: "수량 (좌)" });
 const text = (d, value) => d.page.getByText(value, { exact: true }).first();
 
-/** Verification result: down to the savings table, slowly, then the two key rows. */
-async function showSavings(d, holds) {
-  await d.reveal(heading(d, "절감량 산정"), { top: 64, slow: true });
-  await d.moveTo(text(d, "인정 절감량 (하한)"));
-  await d.hold(holds[0]);
-  await d.reveal(text(d, "용선자 지급액"), { top: 520, slow: true });
-  await d.moveTo(text(d, "용선자 지급액"));
-  await d.hold(holds[1]);
-}
-
 export const scenes = [
   {
     id: "overview",
     title: "개요",
-    budget: 10,
+    budget: 8.6,
     captions: [
       "기준 풀 · 선박 3척과 항차 7건의 전 흐름이 체인에 확정된 조회용 풀",
       "총량 대사 · Solana에는 증권이 아니라 분배 명부만 둔다. 법적 장부 수량과 공급량을 대조",
     ],
     async run(d) {
       await d.moveTo(heading(d, "검증 절감 누계"));
-      await d.hold(3.8);
+      await d.hold(3.4);
       await d.caption(1);
       await d.moveTo(heading(d, "총량 대사"));
-      await d.hold(4.2);
+      await d.hold(3.4);
     },
   },
   {
     id: "subscribe",
     title: "새 데모 시작과 청약 반영",
-    budget: 26.5,
+    budget: 25.5,
     captions: [
       "새 데모 시작 · 지갑 설치 없이 내 풀 생성. 수수료와 계정 임대료는 릴레이어가 대납",
       "세션 구성 · 전문투자자 선청약 98.4%. 방문자는 일반투자자로 1인 한도 3,000만 원",
@@ -113,7 +103,7 @@ export const scenes = [
   {
     id: "report",
     title: "풀 활성화, 운항보고 제출, 미검증 정산 거절",
-    budget: 24.5,
+    budget: 21.5,
     captions: [
       "풀 활성화 · 운영자가 청약을 마감하고 운용을 시작한다",
       "운항보고 제출 · 데이터 제공자 서명. noon report 25행과 EU MRV 항차 값이 항차 계정에 남는다",
@@ -143,7 +133,7 @@ export const scenes = [
   {
     id: "verify",
     title: "검증 승인과 온체인 절감량 산정",
-    budget: 36,
+    budget: 35,
     captions: [
       "기준선 · 개조 전 운항 기록으로 맞춘 속력-연료 곡선과 필터, 보수 계수를 선박 계정에 고정",
       "온체인 정수 산정 · verify_voyage{cu}. 검증기관은 승인만, 숫자는 프로그램이 계산",
@@ -176,7 +166,7 @@ export const scenes = [
   {
     id: "settle",
     title: "정산과 분배, 청구",
-    budget: 19.5,
+    budget: 17,
     captions: [
       "정산과 분배 · 용선자가 약정분을 입금하면 같은 트랜잭션에서 수수료, 준비금, 투자자, 선주 몫이 확정된다",
       "청구 · 방문자 몫은 보유 좌수 비례. SOL 없이 서명만 하고 수수료는 릴레이어가 낸다",
@@ -201,7 +191,7 @@ export const scenes = [
   {
     id: "failure",
     title: "고장 항차: 인정 절감 0이면 지급액 0",
-    budget: 21,
+    budget: 15,
     captions: [
       "알파 나래(모의) 항차 3 · 공기윤활 압축기 고장. 앞 항차 제출은 편집(서명은 기록 화면에)",
       "인정 절감 0, 지급액 0 · 절감이 검증되지 않으면 돈이 나가지 않는다",
@@ -227,36 +217,85 @@ export const scenes = [
       await d.moveTo(notice(d, "검증 확정"));
       await d.hold(1);
       await d.caption(1);
-      await showSavings(d, [2.2, 2.6]);
+      // The table below repeats the zero; the scrubber scene after this one shows a full breakdown.
+      await d.reveal(heading(d, "절감량 산정"), { top: 64, slow: true });
+      await d.moveTo(text(d, "인정 절감량 (하한)"));
+      await d.hold(3);
+    },
+  },
+  {
+    id: "scrubber",
+    title: "가격차 방식 · 스크러버",
+    budget: 20.5,
+    captions: [
+      "가격차 방식 · 스크러버가 켜진 구간의 고유황유 소모량 × 유종 가격차. 기준선이 필요 없다",
+      "스크러버 고장 · 가동 구간 없음, 지급액 0원",
+    ],
+    // Read-only: the reference pool cannot be changed.
+    async run(d) {
+      await go(d, "개요");
+      await d.click(button(d, "기준 풀 보기"), { settle: 0.5 });
+      await d.click(d.page.getByRole("menuitem", { name: /스크러버/ }), { settle: 0 });
+      let from = d.now();
+      await heading(d, "대상 소모량 누계").waitFor({ state: "visible", timeout: 30_000 });
+      await d.loaded();
+      d.waits.push({ from, to: d.now() });
+      const voyages = d.page.getByRole("table", { name: "항차" });
+      await d.reveal(voyages, { top: 110 });
+      await d.moveTo(voyages.getByRole("cell", { name: "55,646,383", exact: true }));
+      await d.hold(2);
+      const open = async (no) => {
+        await d.click(voyages.getByRole("link", { name: `항차 ${no}`, exact: true }), { settle: 0 });
+        from = d.now();
+        await d.page.getByRole("heading", { level: 1, name: new RegExp(`알파 라온.*항차 ${no}`) }).waitFor({ state: "visible", timeout: 30_000 });
+        await d.loaded();
+        d.waits.push({ from, to: d.now() });
+      };
+      await open(1);
+      await d.moveTo(d.page.getByRole("row", { name: /^대체 연료비/ }));
+      await d.hold(1.2);
+      await d.reveal(d.page.getByRole("row", { name: /^용선자 지급액/ }), { top: 500 });
+      await d.moveTo(d.page.getByRole("row", { name: /^용선자 지급액/ }));
+      await d.hold(2.2);
+      await d.caption(1);
+      // Back to the overview (the browser's back key), then the failed voyage.
+      from = d.now();
+      await d.page.goBack({ waitUntil: "domcontentloaded" });
+      await voyages.waitFor({ state: "visible", timeout: 30_000 });
+      await d.loaded();
+      d.waits.push({ from, to: d.now(), head: 0.1 });
+      await d.reveal(voyages, { top: 110 });
+      await open(3);
+      await d.moveTo(d.page.getByText("가동 구간 없음").first());
+      await d.hold(2.8);
     },
   },
   {
     id: "transfer",
     title: "명의 변경 반영과 이전 통제",
-    budget: 27.5,
+    budget: 20,
     captions: [
       "명의 변경 반영 · 법적 장부의 명의 변경을 영구 위임 권한으로 분배 명부에 옮긴다",
-      "받는 쪽 한도 초과 거절 · 일반투자자 B가 3,000좌를 넘는 수량은 받을 수 없다",
       "적격 해제 지갑 거절 · NotEligible. 적격이 풀린 지갑은 받을 수 없다",
       "지갑 직접 전송 거절 · Token-2022 기본 동결. 명부는 계좌관리기관의 반영으로만 바뀐다",
     ],
     async run(d) {
       await go(d, "투자자");
+      // Back from the reference pool of the scene before to the visitor's own pool.
+      await d.click(button(d, "내 풀 보기"), { settle: 0 });
+      const from = d.now();
+      await d.loaded();
+      d.waits.push({ from, to: d.now() });
       await d.click(d.page.getByRole("tab", { name: "명의 변경 반영" }), { settle: 0.8 });
       await d.tx(button(d, "명의 변경 반영"), { result: notice(d, "명의 변경 반영 확정") });
       await d.moveTo(notice(d, "명의 변경 반영 확정"));
       await d.hold(2);
       await d.caption(1);
-      await d.type(quantity(d), 500);
-      await d.tx(button(d, "명의 변경 반영"), { result: notice(d, "명의 변경 반영 거절") });
-      await d.moveTo(notice(d, "명의 변경 반영 거절"));
-      await d.hold(2.2);
-      await d.caption(2);
       await pick(d, "받는 지갑", /적격 해제 지갑/);
       await d.tx(button(d, "명의 변경 반영"), { result: d.page.getByText("NotEligible").first() });
       await d.moveTo(notice(d, "명의 변경 반영 거절"));
       await d.hold(2.2);
-      await d.caption(3);
+      await d.caption(2);
       const direct = await d.tx(button(d, "지갑 직접 전송"), { result: notice(d, "지갑 직접 전송 거절") });
       await d.moveTo(notice(d, "지갑 직접 전송 거절"));
       await d.holdOrExplorer(direct, 3.8);
