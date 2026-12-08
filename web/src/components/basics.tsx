@@ -68,7 +68,7 @@ export function PageTitle({
   return (
     <div className={styles.titleRow}>
       {/* React hoists this into <head>; it is the only title of the page. */}
-      <title>{`${documentTitle ?? title} · ALPHA`}</title>
+      <title>{`${documentTitle ?? title} · Tidemark`}</title>
       <h1 ref={ref} tabIndex={-1} className={styles.title}>
         {title}
       </h1>

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { escapeHtml as esc, HEIGHT, WIDTH } from "../lib/common.mjs";
 
-const EVENT = "ALPHA · 부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
+const EVENT = "Tidemark · 팀 ALPHA · 부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
 const LIMITS = "법률 검토 전 · 항차별 운항 데이터는 모의 · 현업 검증 전";
 
 export const PITCH_CSS = `
@@ -103,7 +103,7 @@ function flowScene(step) {
     <marker id="m-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--text-primary)"/></marker>
   </defs>
   <rect x="64" y="650" width="1792" height="300" fill="var(--layer-accent)"/>
-  <text x="496" y="694" font-size="24" font-weight="600">ALPHA on Solana</text>
+  <text x="496" y="694" font-size="24" font-weight="600">Tidemark on Solana</text>
   ${Object.values(nodes).map(node).join("")}
   ${FLOW_STEPS.slice(0, Math.min(step, 4)).join("")}
 </svg>
@@ -137,10 +137,10 @@ function pilotScene(step) {
   return scene(
     "g10",
     `<div class="kicker">부산 STO 실증과의 관계</div>
-<div class="claim">증권은 증권사가, 사후 검증과 분배는 ALPHA가</div>
+<div class="claim">증권은 증권사가, 사후 검증과 분배는 Tidemark가</div>
 <div class="tiles" style="grid-template-columns:1fr;gap:16px;margin:auto 0 0">
   <div class="tile" style="min-height:0"><div class="head">허가형 원장 · 증권사</div><div class="text">증권의 발행, 유통, 계좌관리</div></div>
-  <div class="tile mark" style="${hide(1)}min-height:0;background:var(--layer-accent)"><div class="head">Solana · ALPHA</div><div class="text">항차별 검증, 분배 실행, 공시</div></div>
+  <div class="tile mark" style="${hide(1)}min-height:0;background:var(--layer-accent)"><div class="head">Solana · Tidemark</div><div class="text">항차별 검증, 분배 실행, 공시</div></div>
 </div>
 <div class="rows" style="${hide(2)}margin:32px 0 auto;grid-template-columns:200px 1fr">
   <div>투자자</div><div>분배금이 어느 항차에서 나왔는지 직접 확인</div>
@@ -328,7 +328,7 @@ export function buildScenes(config) {
     close: scene(
       "g100",
       `<div class="kicker" style="font-weight:400">${esc(EVENT)}</div>
-<div class="fill"><div class="display">ALPHA</div>
+<div class="fill"><div class="display">Tidemark</div>
 <div class="label" style="margin-top:16px">검증된 절감만 분배한다</div>
 <dl class="facts"><dt>라이브</dt><dd class="mono">${esc(live)}</dd><dt>저장소</dt><dd class="mono">${esc(repo)}</dd><dt>한계</dt><dd>${LIMITS}</dd></dl></div>`,
     ),

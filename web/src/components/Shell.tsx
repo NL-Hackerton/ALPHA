@@ -227,7 +227,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Theme theme="g100">
         <HeaderContainer
           render={({ isSideNavExpanded, onClickSideNavExpand }) => (
-            <Header aria-label="ALPHA">
+            <Header aria-label="Tidemark">
               <SkipToContent>본문으로 이동</SkipToContent>
               <HeaderMenuButton
                 aria-label={isSideNavExpanded ? "메뉴 닫기" : "메뉴 열기"}
@@ -236,7 +236,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 aria-expanded={isSideNavExpanded}
               />
               <HeaderName as={NextLink} href="/" prefix="">
-                ALPHA
+                Tidemark
               </HeaderName>
               <HeaderNavigation aria-label="화면">
                 {NAV_ITEMS.map((item) => (

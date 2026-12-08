@@ -6,7 +6,7 @@ import { CLUSTER_LABEL, FLOW, REQUIRED_REJECTIONS } from "./inputs.mjs";
 const EVENT = "부산 블록체인 해커톤 2026 · TRACK 01 Busan RWA";
 const sup = (n) => `<sup>${n}</sup>`;
 const notes = (items) => `<div class="notes"><ol>${items.map((t, i) => `<li><span class="n">${i + 1}</span>${t}</li>`).join("")}</ol></div>`;
-const foot = (page, total) => `<div class="foot"><span>ALPHA · ${EVENT}</span><span class="pn">${page} / ${total}</span></div>`;
+const foot = (page, total) => `<div class="foot"><span>Tidemark · ${EVENT}</span><span class="pn">${page} / ${total}</span></div>`;
 const slide = ({ page, total, title, body, footnotes, cls = "g10" }) => ({
   page,
   title,
@@ -53,11 +53,11 @@ export function renderSlides({ f, team, product, total, liveQr }) {
     page: 1,
     title: "배를 고치는 돈은 선주가 내고, 아낀 연료비는 용선자가 가져간다",
     html: `<section class="slide g100 cover" data-page="1">
-<div class="brand"><span class="name">ALPHA</span><span>${EVENT}${teamLabel ? ` · ${teamLabel}` : ""}</span></div>
+<div class="brand"><span class="name">Tidemark</span><span>${EVENT}${teamLabel ? ` · ${teamLabel}` : ""}</span></div>
 <div class="body hero">
   <div class="t-display">배를 고치는 돈은 선주가 내고,<br>아낀 연료비는 용선자가 가져간다${sup(1)}</div>
   <div class="stack">
-  <p class="t-lead">ALPHA는 선박 설비가 만든 절감액을 운항 기록으로 항차마다 검증하고, 검증된 금액만 투자자와 선주에게 분배하는 Solana 검증·분배 계층이다.</p>
+  <p class="t-lead">Tidemark는 선박 설비가 만든 절감액을 운항 기록으로 항차마다 검증하고, 검증된 금액만 투자자와 선주에게 분배하는 Solana 검증·분배 계층이다.</p>
   <p class="t-body-l">산정 방식 2종: 스크러버의 유종 가격차 이익(가격차 방식), 절감 설비의 연료·배출권 절감액(기준선 방식)${sup(2)}</p>
   </div>
 </div>
@@ -80,9 +80,9 @@ ${foot(1, total)}
     slide({
       page: 2,
       total,
-      title: "증권은 허가형 원장에서 발행되고, ALPHA는 검증된 절감액만 에스크로에서 분배한다",
+      title: "증권은 허가형 원장에서 발행되고, Tidemark는 검증된 절감액만 에스크로에서 분배한다",
       body: `${structureDiagram(f)}
-<p class="t-body-l">ALPHA 단위는 증권이 아니라 법적 계좌부 수량을 비추는 분배 명부다. 청약과 이전 명령은 계좌관리기관 키의 공동 서명이 있어야 실행된다.</p>`,
+<p class="t-body-l">Tidemark 단위는 증권이 아니라 법적 계좌부 수량을 비추는 분배 명부다. 청약과 이전 명령은 계좌관리기관 키의 공동 서명이 있어야 실행된다.</p>`,
       footnotes: [
         "기관 이름은 역할 설명용이며 협의된 바 없음. 비금전신탁 수익증권 경로와 성과 조건부 장래채권 신탁의 효력은 법률 검토 전.",
         `용선자의 약정 비율은 데모의 절감 설비 풀 ${sharePct}, 스크러버 풀 ${psSharePct} [가정]. 분배 순서(${WF}), 준비금 목표액, 1인 한도는 라이브 데모 풀 "${esc(pool.name)}"(모의 선박 ${pool.ships}척, 발행 ${eok(pool.issue_krw)}억 원)의 설정값. 1인 한도는 ${man(pool.investor_cap_arg_krw)}만 원과 발행금액의 ${pool.investor_cap_pct_of_issue}% 중 적은 금액.`,
@@ -159,7 +159,7 @@ ${foot(1, total)}
       title: "Solana에는 증권을 두지 않고 검증·분배·공시만 두어, 확정된 제도와 남은 공백 3종에 각각 대응한다",
       body: `<table class="dense">
 <colgroup><col style="width:19%"><col style="width:40.5%"><col style="width:40.5%"></colgroup>
-<thead><tr><th>구분</th><th>제도 내용${sup(1)}</th><th>ALPHA의 처리${sup(2)}</th></tr></thead>
+<thead><tr><th>구분</th><th>제도 내용${sup(1)}</th><th>Tidemark의 처리${sup(2)}</th></tr></thead>
 <tbody>
 ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></span>${name}</th><td>${rule}</td><td>${handle}</td></tr>`).join("\n")}
 </tbody></table>
@@ -176,7 +176,7 @@ ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></spa
 `,
       footnotes: [
         `금융위원회 보도자료 2026-10-01(하위법규 입법예고), 금융위원회 "토큰증권 정책방향"과 조각투자 모범규준 ${L.model_code_date}(지평·법률신문 2026-09-10 해설), 이데일리 2026-11-18(퍼블릭 체인·비금전신탁 발언). 2026-12-08 기준.`,
-        "ALPHA의 처리 열은 법률 검토 전 설계. 법적 적합성은 단정하지 않으며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가.",
+        "Tidemark의 처리 열은 법률 검토 전 설계. 법적 적합성은 단정하지 않으며, 남은 제약은 수익증권 발행 근거, 신탁업자 수탁, 장외거래소 본인가.",
       ],
     }),
   );
@@ -371,7 +371,7 @@ ${product.screens.map(shot).join("\n")}
 <table class="dense">
 <caption>조각투자 모범규준(${L.model_code_date}) 조건과 대응${sup(1)}</caption>
 <colgroup><col style="width:30%"><col style="width:42%"><col style="width:28%"></colgroup>
-<thead><tr><th>조건</th><th>ALPHA 구조의 대응</th><th>구현 위치</th></tr></thead>
+<thead><tr><th>조건</th><th>Tidemark 구조의 대응</th><th>구현 위치</th></tr></thead>
 <tbody>
 <tr><th>이미 체결된 계약 등 기초 법률관계</th><td>용선계약의 이익 분배 조항 또는 BIMCO ESD 부속서, 산정 규칙 문서. 문서의 해시를 선박 계정에 고정</td><td class="mono">Vessel.<wbr>protocol_hash</td></tr>
 <tr><th>가까운 장래에 발생 예상</th><td>항차 종료 뒤 정산</td><td class="mono">submit_voyage →<br>settle_voyage</td></tr>
@@ -493,12 +493,12 @@ ${esdRow(`소모량이 작은 선박, ${pLow.label}`, `${pct(prem.uncertainty, 2
     slide({
       page: 10,
       total,
-      title: "검증 연동 상환은 선례가 있고, ALPHA의 새 점은 그 검증과 분배를 공개 원장에서 실행하는 것이다",
+      title: "검증 연동 상환은 선례가 있고, Tidemark의 새 점은 그 검증과 분배를 공개 원장에서 실행하는 것이다",
       body: `<table>
 <colgroup><col style="width:17%"><col style="width:23%"><col style="width:22%"><col style="width:16%"><col style="width:22%"></colgroup>
 <thead><tr><th></th><th>기초 현금흐름</th><th>성과 검증 주체</th><th>분배 조건</th><th>공개 검증</th></tr></thead>
 <tbody>
-<tr class="hl"><th>ALPHA<br><span class="t-small" style="font-weight:400">${onchain?.cluster === "devnet" ? "devnet 구현" : "설계와 프로그램 구현"}</span></th><td>항차별 검증된 금액: 스크러버의 유종 가격차 이익, 절감 설비의 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
+<tr class="hl"><th>Tidemark<br><span class="t-small" style="font-weight:400">${onchain?.cluster === "devnet" ? "devnet 구현" : "설계와 프로그램 구현"}</span></th><td>항차별 검증된 금액: 스크러버의 유종 가격차 이익, 절감 설비의 절감액</td><td>데이터 제공자와 검증기관의 이중 서명. 산정은 프로그램</td><td>검증 완료가 정산의 전제</td><td>항차별 입력·계수·결과·분배가 공개 원장에 남음</td></tr>
 <tr><th>부산 탄소감축 STO 실증<br><span class="t-small" style="font-weight:400">주최 측${sup(1)}</span></th><td>공개 보도상 스크러버 금융리스 채권 토큰화 검토. 병목은 발행 단가와 자산보유자 적격성</td><td>공개 자료에 없음</td><td>발행 계약</td><td>공개 자료에 없음</td></tr>
 <tr><th>GCMD FEET${sup(2)}</th><td>절감 연동 리스료</td><td>독립 제3자. 고빈도 센서와 on/off 시험</td><td>펀드 내부</td><td>비공개 사모</td></tr>
 </tbody></table>
@@ -543,7 +543,7 @@ ${esdRow(`소모량이 작은 선박, ${pLow.label}`, `${pct(prem.uncertainty, 2
       footnotes: [
         `과기정통부·KISA 지원 과제, ${L.organizer_pilot_start}부터(인사이트코리아 2026-11-18, 서울신문 2026-06-09). 스크러버 금융리스 채권과 병목: CEO스코어데일리 2026-10-22.`,
         `GCMD FEET: 2025-11-20 약정 ${int(L.feet_fund_usd_man)}만 달러, 검증된 연료·규제 절감액에 연동한 pay-as-you-save 리스(보도·발췌 확인). ESD 절감액을 온체인으로 검증·분배하는 가동 사례는 조사 범위에서 확인되지 않음.`,
-        `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(${CLUSTER_LABEL[lr.cluster] ?? lr.cluster} 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). ALPHA 행은 법률 검토 전, 현업 검증 전.`,
+        `${onchain ? "7쪽의 실행 기록, " : lr ? `docs/TX-LINKS.md(${CLUSTER_LABEL[lr.cluster] ?? lr.cluster} 실행 기록, 항차 ${lr.voyage_key}), ` : ""}docs/PROGRAM.md 3.13절(LiteSVM 측정). Tidemark 행은 법률 검토 전, 현업 검증 전.`,
         `산정식과 계수의 근거는 5쪽. 스크러버 선박과 항차는 모의이며 지급액은 온체인 산정값과 참조 구현(data/expected.json)이 같은 값. 싱가포르 VLSFO ${int(SCR.vlsfo_usd)}달러/t, HSFO ${int(SCR.hsfo_usd)}달러/t(2026-12 월중 평균, ENGINE 2026-12-04). 스크러버는 황산화물 규제 대응 설비이며 CO2 회피량과 배출권 절감액은 0으로 산정.`,
       ],
     }),

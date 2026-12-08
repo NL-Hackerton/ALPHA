@@ -36,7 +36,7 @@ IBM Design Language에는 발표 장표만 다루는 공개 지침 페이지를 
 |---|---|---|
 | 쪽 배경 | `$background` | #f4f4f4 |
 | 표·타일 배경 | `$layer-01` | #ffffff |
-| 표 머리, ALPHA 띠 | `$layer-accent-01` | #e0e0e0 |
+| 표 머리, Tidemark 띠 | `$layer-accent-01` | #e0e0e0 |
 | 글자 | `$text-primary` | #161616 |
 | 데이터 흐름 선 | `$text-secondary` | #525252 |
 | 구분선 | `$border-subtle-01`, `$border-strong-01` | #e0e0e0, #8d8d8d |
@@ -84,7 +84,7 @@ IBM Design Language에는 발표 장표만 다루는 공개 지침 페이지를 
 - 막대는 0에서 시작한다(3쪽). 산점도의 세로축은 10에서 시작하며 축 제목에 그 사실을 적는다(5쪽).
 - 한 범주의 막대는 한 색(`$border-strong-01`)으로 그리고 주장과 관계된 막대 하나만 Blue 60으로 한다. 값은 막대 끝에 직접 적고 축 눈금은 생략한다.
 - 곡선에는 이름을 직접 붙인다. 점의 종류는 도표 안의 표식 설명 세 줄로 구분한다(모양과 채움).
-- 구조도(2쪽): 노드는 흰 바탕에 1px 외곽선, 연결선은 직각이다. 원화 흐름은 Blue 60 실선 3px, 데이터 흐름은 `$text-secondary` 점선 2px, 계약·권리 관계는 `$text-primary` 실선 1px로 구분하고 선마다 레이블을 붙이며 범례를 둔다. ALPHA 계층은 `$layer-accent-01` 띠로 따로 둔다.
+- 구조도(2쪽): 노드는 흰 바탕에 1px 외곽선, 연결선은 직각이다. 원화 흐름은 Blue 60 실선 3px, 데이터 흐름은 `$text-secondary` 점선 2px, 계약·권리 관계는 `$text-primary` 실선 1px로 구분하고 선마다 레이블을 붙이며 범례를 둔다. Tidemark 계층은 `$layer-accent-01` 띠로 따로 둔다.
 - 도표와 구조도는 모두 SVG로 직접 그리고 같은 CSS 변수를 쓴다.
 
 ## 3. 지키는 방법

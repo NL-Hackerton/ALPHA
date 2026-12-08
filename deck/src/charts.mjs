@@ -43,8 +43,8 @@ ${sub ? `<text class="${mono ? "s-mono" : "s-sub"}" x="${cx(i)}" y="${y + h / 2 
     defs,
     // band
     `<rect class="band" x="0" y="${BAND}" width="${W}" height="${H - BAND - 40}"/>`,
-    `<text class="s-node" x="${cx(1) + 24}" y="${BAND + 36}">ALPHA on Solana</text>`,
-    `<text class="s-sub" x="${cx(1) + 196}" y="${BAND + 36}">검증·분배·공시 계층. 증권은 두지 않는다</text>`,
+    `<text class="s-node" x="${cx(1) + 24}" y="${BAND + 36}">Tidemark on Solana</text>`,
+    `<text class="s-sub" x="${cx(1) + 236}" y="${BAND + 36}">검증·분배·공시 계층. 증권은 두지 않는다</text>`,
 
     // row 1: owner → trustee → broker → KSD
     node(1, R1, "선주", "자산보유자"),

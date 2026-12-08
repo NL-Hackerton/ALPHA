@@ -125,7 +125,7 @@ const html = `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>ALPHA 프로젝트 소개서</title>
+<title>Tidemark 프로젝트 소개서</title>
 <style>
 ${tokensCss}
 ${readFileSync(join(here, "src/styles.css"), "utf8")}

@@ -1,4 +1,4 @@
-# ALPHA 프로그램 명세
+# Tidemark 프로그램 명세
 
 이 문서는 Solana 프로그램 `alpha`의 호출 규격이다. 웹 클라이언트는 이 문서와 IDL(`target/idl/alpha.json`, `target/types/alpha.ts`)만으로 모든 명령을 호출할 수 있다.
 

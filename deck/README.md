@@ -1,4 +1,4 @@
-# deck: ALPHA 프로젝트 소개서
+# deck: Tidemark 프로젝트 소개서
 
 발표 장표 12쪽(16:9, 한 쪽 1920×1080 CSS 픽셀)을 HTML로 만들고 Chrome으로 PDF를 낸다. 디자인 규칙은 `docs/design-reference.md`에 있다.
 

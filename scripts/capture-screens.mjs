@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Captures the README and deck screenshots from a running ALPHA web app.
+// Captures the README and deck screenshots from a running Tidemark web app.
 //
 //   node scripts/capture-screens.mjs <base-url>
 //   node scripts/capture-screens.mjs http://localhost:3100
