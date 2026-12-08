@@ -122,7 +122,7 @@ ${foot(1, total)}
     <div class="block-title">스크러버(가격차 방식)의 모수${sup(4)}</div>
     <ul class="plain">
       <li>세계 스크러버 장착 선박 ${int(L.scrubber_fleet_world)}척, 선대 총톤수의 ${dec(L.scrubber_fleet_gt_share_pct)}%(${L.scrubber_fleet_as_of})</li>
-      <li>한국 선사의 장착 척수와 정기용선 비중은 확인 못함</li>
+      <li>한국 선사 보도값(발췌 확인): HMM 설치율 ${L.kr_hmm_scrubber_pct}%(2022-10), 팬오션 ${L.kr_panocean_scrubber[1]}척 중 ${L.kr_panocean_scrubber[0]}척(2021-05), 대한해운 ${L.kr_korealine_scrubber[1]}척 중 ${L.kr_korealine_scrubber[0]}척(2022-10). 2025년 이후 척수와 정기용선 비중은 확인 못함</li>
     </ul>
   </div>
   <div class="stack-s">
@@ -136,8 +136,8 @@ ${foot(1, total)}
       footnotes: [
         `EMSA THETIS-MRV ${S.source.reporting_period}년 보고분 공개본 v${S.source.version}(${S.source.retrieved} 받음), Verifier Name이 Korean Register인 행. EU 관련 항차와 EU 항만 정박분의 합. 공개본의 회사는 책임 회사(주로 ISM 관리회사)이며 용선 형태는 실려 있지 않음.`,
         `[계산] 전량 VLSFO 단가 환산의 규모 추정, 2025년 물량에 2026-12 가격. 싱가포르 VLSFO 2026-12 월중 평균(ENGINE 2026-12-04), 환율 ${P.usd_krw_as_of}. EUA ${P.eua_as_of} 정산가(Purely Energy), 환율 ${P.eur_krw_as_of}(보도·발췌 확인).`,
-        `[계산] 해상 일평균 소모량 = 연료 × (총 CO2 − 항만 내 CO2) ÷ 총 CO2 ÷ 해상일. 0 보고와 해상 24시간 미만 ${CAND.excluded}척 제외. 문턱은 일 ${dec(CAND.t_per_day_250, 2)} t(250일), ${dec(CAND.t_per_day_300, 2)} t(300일). EU 관련 항차만 보고되어 연간 전체 소모량과 해상일은 알 수 없으므로 편입 기준 통과 수가 아니라 후보 수. 설치 가능 여부와 연료 종류(LNG 등)는 반영 못함(research/mrv-public.md 6절).`,
-        `Clarksons Research Green Technology Tracker(Hellenic Shipping News 2026-01-06 전재, 보도·발췌 확인). 보고된 설비 기준. BIMCO·INTERTANKO 공동 지침 2019-05-23(표준 스크러버 조항을 만들지 않음), BIMCO ESD 부속서 ${L.bimco_addendum_date} 공지(조항 본문은 회원 전용이라 확인 못함).`,
+        `[계산] 해상 일평균 소모량 = 연료 × (총 CO2 − 항만 내 CO2) ÷ 총 CO2 ÷ 해상일. 0 보고와 해상 24시간 미만 ${CAND.excluded}척 제외. 문턱은 일 ${dec(CAND.t_per_day_250, 2)} t(250일), ${dec(CAND.t_per_day_300, 2)} t(300일)이며 보수 계수 ${pct(prem.uncertainty, 2)} 기준. EU 관련 항차만 보고되어 연간 전체 소모량과 해상일은 알 수 없으므로 편입 기준 통과 수가 아니라 후보 수. 설치 가능 여부와 연료 종류(LNG 등)는 반영 못함(research/mrv-public.md 6절).`,
+        `Clarksons Research Green Technology Tracker(Hellenic Shipping News 2026-01-06 전재, 보도·발췌 확인). 보고된 설비 기준. 한국 선사: 뉴데일리 2022-10-26, 해양한국 2021-05-03. BIMCO·INTERTANKO 공동 지침 2019-05-23(표준 스크러버 조항을 만들지 않음), BIMCO ESD 부속서 ${L.bimco_addendum_date} 공지(조항 본문은 회원 전용이라 확인 못함).`,
       ],
     }),
   );
@@ -244,7 +244,7 @@ ${regRows.map(([k, name, rule, handle]) => `<tr><th><span class="tag ${k}"></spa
 </div>
 </div>`,
       footnotes: [
-        `스크러버 선박과 항차는 모의. 가격 기준일 ${date8(SCR.price_date)}: 저유황유(VLSFO) ${int(SCR.vlsfo_krw)}원/t, 고유황유(HSFO) ${int(SCR.hsfo_krw)}원/t. 등가 보정 ${eqvPct} = 1 − (40.5 ÷ 41.0) × (1 − 0.03): 저위발열량 비(EU 기본값)와 스크러버 구동 추가 소모 상단 3% [가정]. 계량 오차 ${meterPct} [가정]. 적용 비율 ${psSharePct} [가정]: 표준 관행은 없고 50:50은 선사 대표 한 사람의 공개 발언(Ship & Bunker 2019-08-16, 발췌 확인). 기록의 법정 보관 ${L.record_keep_years}년: MARPOL 부속서 VI 18규칙, MEPC.340(77)(발췌 확인).`,
+        `스크러버 선박과 항차는 모의. 가격 기준일 ${date8(SCR.price_date)}: 저유황유(VLSFO) ${int(SCR.vlsfo_krw)}원/t, 고유황유(HSFO) ${int(SCR.hsfo_krw)}원/t. 등가 보정 ${eqvPct} = 1 − (40.5 ÷ 41.0) × (1 − 0.03): 저위발열량 비(EU 기본값)와 스크러버 구동 추가 소모 상단 3% [가정]. 계량 오차 ${meterPct}는 유량계 계량을 전제 [가정]. 하루 중 일부만 가동한 구간은 미가동으로 표시(보수적). 적용 비율 ${psSharePct} [가정]: 표준 관행은 없고 50:50은 선사 대표 한 사람의 공개 발언(Ship & Bunker 2019-08-16, 발췌 확인). 기록의 법정 보관 ${L.record_keep_years}년: MARPOL 부속서 VI 18규칙, MEPC.340(77)(발췌 확인).`,
         `선박과 항차별 운항 데이터는 모의(고정 시드 생성). Gold Standard "Methodology for Retrofit Energy Efficiency Measures in Shipping" v2.0(2021-11-13)의 구조(개조 전 회귀 기준선, 제외 필터, 자연 개선분 1%)를 차용. 보퍼트 ${bc.max_beaufort} 초과, 항해 ${int(bc.min_hours)}시간 미만, 회귀 속력 범위 밖인 날은 양쪽에서 제외. 보수 계수 ${dec(unc, 4)}는 방법론에 없는 추가 장치. 단가: 연료 ${int(f.mock.fuel_price_krw_per_tonne[v1.fuel_grade])}원/t, EUA ${int(f.mock.eua_price_krw_per_tonne)}원/t.`,
         `Zenodo DOI ${esc(RN.doi)}(${esc(RN.license)}), 81,600 DWT, 2020년 건조. 설비 유무와 날짜는 자료에 없음. 같은 유효일에서 일 소모량과 축 출력의 R²는 ${dec(RN.fuel_vs_power_r2, 3)}로 센서 문제는 아님. 표본이 5일 구간 ${RN.blocks}개뿐이라 실선 일반의 잡음 크기로 쓸 수 없음. 방법과 재현: research/real-noon-validation.md, scripts/realdata-kamsarmax.py.`,
       ],
@@ -369,7 +369,7 @@ ${product.screens.map(shot).join("\n")}
 <colgroup><col style="width:23%"><col style="width:62%"><col style="width:15%"></colgroup>
 <thead><tr><th>위험</th><th>대응</th><th>구현</th></tr></thead>
 <tbody>
-<tr class="hl"><th>가격차 변동(스크러버)</th><td>2020년 이후 톤당 ${dec(L.spread_min_usd)}달러(${L.spread_min_date})~${dec(L.spread_max_usd)}달러(${L.spread_max_date}), 싱가포르 ${int(L.spread_sg_2026_10_usd)}달러(2026-10 평균) → ${int(L.spread_sg_2026_12_04_usd)}달러(2026-12-04)${sup(3)}. 항차마다 검증기관이 기준일 가격을 입력하고 가격차가 닫히면 지급액 0. 분배는 실현 금액에만 연동(9쪽 민감도)</td><td class="mono">verify_voyage<br>price_date</td></tr>
+<tr class="hl"><th>가격차 변동(스크러버)</th><td>2020년 이후 톤당 ${dec(L.spread_min_usd)}달러(${L.spread_min_date})~${dec(L.spread_max_usd)}달러(${L.spread_max_date}), 싱가포르 ${int(L.spread_sg_2026_10_usd)}달러(2026-10 평균) → 12월 월중 평균 ${int(SCR.spread_usd)}달러(12-04 당일 ${int(L.spread_sg_2026_12_04_usd)}달러)${sup(3)}. 항차마다 검증기관이 기준일 가격을 입력하고 가격차가 닫히면 지급액 0. 분배는 실현 금액에만 연동(9쪽 민감도)</td><td class="mono">verify_voyage<br>price_date</td></tr>
 <tr class="hl"><th>개방형 세정수 배출 금지 확대</th><td>OSPAR 내수·항만 ${L.ospar_open_loop_ban}부터, 싱가포르·푸자이라·중국 연안은 항내 금지${sup(3)}. 미가동 구간은 운항보고의 표시로 대상 소모량에서 자동 제외. 가동 비율 하락은 편입 심사 항목</td><td>미가동 표시</td></tr>
 <tr class="hl"><th>기준선 잡음(절감 설비)</th><td>공개 실선 자료에서 R² ${dec(RN.r2_laden, 3)}, 설비 없는 배의 ${RN.block_days}일 구간 차이 ${pct(RN.block_excess_min, 1)}~+${pct(RN.block_excess_max, 1)}(5쪽). on/off 시험과 자료에서 계산한 보수 계수를 등록 전제로 둠. on/off는 시험 조건의 차이를 재는 것이며 연간 절감액을 확정하지 않음</td><td class="mono">uncertainty_bps</td></tr>
 <tr><th>용선 기간이 회수 기간보다 짧음</th><td>잔여 용선 기간이 예상 회수 기간 이상인 선박만 편입(9쪽 현재 가격차 기준 ${dec(paybackNow)}년, 해당 선박 수는 실증에서 확인). 승계 조항</td><td>설계만</td></tr>

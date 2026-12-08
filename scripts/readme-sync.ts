@@ -144,11 +144,11 @@ function priceSpreadLines(record: OnchainRecord): string[] {
   return [
     `가격차 방식(스크러버) 풀 ${spread.poolName}의 항차는 다음과 같다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이고, 산정에 쓴 가격차는 ${integer(spread.spreadKrwPerTonne)}원/t이다.`,
     "",
-    "| 항차 | 인정량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |",
-    "|---|---|---|---|---|---|---|",
+    "| 항차 | 대상 소모량 Q(kg) | 인정 대상 소모량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |",
+    "|---|---|---|---|---|---|---|---|",
     ...spread.voyages.map(
       (voyage) =>
-        `| ${voyage.key} | ${integer(voyage.creditableFuelKg)} | ${integer(voyage.payableKrw)} | ${integer(voyage.verify.computeUnits)} | ${integer(voyage.settle.computeUnits)} | ${signature(voyage.verify)} | ${signature(voyage.settle)} |`,
+        `| ${voyage.key} | ${integer(voyage.eligibleFuelKg)} | ${integer(voyage.creditableFuelKg)} | ${integer(voyage.payableKrw)} | ${integer(voyage.verify.computeUnits)} | ${integer(voyage.settle.computeUnits)} | ${signature(voyage.verify)} | ${signature(voyage.settle)} |`,
     ),
     "",
   ];

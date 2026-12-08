@@ -262,7 +262,7 @@ export function buildScenes(config) {
       "g100",
       `<div class="kicker" style="font-weight:400">${esc(EVENT)}</div>
 <div class="fill"><div class="display">배를 고치는 돈은 선주가 내고,<br>아낀 연료비는 용선자가 가져간다</div></div>
-<div class="label">정기용선 · 설비비는 선주 부담, 연료와 배출권은 용선자 부담</div>`,
+<div class="label">정기용선 · 설비비는 선주 부담, 연료와 배출권은 용선자 부담 · 선박 설비 투자가 막힌다</div>`,
     ),
     "team-standards": scene(
       "g10",
@@ -308,8 +308,15 @@ export function buildScenes(config) {
       "g10",
       `<div class="kicker">문제의 크기</div>
 <div class="fill"><div class="big">83~120척</div>
-<div class="label">연료 소모가 커서 절감 설비를 편입할 만한 선박</div></div>
+<div class="label">연료 소모 기준으로 절감 설비 후보가 될 수 있는 선박</div></div>
 <div class="note">[계산, 전제는 가정] 집계 대상 359척 가운데 일 41.96t 이상(연 250 해상일 가정) 83척, 일 34.97t 이상(연 300 해상일 가정) 120척. 컨테이너선, 자동차운반선, LNG 운반선에 몰려 있음</div>`,
+    ),
+    "scale-scrubber": scene(
+      "g10",
+      `<div class="kicker">문제의 크기</div>
+<div class="fill"><div class="big">6,912척</div>
+<div class="label">스크러버를 단 선박(세계). 선대 총톤수의 30.8%</div></div>
+<div class="note">Clarksons Research Green Technology Tracker, 2026-01-01 기준(Hellenic Shipping News 2026-01-06 전재로 확인). 보고된 설비 기준이라 과소 집계일 수 있고 개조 대기 선박은 제외</div>`,
     ),
     fee: scene(
       "g10",

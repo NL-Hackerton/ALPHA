@@ -525,6 +525,8 @@ creditable_saving_kg = floor( Q × (10000 − uncertainty_bps) / 10000 )
 - `bau_bps`는 이 방식에서 등가 보정 계수다. 같은 일을 하는 데 필요한 저유황유가 고유황유보다 적다는 점(발열량 차이)과 스크러버 구동에 드는 추가 소모를 합친 몫이다. `uncertainty_bps`는 계량 오차 보수 계수다.
 - 대체 연료비와 실제 연료비는 계정에 저장하지 않는다. `Voyage.actual_fuel_kg`(Q), `Voyage.fuel_price_krw_per_tonne`(VLSFO), `Voyage.eua_price_krw_per_tonne`(HSFO), `Vessel.bau_bps`로 위 두 줄을 그대로 다시 계산하면 되고, 거기에 `Vessel.uncertainty_bps`를 적용한 값이 저장된 `fuel_saving_krw`와 같다. 참조 구현은 두 값을 `substitute_cost_krw`, `actual_cost_krw`로 함께 돌려준다.
 - `creditable_saving_kg`는 계량 오차를 뺀 인정 대상 소모량이며 금액 식에는 들어가지 않는다(표시용).
+- 하루 중 일부만 스크러버를 가동한 구간은 데이터 제공자가 미가동으로 표시한다. 그 구간의 소모량 전부가 대상에서 빠지므로 절감액이 작게 나오는 쪽이다(보수적).
+- 계량 오차 계수(`uncertainty_bps`)는 연료 유량계로 잰 소모량을 전제한 가정이다. 탱크 측심으로 잰 소모량이면 오차가 더 크므로 계수도 더 커야 한다.
 
 | 항목 | 기준선 방식 | 가격차 방식 |
 |---|---|---|
@@ -546,6 +548,8 @@ creditable_saving_kg = floor( Q × (10000 − uncertainty_bps) / 10000 )
 | `Vessel.settled_krw`, 정산·분배·청구·명부 | 같음 | 같음 |
 
 <p>표 4-2. 필드와 인자의 방식별 해석</p>
+
+주의: 가격차 방식은 새 필드를 두지 않고 기존 필드와 인자를 방식에 따라 다르게 해석한다. 계정과 이벤트를 읽는 쪽은 먼저 `Vessel.device_kind`(3이면 가격차 방식)를 확인한 뒤 위 표대로 값을 해석해야 한다. 확인하지 않으면 HSFO 가격을 배출권 가격으로, 대상 소모량을 통과한 날의 소모량으로 잘못 읽게 된다.
 
 - 전 구간이 미가동이면 `valid_days`, `actual_fuel_kg`, `creditable_saving_kg`, `payable_krw`가 모두 0이고 항차는 Verified가 된다. `settle_voyage`는 0원 항차를 그대로 닫는다.
 - `VoyageVerified` 이벤트의 형은 같다. 가격차 방식에서는 `baseline`에 등록된(쓰이지 않는) 곡선이 실리고, `eua_price_krw_per_tonne`에 HSFO 가격이 실리며, CO₂·배출권 결과 필드가 0이다.

@@ -163,7 +163,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const poolId = view === "mine" && session ? session.poolId : referencePoolId;
   const isReference = view === "reference";
   const grantKey = session ? `/api/session?pool=${session.poolId}` : null;
-  const { data: grant } = useSWR<SessionGrant, ApiError>(grantKey, getJson);
+  const { data: grant, error: grantError } = useSWR<SessionGrant, ApiError>(grantKey, getJson);
   const lapsed = usePast(grant?.expiresAt ?? undefined);
   const sessionExpired =
     session !== null && grant !== undefined && (grant.poolId !== session.poolId || lapsed);
@@ -255,7 +255,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       poolId,
       isReference,
       sessionExpired,
-      sessionChecking: session !== null && grant === undefined,
+      // A failed check is an answer too: the pool is shown with its buttons
+      // off instead of an endless wait.
+      sessionChecking: session !== null && grant === undefined && !grantError,
       recheckSession,
       dropSession,
       // Off until the server has confirmed the session.
@@ -288,6 +290,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       recheckSession,
       dropSession,
       grant,
+      grantError,
       creating,
       createError,
       setupTransactions,

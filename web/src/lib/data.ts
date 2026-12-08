@@ -57,7 +57,11 @@ export function useTransactions(limit = 50) {
     // without fee figures at first; the open tab picks the details up.
     { ...OPTIONS, refreshInterval: TRANSACTIONS_REFRESH_MS },
   );
-  return { records: swr.data, loading: !swr.data && !swr.error, error: swr.error?.reason ?? null };
+  return {
+    records: swr.data,
+    loading: poolId !== null && !swr.data && !swr.error,
+    error: swr.error?.reason ?? null,
+  };
 }
 
 export type StageSetter = (text: string) => void;

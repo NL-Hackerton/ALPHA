@@ -298,7 +298,7 @@ function SpreadResult({ voyage, vessel }: { voyage: VoyageView; vessel: VesselVi
                 krw(p.substituteCostKrw),
               ],
               ["실제 연료비", `HSFO ${krw(p.hsfoPriceKrwPerTonne)}/t`, krw(p.actualCostKrw)],
-              ["차액", `가격차 ${krw(p.spreadKrwPerTonne)}/t`, krw(difference)],
+              ["차액", "대체 연료비 − 실제 연료비", krw(difference)],
               [
                 "계량 오차 계수",
                 negative(percent(p.meteringErrorBps)),

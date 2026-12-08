@@ -40,8 +40,9 @@ export function TxTable({
   empty?: string;
   emptyAction?: ReactNode;
 }) {
-  const { records, loading } = useTransactions(100);
-  if (loading || !records) {
+  const { records, loading, error } = useTransactions(100);
+  // Only an unanswered read is a wait; a failed one is shown as such.
+  if (loading) {
     return (
       <DataTableSkeleton
         columnCount={HEADERS.length}
@@ -51,7 +52,8 @@ export function TxTable({
       />
     );
   }
-  const rows = filter ? records.filter(filter) : records;
+  const all = records ?? [];
+  const rows = filter ? all.filter(filter) : all;
   return (
     <DataBlock title={title} minWidth={72}>
       <TableHead>
@@ -71,8 +73,8 @@ export function TxTable({
           <TableRow>
             <TableCell colSpan={HEADERS.length}>
               <span className={ui.row}>
-                {empty}
-                {emptyAction}
+                {records ? empty : `조회 실패 · ${error ?? "네트워크 응답 없음"}`}
+                {records ? emptyAction : null}
               </span>
             </TableCell>
           </TableRow>

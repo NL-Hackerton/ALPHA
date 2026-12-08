@@ -238,5 +238,26 @@
     "value": 2.7,
     "tag": "문헌-요약",
     "source": "같은 논문, 95% 신뢰수준 확장불확도. 단위(퍼센트포인트인지 상대값인지)는 확인 못함"
+  },
+  "kr_hmm_scrubber_pct": {
+    "value": 83,
+    "tag": "문헌-요약",
+    "source": "뉴데일리 2022-10-26"
+  },
+  "kr_panocean_scrubber": {
+    "value": [
+      17,
+      90
+    ],
+    "tag": "문헌-요약",
+    "source": "해양한국 2021-05-03"
+  },
+  "kr_korealine_scrubber": {
+    "value": [
+      10,
+      40
+    ],
+    "tag": "문헌-요약",
+    "source": "뉴데일리 2022-10-26"
   }
 }

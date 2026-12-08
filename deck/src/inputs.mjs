@@ -13,7 +13,7 @@ export const SCREENS = [
   { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 236, w: 640 } },
 ];
 
-// Shown on page 6 only when the file exists.
+// Shown first on page 6, only when the file exists.
 export const OPTIONAL_SCREENS = [
   { file: "scrubber-voyage.png", role: "스크러버 항차", does: "가격차와 절감액. 대체 연료비에서 실제 연료비를 뺀 산정 내역", crop: { x: 356, y: 505, w: 824 } },
   { file: "scrubber-failure.png", role: "스크러버 고장 항차", does: "전 구간 미가동이면 대상 소모량과 절감액이 0", crop: { x: 356, y: 505, w: 824 } },
@@ -40,7 +40,7 @@ function pngSize(buf) {
 export function loadProductInputs(deckDir) {
   const errors = [];
   const screens = [];
-  for (const s of [...SCREENS, ...OPTIONAL_SCREENS]) {
+  for (const s of [...OPTIONAL_SCREENS, ...SCREENS]) {
     const p = join(deckDir, "assets/screens", s.file);
     if (!existsSync(p)) {
       if (SCREENS.includes(s)) errors.push(`없는 파일: deck/assets/screens/${s.file} (${s.role} 화면)`);

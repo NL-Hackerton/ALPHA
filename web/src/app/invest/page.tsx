@@ -3,7 +3,6 @@
 import {
   Dropdown,
   NumberInput,
-  SkeletonText,
   Tab,
   TabList,
   TabPanel,
@@ -39,15 +38,8 @@ const NO_CAP = "해당 없음";
 const TRANSFER_UNITS = 100;
 
 function Account({ pool, investor }: { pool: PoolView; investor: InvestorView | undefined }) {
-  const { session } = useSession();
-  if (session && !investor) {
-    return (
-      <Tile className={ui.tile}>
-        <BlockHead title="내 계정" />
-        <SkeletonText paragraph lineCount={10} />
-      </Tile>
-    );
-  }
+  // Without an account to show (reference pool, no session, or a read that
+  // failed) the tile is an empty state. Waiting is the screen skeleton's job.
   return (
     <Tile className={ui.tile}>
       <BlockHead title="내 계정" />
@@ -279,8 +271,6 @@ function Body({ pool, skeleton }: { pool: PoolView; skeleton: ReactNode }) {
                 </TabPanel>
               </TabPanels>
             </Tabs>
-          ) : wallet ? (
-            <SkeletonText paragraph lineCount={9} />
           ) : (
             <Fields>
               <Field label="1좌 가격">{krw(pool.unitPriceKrw)}</Field>

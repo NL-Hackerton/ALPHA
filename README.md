@@ -187,7 +187,7 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 
 | 확인 | 방법 | 결과 | 한계 |
 |---|---|---|---|
-| 기준선 방식을 실선 자료에 적용 | 공개 실선 센서 자료(81,600 DWT Kamsarmax 벌크선 한 척, 약 57일, Zenodo 13846854, CC BY 4.0)를 일 단위로 묶어 같은 회귀와 필터를 적용했다 | 유효일 비율 86.4%. 속력-연료 회귀의 R²는 만선 0.016, 공선 0.052로 요건 0.8에 못 미친다. 설비가 없는 같은 배에서 앞 기간 기준선으로 뒤 기간을 예측하면 실제 소모량이 기대보다 −5.8%~+24.7% 다르고, 가장 큰 허위 절감은 6.0%다 | 한 척, 57일, 속력 변화가 좁은 구간이다. noon report가 아니라 센서 자료이고 설비 유무를 알 수 없다. 실선 일반의 잡음 크기로 쓸 수 없다 |
+| 기준선 방식을 실선 자료에 적용 | 공개 실선 센서 자료(81,600 DWT Kamsarmax 벌크선 한 척, 약 57일, Zenodo 13846854, CC BY 4.0)를 일 단위로 묶어 같은 회귀와 필터를 적용했다 | 유효일 비율 86.4%. 속력-연료 회귀의 R²는 만선 0.016, 공선 0.052로 요건 0.8에 못 미친다. 설비가 없는 같은 배에서 앞 기간 기준선으로 뒤 기간을 예측하면, 유효일 5일 구간별로 실제 소모량이 기대보다 −6.0%~+15.2% 다르다. 가장 큰 허위 절감은 6.0%다. 평가 기간 전체로 묶은 차이(기간 분할 4건의 값)는 −5.8%~+24.7%다 | 한 척, 57일, 5일 구간 5개, 속력 변화가 좁은 구간이다. noon report가 아니라 센서 자료이고 설비 유무를 알 수 없다. 실선 일반의 잡음 크기로 쓸 수 없다 |
 | 편입 후보의 규모 | EMSA THETIS-MRV 2025년 보고분에서 한국선급 검증 369척의 해상 일평균 소모량을 구하고, 소개서의 편입 기준(연간 연료 약 10,490t 이상)을 일 소모량으로 바꿔 세었다 | 연 300 해상일 가정에서 120척, 연 250 해상일 가정에서 83척 | EU 관련 항차만의 보고여서 연간 전체 소모량과 해상일을 알 수 없다. 편입 기준을 통과하는 선박 수가 아니라 일평균 소모량 기준 후보 수다. 설비의 설치 가능 여부는 이 자료로 알 수 없다 |
 
 상세는 [research/real-noon-validation.md](research/real-noon-validation.md)와 [research/mrv-public.md](research/mrv-public.md) 6절에 있다.
@@ -345,11 +345,11 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 
 가격차 방식(스크러버) 풀 부산 스크러버 리스 1호(모의)의 항차는 다음과 같다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이고, 산정에 쓴 가격차는 258,609원/t이다.
 
-| 항차 | 인정량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |
-|---|---|---|---|---|---|---|
-| 9900041-1 | 520,076 | 55,646,383 | 38,179 | 83,601 | [`52rHKDLt…Kvf4`](https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet) | [`Ygy7qHAZ…5f1k`](https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet) |
-| 9900041-2 | 507,493 | 54,300,057 | 40,883 | 86,230 | [`4mEhNA3K…Tpuo`](https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet) | [`4RybV2Jh…pm4G`](https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet) |
-| 9900041-3 | 0 | 0 | 41,620 | 75,660 | [`3e5nnUtP…VsGh`](https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet) | [`PWha8uLW…jKGz`](https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet) |
+| 항차 | 대상 소모량 Q(kg) | 인정 대상 소모량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |
+|---|---|---|---|---|---|---|---|
+| 9900041-1 | 525,330 | 520,076 | 55,646,383 | 38,179 | 83,601 | [`52rHKDLt…Kvf4`](https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet) | [`Ygy7qHAZ…5f1k`](https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet) |
+| 9900041-2 | 512,620 | 507,493 | 54,300,057 | 40,883 | 86,230 | [`4mEhNA3K…Tpuo`](https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet) | [`4RybV2Jh…pm4G`](https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet) |
+| 9900041-3 | 0 | 0 | 0 | 41,620 | 75,660 | [`3e5nnUtP…VsGh`](https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet) | [`PWha8uLW…jKGz`](https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet) |
 
 프로그램이 거절한 트랜잭션은 다음과 같다. 사전 시뮬레이션 없이 보내 서명이 체인에 남는다.
 

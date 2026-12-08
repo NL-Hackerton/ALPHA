@@ -67,7 +67,16 @@
     "ospar_open_loop_ban": "2027-07-01",
     "record_keep_years": 3,
     "airlub_onoff_saving_pct": 3.2,
-    "airlub_onoff_uncertainty_pct": 2.7
+    "airlub_onoff_uncertainty_pct": 2.7,
+    "kr_hmm_scrubber_pct": 83,
+    "kr_panocean_scrubber": [
+      17,
+      90
+    ],
+    "kr_korealine_scrubber": [
+      10,
+      40
+    ]
   },
   "scale": {
     "all_ships": 17528,
