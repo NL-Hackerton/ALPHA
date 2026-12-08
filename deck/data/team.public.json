@@ -1,16 +1,41 @@
 {
-  "note_ko": "공개판(--public) 장표에 쓰는 팀 정보. 이름, 소속, 연락처를 넣지 않는다. 제출본은 gitignore된 team.json을 쓴다.",
-  "participation": "개인",
+  "note_ko": "공개판(--public) 장표에 쓰는 팀 정보. team.json(gitignore)과 같은 내용이며 이름, 소속, 연락처를 넣지 않는다.",
+  "participation": "팀 참가(4인)",
   "team_name": "ALPHA",
   "members": [
     {
       "name": "",
-      "role": "",
+      "role": "PM·기획·개발",
       "background": [
-        "EU 공개 자료 17,528척에서 한국선급 검증 369척을 직접 집계",
-        "Solana 프로그램 명령 12개, 테스트 52건, 화면 8개를 구현"
+        "문제 정의, 절감량 산정식 설계, Solana 프로그램"
+      ]
+    },
+    {
+      "name": "",
+      "role": "보안·블록체인 도메인",
+      "background": [
+        "프로그램 권한 구조와 보안 검토, Token-2022 통제 설계"
+      ]
+    },
+    {
+      "name": "",
+      "role": "백엔드·인프라",
+      "background": [
+        "체인 서비스, 릴레이어, devnet·Vercel 배포"
+      ]
+    },
+    {
+      "name": "",
+      "role": "프론트엔드·기획",
+      "background": [
+        "역할별 화면 8개, 화면 흐름 설계"
       ]
     }
+  ],
+  "work": [
+    "EU 공개 자료 17,528척에서 한국선급 검증 369척을 직접 집계",
+    "Solana 프로그램 명령 12개, 테스트 52건, 화면 8개를 구현",
+    "devnet에 배포하고 트랜잭션 50건의 실행 기록 공개"
   ],
   "contact": "",
   "repo_url": "https://github.com/NL-Hackerton/ALPHA",

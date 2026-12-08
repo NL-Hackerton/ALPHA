@@ -7,7 +7,7 @@
 ```
 pnpm --dir deck install
 pnpm --dir deck build                  # 12쪽. onchain.json이 devnet이면 submission/ALPHA-deck.pdf, 아니면 deck/out/ALPHA-deck-draft.pdf
-pnpm --dir deck build --public         # 이름·소속·연락처를 뺀 공개판 → docs/ALPHA-deck.pdf (data/team.public.json 사용, team.json 없이 빌드됨)
+pnpm --dir deck build --public         # 공개 저장소용 → docs/ALPHA-deck.pdf (data/team.public.json 사용, team.json 없이 빌드됨. 내용은 제출본과 같다)
 pnpm --dir deck build --skip-product   # 6·7쪽을 뺀 10쪽 검수용 → deck/out/ALPHA-deck-draft.pdf
 pnpm --dir deck calc --print           # 계산만 다시 하고 기획 문서 표의 재현값을 출력
 ```
@@ -73,7 +73,7 @@ pnpm --dir deck build
 
 | 파일 | 내용 |
 |---|---|
-| `data/team.json` | 참가 형태, 팀명, 구성원(`name`, `role`, `background[]`), `contact`, `repo_url`, `live_url`. 빈 항목은 장표에 그리지 않는다. 이름은 표지와 12쪽, `live_url`은 7쪽에 나온다 |
+| `data/team.json`, `data/team.public.json` | 팀명, 구성원(`name`, `role`, `background[]`), 한 일 `work[]`, `contact`, `repo_url`, `live_url`. 빈 항목은 장표에 그리지 않는다. 이름·소속·연락처는 넣지 않으며 역할이 12쪽 타일의 제목이 된다. `live_url`은 7쪽과 12쪽에 나온다 |
 | `data/pool.json` | 라이브 데모 풀의 `create_pool` 설정값 |
 | `data/assumptions.json` | 발행 손익, 투자자 현금흐름, 사업 단계의 전제 [가정] |
 | `data/literature.json` | 장표에 그대로 인용하는 문헌 값과 출처 |

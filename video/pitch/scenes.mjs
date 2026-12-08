@@ -219,8 +219,11 @@ export function buildScenes(config) {
       `<div class="kicker">한 일</div>
 <div style="margin:auto 0 0"><div class="big" style="font-size:168px;line-height:184px">17,528척 → 369척</div>
 <div class="label">EU 공개 자료(EMSA THETIS-MRV 2025년 보고분)에서 한국선급 검증 선박을 직접 집계</div></div>
-<div class="rows" style="grid-template-columns:repeat(3,1fr);margin:56px 0 auto">
-  <div>프로그램 명령 12개</div><div style="font-weight:600">테스트 52건 통과</div><div>개인 참가, 혼자 구현</div>
+<div class="rows" style="grid-template-columns:repeat(3,1fr);margin:56px 0 0">
+  <div>프로그램 명령 12개</div><div style="font-weight:600">테스트 52건 통과</div><div>4인 팀</div>
+</div>
+<div class="rows" style="grid-template-columns:repeat(4,1fr);margin:0 0 auto;font-size:26px;line-height:36px;font-weight:400">
+  <div style="font-weight:400">PM·기획·개발</div><div style="font-weight:400">보안·블록체인 도메인</div><div style="font-weight:400">백엔드·인프라</div><div style="font-weight:400">프론트엔드·기획</div>
 </div>
 <div class="note">EMSA THETIS-MRV 2025년 보고분 공개본 v106. 테스트는 cargo test -p alpha 통과 기준</div>`,
     ),

@@ -36,7 +36,8 @@ export function renderSlides({ f, team, product, total, liveQr }) {
   // one wording for the waterfall on every page
   const WF = `수수료 ${feePct} → 준비금 ${resPct}(목표까지) → 투자자 ${invPct} : 선주 ${ownPct}`;
   const members = (team.members ?? []).filter((m) => m.name || m.role || (m.background ?? []).length);
-  const memberNames = members.map((m) => m.name).filter(Boolean).map(esc).join(", ");
+  const teamSize = members.length > 1 ? `${members.length}인 팀` : esc(team.participation ?? "");
+  const teamLabel = [team.team_name && `팀 ${esc(team.team_name)}`, teamSize].filter(Boolean).join(" · ");
   const out = [];
 
   // ---------------- 1. cover ----------------
@@ -44,7 +45,7 @@ export function renderSlides({ f, team, product, total, liveQr }) {
     page: 1,
     title: "배를 고치는 돈은 선주가 내고, 아낀 연료비는 용선자가 가져간다",
     html: `<section class="slide g100 cover" data-page="1">
-<div class="brand"><span class="name">ALPHA</span><span>${EVENT}${memberNames ? ` · ${memberNames}` : ""}</span></div>
+<div class="brand"><span class="name">ALPHA</span><span>${EVENT}${teamLabel ? ` · ${teamLabel}` : ""}</span></div>
 <div class="body hero">
   <div class="t-display">배를 고치는 돈은 선주가 내고,<br>아낀 연료비는 용선자가 가져간다${sup(1)}</div>
   <div class="stack">
@@ -598,27 +599,31 @@ ${cfRows}
   );
 
   // ---------------- 12. team, evidence, limits ----------------
-  const teamLine = [team.team_name && `팀 ${esc(team.team_name)}`, team.participation && `${esc(team.participation)} 참가`, ...members.map((m) => [m.name, m.role].filter(Boolean).map(esc).join(": "))].filter(Boolean).join(" · ");
   const aLink = (u) => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\//, ""))}</a>`;
   const links = [team.live_url && `라이브 ${aLink(team.live_url)}`, team.repo_url && `저장소 ${aLink(team.repo_url)}`, team.contact && `연락처 ${esc(team.contact)}`].filter(Boolean);
-  const backgrounds = members.flatMap((m) => m.background ?? []).map(esc);
   const sourceCount = f.evidence.sources_domain_esd + f.evidence.sources_mrv_public;
+  const work = (team.work ?? []).map(esc);
+  const runLine = onchain ? `${CLUSTER_LABEL[onchain.cluster]}에 배포하고 트랜잭션 ${onchain.steps.length}건의 실행 기록 공개` : lr ? `${CLUSTER_LABEL[lr.cluster] ?? lr.cluster}에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null;
   const done = [
-    ...backgrounds,
-    backgrounds.length ? null : `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
-    onchain ? `${CLUSTER_LABEL[onchain.cluster]}에 배포하고 트랜잭션 ${onchain.steps.length}건의 실행 기록 공개` : lr ? `${CLUSTER_LABEL[lr.cluster] ?? lr.cluster}에서 트랜잭션 ${lr.tx_total}건 실행 기록 공개` : null,
+    ...work,
+    work.length ? null : `EMSA THETIS-MRV 공개본 ${int(S.all_ships)}척에서 한국선급 검증 ${int(S.ships)}척을 직접 집계`,
+    work.some((w) => w.includes("트랜잭션")) ? null : runLine,
     `모의 항차 ${f.mock.voyages.length}건의 산정 기대값과 참조 구현 공개`,
     `조사 출처 ${sourceCount}건과 확인 못한 항목 공개${sup(1)}`,
   ].filter(Boolean);
+  const roleTiles = members
+    .filter((m) => m.role)
+    .map((m) => `<div class="tile stack-s" style="grid-column:auto"><div class="t-body strong">${esc(m.role)}${m.name ? ` · ${esc(m.name)}` : ""}</div><p class="t-small">${(m.background ?? []).map(esc).join(". ")}</p></div>`);
   out.push(
     slide({
       page: 12,
       total,
       title: "공개 표준과 1차 공개 자료만으로 설계했고, 확인하지 못한 것과 한계를 그대로 밝힌다",
-      body: `<p class="t-body-l">${teamLine}${links.length ? `<br><span class="t-body">${links.join(" · ")}</span>` : ""}</p>
+      body: `<p class="t-body-l">${teamLabel}${links.length ? ` <span class="t-body">· ${links.join(" · ")}</span>` : ""}</p>
+${roleTiles.length ? `<div class="grid stretch" style="grid-template-columns:repeat(${roleTiles.length},minmax(0,1fr))">${roleTiles.join("")}</div>` : ""}
 <div class="grid stretch">
 <div class="c4 tile stack-s">
-  <div class="block-title">${memberNames ? "이력과 한 일" : "한 일"}</div>
+  <div class="block-title">한 일</div>
   <ul class="plain">${done.map((d) => `<li>${d}</li>`).join("")}</ul>
 </div>
 <div class="c4 tile stack-s">
@@ -637,7 +642,7 @@ ${cfRows}
   <ul class="plain">
     <li>법률 검토 전</li>
     <li>항차별 운항 데이터는 모의. 연간 규모만 EU MRV 공개값</li>
-    <li>현업 검증 전. 해운·증권 실무 이력 없음</li>
+    <li>현업 검증 전. 팀원 가운데 해운·증권 실무자는 없음</li>
     <li>가격 오라클 미연동. 가격은 검증기관이 입력</li>
     <li>시험용 원화 토큰 사용</li>
     <li>지급 의무자 교체, on/off 검증 방법, 강제이전은 설계로만 제시</li>

@@ -18,7 +18,7 @@ pnpm install --ignore-workspace
 | 입력 | 위치 | 쓰는 곳 |
 |---|---|---|
 | 기준 주소 | `--base`(기본 `http://localhost:3200`) | 데모 녹화. 최종본은 devnet 배포 주소 |
-| 라이브 주소, 저장소 주소, 발표자 이름 | `config.json`의 `liveUrl`, `repoUrl`, `presenter`. 두 주소가 비어 있으면 `deck/data/team.json`의 `live_url`, `repo_url`을 읽는다 | 데모 마지막 카드, 피칭 마지막 장면, 피칭 팀 구간의 첫 문장 |
+| 라이브 주소, 저장소 주소 | `config.json`의 `liveUrl`, `repoUrl`. 두 주소가 비어 있으면 `deck/data/team.json`의 `live_url`, `repo_url`을 읽는다 | 데모 마지막 카드, 피칭 마지막 장면 |
 | 목소리 | 환경 변수 `ELEVENLABS_VOICE_ID`(없으면 실패). 말 속도는 `config.json`의 `voiceSpeed` | 피칭 내레이션 |
 | 배경 음악 | `--music`(예: `music/bed.mp3`, 저장소에 넣지 않는다) | 데모 합성 |
 | ElevenLabs API 키 | 환경 변수 `ELEVENLABS_API_KEY`. 파일에 적지 않는다 | 피칭 내레이션 |
@@ -108,13 +108,7 @@ node compose-demo.mjs --music <파일>     # out/demo-final.mp4, out/demo-final.
 - 모델은 계정의 모델 목록을 API로 받아, 한국어 음성 합성이 되는 것 가운데 `eleven_v4`, `eleven_v3`, `eleven_multilingual_v2` 순서로 먼저 있는 것을 쓴다. 2026-12-08에는 `eleven_v4`였다.
 - 문장 경계 시각은 API의 글자별 시각 정보에서 얻는다. 장면 교체와 자막이 이 시각을 쓴다(`out/tts/manifest.json`).
 - `--compare`는 첫 구간을 환경 변수 `ELEVENLABS_VOICE_CANDIDATES`(쉼표로 나눈 목소리 ID)의 후보들로 합성해 `out/voice-samples/`에 표본과 `metrics.json`을 남긴다.
-- 발표자 이름을 넣은 판은 다음 한 줄로 만든다. 팀 구간만 다시 합성되고 첫 문장 "ALPHA를 만든 <이름>입니다."가 더해진다. 음성이 약 1.6초 늘어 전체가 약 177.7초가 된다(시험 이름으로 잰 값. 상한 180초).
-
-```
-ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... node tts.mjs --presenter "<이름>" && node compose-pitch.mjs
-```
-
-- `--presenter`는 `config.json`의 `presenter`보다 앞선다. 이름이 정해지면 `config.json`에 적어 두는 쪽이 안전하다(인자 없이 `tts.mjs`를 다시 돌리면 이름 없는 판으로 돌아간다). 이름이 길어 `tts.mjs`가 길이 초과로 멈추면 `pitch/script.mjs`의 문장을 줄인다.
+- 영상에는 팀원 이름을 넣지 않는다. `config.json`의 `presenter`는 비워 둔다.
 
 ### 4.4 피칭 합성 (`compose-pitch.mjs`)
 
