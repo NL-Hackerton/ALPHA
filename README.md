@@ -275,46 +275,46 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 |---|---|
 | 클러스터 | 로컬 검증자(localnet) |
 | 프로그램 ID | `AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen` |
-| 기록 생성 시각(UTC) | 2026-12-07T19:42:56.902Z |
+| 기록 생성 시각(UTC) | 2026-12-08T00:01:34.215Z |
 | 트랜잭션 | 50건(성공 40건, 거절 10건) |
 
 항차 한 건(IMO 9900014의 1항차)의 제출, 검증, 정산, 청구는 다음과 같다.
 
 | 단계 | 명령 | 수수료(lamports) | 연산량(CU) | 서명 |
 |---|---|---|---|---|
-| 운항보고 제출 | `submit_voyage` | 10,000 | 58,747 | `5N3qV1o4…HCP2` |
-| 검증 승인 | `verify_voyage` | 10,000 | 48,381 | `xMiz8Jk9…rd2P` |
-| 정산 | `settle_voyage` | 10,000 | 114,588 | `5kqnYcYA…uBhb` |
-| 분배금 청구 | `claim` | 10,000 | 33,133 | `2ZK4R4dd…CvWE` |
-| 검증과 정산의 합 | | 20,000 | 162,969 | |
+| 운항보고 제출 | `submit_voyage` | 10,000 | 59,334 | `4tGmA5BS…vW77` |
+| 검증 승인 | `verify_voyage` | 10,000 | 48,534 | `5o8YsBAu…cWWg` |
+| 정산 | `settle_voyage` | 10,000 | 88,848 | `47TTuzHg…eH2C` |
+| 분배금 청구 | `claim` | 10,000 | 29,297 | `3o4MteMi…vo3H` |
+| 검증과 정산의 합 | | 20,000 | 137,382 | |
 
 프로그램이 거절한 트랜잭션은 다음과 같다. 사전 시뮬레이션 없이 보내 서명이 체인에 남는다.
 
 | 상황 | 명령 | 오류 | 사유 | 서명 |
 |---|---|---|---|---|
-| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | `2VTfMsgo…eNEq` |
-| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | `4AdCCkQ7…W878` |
-| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | `2HRyFbQG…oXE2` |
-| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | `5R9aV1vQ…w68R` |
-| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | `5FDyPau5…476R` |
-| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | `3pz1jWP9…9UD1` |
-| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | `2TYQV1qb…71z3` |
-| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | `3z5oQGrz…GJVd` |
-| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | `4jjoW33g…Dawu` |
-| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | `5XHNsBgM…Z6M5` |
+| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | `5LXQbxrg…Yomg` |
+| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | `ARKByrZM…DWwH` |
+| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | `3HBB8XFm…Xbqn` |
+| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | `2WPTpFAN…UVpP` |
+| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | `2KV5iJfs…Tffu` |
+| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | `2WDWFahq…KfkV` |
+| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | `2bW9XdGe…tPXZ` |
+| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | `4RpwqT5B…gsV5` |
+| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | `4p531tKR…8TLo` |
+| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | `3pp5CTjH…s5ah` |
 
 릴레이어가 부담한 비용(수수료와 계정 임대료)은 다음과 같다.
 
 | 범위 | 비용 |
 |---|---|
-| 세션 생성(트랜잭션 9건, 0.9초) | 0.040805 SOL |
-| 항차 한 건의 흐름(세션 생성과 거절 사례 포함) | 0.046269 SOL |
-| 세션 완주(모든 항차의 제출·검증·정산 포함, 트랜잭션 50건) | 0.122137 SOL |
+| 세션 생성(트랜잭션 9건, 1.1초) | 0.040795 SOL |
+| 항차 한 건의 흐름(세션 생성과 거절 사례 포함) | 0.046209 SOL |
+| 세션 완주(모든 항차의 제출·검증·정산 포함, 트랜잭션 50건) | 0.081216 SOL |
 <!-- END:ONCHAIN -->
 
 연산량은 계정 주소를 찾는 연산 때문에 실행마다 수천 CU 범위에서 달라질 수 있다. 수수료 10,000 lamports는 서명 2개(릴레이어와 역할 키)의 기본 수수료다.
 
-프로그램 테스트(LiteSVM)에서 잰 상한은 다음과 같다. noon report 최대 40건인 항차의 `verify_voyage`는 57,495 CU이고, 40건을 담은 `submit_voyage` 트랜잭션은 705바이트로 한도 1,232바이트 안에 든다.
+프로그램 테스트(LiteSVM)에서 잰 상한은 다음과 같다. noon report 최대 40건인 항차의 `verify_voyage`는 58,252 CU이고, 40건을 담은 `submit_voyage` 트랜잭션은 705바이트로 한도 1,232바이트 안에 든다.
 
 ## 7. 데이터
 
@@ -341,9 +341,9 @@ EU MRV 공개본에는 선박별 연간 합계만 있고 항차별·일별 값�
 
 | 도구 | 확인한 버전 |
 |---|---|
-| Rust | 1.89.0(`rust-toolchain.toml`이 고정) |
-| Solana CLI(Agave) | 3.1.10(`cargo-build-sbf` 3.1.10, platform-tools v1.52) |
-| Anchor CLI | 1.1.2 |
+| Rust | 1.100.0(`rust-toolchain.toml`이 고정). 테스트 실행기 LiteSVM 0.18.3이 Rust 1.97.1 이상을 요구한다. 프로그램 자체는 platform-tools v1.57의 Rust 1.95.0으로 빌드된다 |
+| Solana CLI(Agave) | 4.4.2(`cargo-build-sbf` 4.5.0, platform-tools v1.57). `agave-install init 4.4.2 --no-modify-path -c ~/.config/solana/install/config-4.4.2.yml -d ~/.local/share/solana/install-4.4.2`로 설치한 위치를 스크립트가 쓴다. 다른 위치는 `ALPHA_SOLANA_BIN`으로 지정한다 |
+| Anchor CLI | 1.1.2(IDL 생성에만 쓴다) |
 | Node.js | v26.14.0. 테스트와 스크립트가 TypeScript 파일을 직접 실행한다 |
 | pnpm | 10.33.0 |
 
@@ -353,7 +353,7 @@ EU MRV 공개본에는 선박별 연간 합계만 있고 항차별·일별 값�
 pnpm install                 # 루트 스크립트의 의존성
 pnpm --dir web install       # 웹 앱의 의존성
 
-anchor build                 # target/deploy/alpha.so, target/idl/alpha.json
+pnpm build:program           # SBPFv3 빌드: target/deploy/alpha.so, target/idl/alpha.json, target/types/alpha.ts
 cargo test -p alpha          # 프로그램 테스트 52건(LiteSVM이 alpha.so를 읽는다)
 pnpm check:data              # 모의 데이터와 참조 구현 검산
 pnpm sync:data --check       # 웹 쪽 사본이 최신인지 확인
@@ -361,7 +361,9 @@ pnpm --dir web test          # 웹 테스트 14건
 pnpm typecheck               # 루트 스크립트의 형 검사
 ```
 
-새로 받은 저장소에서는 프로그램 키 파일이 없어 `anchor build`가 `target/deploy/alpha-keypair.json`을 새로 만든다. 빌드와 테스트, 로컬 검증자 실행은 소스에 적힌 프로그램 ID를 쓰므로 그대로 된다(추적 파일만 복사한 폴더에서 `anchor build`와 `cargo test -p alpha`를 돌려 확인했다).
+프로그램은 SBPFv3로 빌드한다. devnet(Agave 4.5)이 SBPF v0~v2 프로그램의 배포와 업그레이드를 받지 않기 때문이다(SIMD-0500). Anchor CLI 1.1.2의 `anchor build`는 platform-tools v1.52를 고정해 v3를 내지 못하므로, `scripts/build-program.sh`가 Agave 4.4.2의 `cargo build-sbf --arch v3`로 빌드하고 IDL은 `anchor idl build`로 따로 만든 뒤 ELF 머리의 `e_flags`가 3인지 확인한다.
+
+새로 받은 저장소에서는 프로그램 키 파일이 없어 `cargo build-sbf`가 `target/deploy/alpha-keypair.json`을 새로 만든다. 빌드와 테스트, 로컬 검증자 실행은 소스에 적힌 프로그램 ID를 쓰므로 그대로 된다.
 
 | 테스트 | 건수 | 내용 |
 |---|---|---|
@@ -395,7 +397,7 @@ pnpm --dir web dev           # http://localhost:3000
 
 | 순서 | 명령 | 하는 일 |
 |---|---|---|
-| 1 | `anchor build` | 프로그램 빌드 |
+| 1 | `pnpm build:program` | 프로그램 빌드(SBPFv3). 배포 스크립트는 `.so`가 v3가 아니면 멈춘다 |
 | 2 | `pnpm deploy:devnet` | 배포자 잔액 확인(프로그램 임대료의 2배 + 0.5 SOL), `solana program deploy`, 이어서 `pnpm setup:devnet`(역할 키, tKRW 민트, `initialize_config`) |
 | 3 | `pnpm seed:devnet` | 기준 풀 생성 |
 | 4 | `pnpm e2e:devnet`, `pnpm tx-links:devnet` | 전 흐름 실행과 `docs/TX-LINKS.md` 갱신 |
@@ -454,7 +456,7 @@ pnpm --dir web dev           # http://localhost:3000
 | Anchor(`anchor-lang`, `anchor-spl`, `@anchor-lang/core`) | 1.1.2 | Apache-2.0(`@anchor-lang/core`는 MIT OR Apache-2.0) | 프로그램 프레임워크, 클라이언트 |
 | SPL Token-2022, Associated Token Account(`anchor-spl` 경유), `@solana/spl-token` | 0.4.15 | Apache-2.0 | 분배 명부 민트, 토큰 계정, 명령 빌더 |
 | `@solana/web3.js` | 1.99.0 | MIT | RPC와 트랜잭션 |
-| LiteSVM | 0.10.0 | Apache-2.0 | 프로그램 테스트 실행기 |
+| LiteSVM | 0.18.3 | Apache-2.0 | 프로그램 테스트 실행기 |
 | Next.js, React | 16.4.5, 19.2.3 | MIT | 웹 앱 |
 | IBM Carbon(`@carbon/react`, `@carbon/icons-react`) | 1.122.1, 11.93.0 | Apache-2.0 | 화면 구성 요소 |
 | IBM Plex Sans KR, IBM Plex Mono | 1.1.0, 2.5.0 | OFL-1.1 | 글꼴 |

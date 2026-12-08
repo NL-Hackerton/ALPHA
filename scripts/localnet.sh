@@ -4,7 +4,9 @@
 # reset on every start, so run `pnpm setup:localnet` again afterwards.
 set -euo pipefail
 
-export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+# Agave 4.4.2 (SBPFv3 toolchain and validator), installed side by side with
+# the default release. ALPHA_SOLANA_BIN overrides the directory.
+export PATH="${ALPHA_SOLANA_BIN:-$HOME/.local/share/solana/install-4.4.2/active_release/bin}:$PATH"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROGRAM_ID="AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen"
@@ -13,7 +15,7 @@ PROGRAM_SO="$ROOT/target/deploy/alpha.so"
 ADMIN_KEY="$ROOT/.private/keys/roles/admin.json"
 
 if [ ! -f "$PROGRAM_SO" ]; then
-  echo "missing $PROGRAM_SO: run 'anchor build' first" >&2
+  echo "missing $PROGRAM_SO: run 'pnpm build:program' first" >&2
   exit 1
 fi
 
@@ -31,6 +33,6 @@ exec solana-test-validator \
   --ledger "$ROOT/test-ledger" \
   --bind-address 127.0.0.1 \
   --rpc-port 8899 \
-  --limit-ledger-size 100000000 \
+  --limit-blockstore-size 100000000 \
   --upgradeable-program "$PROGRAM_ID" "$PROGRAM_SO" "$ADMIN_KEY" \
   "$@"

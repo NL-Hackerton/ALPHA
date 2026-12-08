@@ -8,14 +8,15 @@
 |---|---|
 | 프로그램 ID | `AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen` (localnet·devnet 공통) |
 | 프로그램 키페어 | `target/deploy/alpha-keypair.json`, 사본 `.private/keys/alpha-program-keypair.json`(git 제외) |
-| 도구 | anchor-cli 1.1.2, `anchor-lang`·`anchor-spl` `=1.1.2`, solana-cli 3.1.10(Agave, `cargo-build-sbf` 3.1.10·platform-tools v1.52), rustc 1.89.0. Anchor.toml의 `[toolchain]`은 비어 있어 PATH의 버전을 쓴다. release 프로필은 `opt-level = "z"`다 |
-| 빌드 | `anchor build` → `target/deploy/alpha.so`, `target/idl/alpha.json`, `target/types/alpha.ts` |
-| 테스트 | `anchor build` 뒤 `cargo test -p alpha`(LiteSVM이 `target/deploy/alpha.so`를 읽는다. `data_crosscheck`는 `data/`의 JSON을 읽는다) |
+| 도구 | solana-cli 4.4.2(Agave, `cargo-build-sbf` 4.5.0·platform-tools v1.57·SBF용 Rust 1.95.0), anchor-cli 1.1.2(IDL 생성), `anchor-lang`·`anchor-spl` `=1.1.2`, 호스트 rustc 1.100.0(`rust-toolchain.toml`), LiteSVM 0.18.3(dev 의존성). release 프로필은 `opt-level = "z"`다 |
+| 빌드 | `pnpm build:program`(`scripts/build-program.sh`: `cargo build-sbf --arch v3` → `anchor idl build` → `e_flags` 확인) → `target/deploy/alpha.so`, `target/idl/alpha.json`, `target/types/alpha.ts` |
+| SBPF 판 | v3(ELF `e_flags` = 3). devnet이 SBPF v0~v2 프로그램의 배포·업그레이드를 받지 않아(SIMD-0500) v3로 빌드한다. `anchor build`(1.1.2)는 platform-tools v1.52를 고정해 v3를 내지 못하므로 쓰지 않는다 |
+| 테스트 | `pnpm build:program` 뒤 `cargo test -p alpha`(LiteSVM이 `target/deploy/alpha.so`를 읽는다. `data_crosscheck`는 `data/`의 JSON을 읽는다) |
 | 소스 | `programs/alpha/src/`(`lib.rs`, `state.rs`, `errors.rs`, `events.rs`, `math.rs`, `instructions/*.rs`) |
 
 <p>표 1. 프로그램 개요</p>
 
-`target/`을 지운 뒤에는 빌드 전에 `.private/keys/alpha-program-keypair.json`을 `target/deploy/alpha-keypair.json`으로 복사한다. 복사하지 않으면 Anchor가 새 키를 만들어 프로그램 ID가 바뀐다.
+`pnpm build:program`은 빌드 전에 `.private/keys/alpha-program-keypair.json`을 `target/deploy/alpha-keypair.json`으로 복사한다. `cargo build-sbf`를 직접 부를 때 이 복사를 빠뜨리면 새 키가 만들어져 배포 주소가 `declare_id!`와 달라진다.
 
 Solana는 법적 토큰증권 계좌부가 아니다. 이 프로그램은 증권의 현금흐름이 실제 절감에서 나왔는지 검증하고 분배를 실행·공시하는 계층이며, 온체인 수량은 `reconcile_supply`로 법적 장부 수량과 대사한다.
 
@@ -434,7 +435,7 @@ Investor 계정과 명부 단위 ATA를 만든다(둘 다 이미 있으면 `elig
 ### 3.13 트랜잭션 크기와 컴퓨트
 
 - noon report 40개(최대)를 담은 `submit_voyage` 트랜잭션은 릴레이어와 데이터 제공자 두 서명 기준 705바이트로 한도 1232바이트 안에 든다(테스트 `forty_noon_reports_fit_in_one_transaction`). 최대 개수 40은 낮추지 않았다.
-- noon report 40개 항차의 `verify_voyage`는 57,495 CU를 쓴다(`opt-level = "z"` 빌드, LiteSVM 실측). 기본 한도 200,000 CU 안이다.
+- noon report 40개 항차의 `verify_voyage`는 58,252 CU를 쓴다(SBPFv3·`opt-level = "z"` 빌드, LiteSVM 0.18.3 실측). 기본 한도 200,000 CU 안이다.
 
 ## 4. 절감량 산정식(`verify_voyage`)
 
@@ -637,7 +638,7 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 |---|---|---|
 | `solana-developers/program-examples` | MIT | Token-2022 확장 민트의 초기화 순서(계정 생성 → 확장 초기화 → 민트 초기화), LiteSVM 테스트 틀. 코드를 복사하지 않고 순서와 구조만 참고했다 |
 | Anchor(`anchor-lang`, `anchor-spl` 1.1.2) | Apache-2.0 | 프레임워크, `anchor init`이 만든 작업 공간 틀과 LiteSVM 테스트 틀 |
-| LiteSVM 0.10.0 | Apache-2.0 | 테스트 실행기(dev 의존성) |
+| LiteSVM 0.18.3 | Apache-2.0 | 테스트 실행기(dev 의존성) |
 | SPL Token-2022, Associated Token Account 인터페이스 | Apache-2.0 | CPI 대상과 명령 빌더(`anchor-spl` 경유) |
 
 <p>표 9. 참고한 오픈소스</p>

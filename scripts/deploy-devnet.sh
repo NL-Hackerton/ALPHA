@@ -11,7 +11,9 @@
 # ALPHA_RPC_URL overrides the RPC endpoint (default: public devnet).
 set -euo pipefail
 
-export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+# Agave 4.4.2 (SBPFv3 toolchain and validator), installed side by side with
+# the default release. ALPHA_SOLANA_BIN overrides the directory.
+export PATH="${ALPHA_SOLANA_BIN:-$HOME/.local/share/solana/install-4.4.2/active_release/bin}:$PATH"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RPC_URL="${ALPHA_RPC_URL:-https://api.devnet.solana.com}"
@@ -35,6 +37,14 @@ for file in "$PROGRAM_SO" "$DEPLOYER_KEY" "$PROGRAM_KEY"; do
     exit 1
   fi
 done
+# Devnet rejects deployment of SBPF v0-v2 programs (SIMD-0500). The SBPF
+# version is the ELF e_flags field: 4 bytes, little-endian, at offset 48.
+SBPF_VERSION="$(od -An -tu4 -j48 -N4 "$PROGRAM_SO" | tr -d ' ')"
+if [ "$SBPF_VERSION" != "3" ]; then
+  echo "$PROGRAM_SO is SBPF v$SBPF_VERSION (ELF e_flags), devnet accepts v3 only" >&2
+  echo "rebuild with: pnpm build:program" >&2
+  exit 1
+fi
 if [ "$(solana-keygen pubkey "$PROGRAM_KEY")" != "$PROGRAM_ID" ]; then
   echo "$PROGRAM_KEY is not the keypair of $PROGRAM_ID" >&2
   exit 1

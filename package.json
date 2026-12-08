@@ -9,6 +9,7 @@
     "sync:data": "tsx scripts/sync-data.ts",
     "mrv:aggregate": "uv run --with openpyxl python scripts/mrv-aggregate.py",
     "typecheck": "tsc --noEmit",
+    "build:program": "bash scripts/build-program.sh",
     "localnet": "bash scripts/localnet.sh",
     "setup:localnet": "tsx scripts/setup-cluster.ts --cluster localnet",
     "setup:devnet": "tsx scripts/setup-cluster.ts --cluster devnet",
