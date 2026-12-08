@@ -1,8 +1,9 @@
 // Builds the demo video from the raw recording and its timeline: removes the
 // marked waits, adds the intro and outro cards, the caption band and the music bed.
 // usage: node compose-demo.mjs --music music/bed.mp3 [--out out/demo-final.mp4]
-//        node compose-demo.mjs --draft            (silent bed, placeholders allowed)
-import { readFileSync } from "node:fs";
+//        node compose-demo.mjs --no-music         (final checks, silent track, out/demo-final-nobgm.mp4)
+//        node compose-demo.mjs --draft            (silent track, placeholders allowed)
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ensureDir, ffmpeg, FPS, HEIGHT, loadConfig, OUT, parseArgs, probe, renderPngs, WIDTH, WORK } from "./lib/common.mjs";
 import { musicBed } from "./lib/audio.mjs";
@@ -21,11 +22,12 @@ const draft = args.draft === true;
 const config = loadConfig();
 const timeline = JSON.parse(readFileSync(resolve(String(args.timeline ?? join(OUT, "demo-timeline.json"))), "utf8"));
 const raw = join(OUT, timeline.video);
-const outFile = resolve(String(args.out ?? join(OUT, draft ? "demo-draft.mp4" : "demo-final.mp4")));
+const noMusic = args["no-music"] === true;
+const outFile = resolve(String(args.out ?? join(OUT, draft ? "demo-draft.mp4" : noMusic ? "demo-final-nobgm.mp4" : "demo-final.mp4")));
 
 if (!draft) {
   const missing = [];
-  if (!args.music) missing.push("--music <file>");
+  if (!args.music && !noMusic) missing.push("--music <file> (or --no-music)");
   if (!config.liveUrl) missing.push("config.json liveUrl");
   if (!config.repoUrl) missing.push("config.json repoUrl");
   if (!timeline.complete) missing.push("a complete recording (timeline.complete is false)");
@@ -90,6 +92,22 @@ if (short.length > 0) {
   console.warn(message);
 }
 await renderPngs(items);
+
+// The band captions as a subtitle file, for the YouTube caption track.
+{
+  const stamp = (t) => {
+    const ms = Math.round(t * 1000);
+    const pad = (n, width = 2) => String(n).padStart(width, "0");
+    return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
+  };
+  const cues = timeline.scenes.flatMap((scene) =>
+    scene.captions.map((caption) => ({ from: at(caption.start), to: at(caption.end), text: withMeasured(caption.text, scene) })),
+  );
+  writeFileSync(
+    outFile.replace(/\.mp4$/, ".srt"),
+    cues.map((cue, i) => `${i + 1}\n${stamp(cue.from)} --> ${stamp(cue.to - 0.05)}\n${cue.text}\n`).join("\n"),
+  );
+}
 
 // ---- filter graph ----
 const music = await musicBed({

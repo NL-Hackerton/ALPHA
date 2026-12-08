@@ -120,7 +120,6 @@ export class Driver {
       captions: [{ text: def.captions[0], start: Number(this.now().toFixed(2)) }],
       transactions: [],
       explorer: [],
-      heldSeconds: 0,
     };
     this.captionTexts = def.captions;
     this.scenes.push(this.scene);
@@ -128,7 +127,6 @@ export class Driver {
 
   endScene() {
     this.scene.end = Number(this.now().toFixed(2));
-    this.scene.heldSeconds = Number(this.scene.heldSeconds.toFixed(1));
     const captions = this.scene.captions;
     captions.forEach((caption, i) => {
       caption.end = i + 1 < captions.length ? captions[i + 1].start : this.scene.end;
@@ -165,8 +163,6 @@ export class Driver {
   // ---- pointer ----
 
   async hold(seconds) {
-    // Nominal seconds, so the recorder can shorten the scene budget by the same share.
-    if (this.scene && !this.fast) this.scene.heldSeconds += seconds;
     await sleep(seconds * 1000 * (this.fast ? 0.15 : this.holdScale));
   }
 
@@ -244,6 +240,12 @@ export class Driver {
 
   // ---- app-level steps ----
 
+  /** Resolves once no loading skeleton is on the page. */
+  async loaded() {
+    await sleep(250);
+    await this.page.locator(".cds--skeleton, .cds--skeleton__text").first().waitFor({ state: "detached", timeout: 60_000 }).catch(() => {});
+  }
+
   /** Clicks a button that sends a transaction and waits for its result on screen. */
   async tx(locator, { confirm = null, result } = {}) {
     const before = this.results.length;
@@ -257,43 +259,56 @@ export class Driver {
       await sleep(50);
     }
     if (result) await result.waitFor({ state: "visible", timeout: 30_000 });
+    await this.loaded();
     this.waits.push({ from: Number(from.toFixed(2)), to: Number(this.now().toFixed(2)) });
     return this.results.at(-1);
   }
 
   /**
    * Holds on the result, and on devnet also shows the transaction on
-   * explorer.solana.com in the same tab (status Success or Error) before
-   * returning to the app. A local validator has no public explorer page.
+   * explorer.solana.com in the same tab: the summary (status, signature,
+   * compute units), then the program logs. The scene stays on the explorer;
+   * returnToApp() loads the app again before the next step.
+   * A local validator has no public explorer page.
    */
-  async holdOrExplorer(record, seconds, explorerSeconds = 4.5) {
+  async holdOrExplorer(record, seconds, explorerSeconds = [2.4, 3]) {
     const wanted = this.explorerMode === "always" || (this.explorerMode === "auto" && this.cluster === "devnet");
     if (this.explorerMode === "never" || !wanted || !record?.explorerUrl) {
       await this.hold(seconds);
       return;
     }
     await this.hold(Math.min(seconds, 1.6));
-    const back = this.page.url();
-    const scrollY = await this.page.evaluate(() => window.scrollY);
+    this.away = this.page.url();
     // Page loads are waits: the edit trims them like transaction confirmations.
-    let from = this.now();
+    const from = this.now();
     await this.page.goto(record.explorerUrl, { waitUntil: "domcontentloaded" });
     await this.page.mouse.move(this.mouse.x, this.mouse.y);
     await this.page
       .getByText(/^(Success|Error)$/)
       .first()
-      .waitFor({ state: "visible", timeout: 45_000 })
-      .catch(() => {});
-    this.waits.push({ from, to: this.now() });
+      .waitFor({ state: "visible", timeout: 60_000 });
+    const logs = this.page.getByRole("heading", { name: "Logs", exact: true });
+    await logs.waitFor({ state: "visible", timeout: 60_000 });
+    await sleep(600);
+    this.waits.push({ from, to: this.now(), head: 0.15 });
     this.scene?.explorer.push({ signature: record.signature, at: Number(this.now().toFixed(2)) });
-    await this.hold(explorerSeconds);
-    from = this.now();
-    await this.page.goto(back, { waitUntil: "domcontentloaded" });
+    await this.hold(explorerSeconds[0]);
+    // The logs close the page. One wheel event jumps there; a gradual scroll that far would blur.
+    await this.page.mouse.wheel(0, 20_000);
+    await sleep(500);
+    await this.hold(explorerSeconds[1]);
+  }
+
+  /** Loads the app again after an explorer visit; the edit removes the load. */
+  async returnToApp() {
+    if (!this.away) return;
+    const from = this.now();
+    await this.page.goto(this.away, { waitUntil: "domcontentloaded" });
+    this.away = null;
     await this.page.mouse.move(this.mouse.x, this.mouse.y);
     await this.page.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible" });
-    await this.page.locator(".cds--skeleton, .cds--skeleton__text").first().waitFor({ state: "detached" }).catch(() => {});
-    await this.page.evaluate((y) => window.scrollTo(0, y), scrollY);
-    this.waits.push({ from, to: this.now() });
-    await this.hold(0.4);
+    await this.loaded();
+    await sleep(300);
+    this.waits.push({ from, to: this.now(), head: 0.05 });
   }
 }

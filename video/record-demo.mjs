@@ -59,19 +59,24 @@ try {
   if (view[0] !== VIEW.width || view[1] !== VIEW.height || view[2] !== SCALE) throw new Error(`unexpected viewport ${view.join(" x ")}`);
   await page.waitForTimeout(800);
 
+  let budgetSoFar = 0;
+  let bodyStart = null;
   for (const [index, scene] of scenes.entries()) {
     if (only && !only.includes(scene.id)) continue;
     driver.beginScene(scene, index);
     const sceneStart = driver.scene.start;
+    bodyStart ??= sceneStart;
     await scene.run(driver);
     await driver.settleCaption();
     const used = driver.editedSince(sceneStart);
-    // With --hold-scale below 1 the budget shrinks by the time the holds gave up.
-    const budget = scene.budget - (1 - driver.holdScale) * driver.scene.heldSeconds;
-    if (used < budget) await page.waitForTimeout((budget - used) * 1000);
+    // Budgets are cumulative: a scene that ran long is paid back by the slack of
+    // the scenes after it, so the body lands on the sum of the budgets.
+    budgetSoFar += scene.budget;
+    const behind = budgetSoFar - driver.editedSince(bodyStart);
+    if (behind > 0) await page.waitForTimeout(behind * 1000);
     driver.endScene();
     console.log(
-      `${index + 1} ${scene.id}: edited ${Math.max(used, budget).toFixed(1)} s (actions ${used.toFixed(1)} s, budget ${budget.toFixed(1)} s)${used > budget + 0.5 ? "  OVER" : ""}`,
+      `${index + 1} ${scene.id}: actions ${used.toFixed(1)} s, budget ${scene.budget} s, body so far ${driver.editedSince(bodyStart).toFixed(1)} s of ${budgetSoFar.toFixed(1)} s${behind < -0.5 ? "  OVER" : ""}`,
     );
   }
   await page.waitForTimeout(400);
@@ -96,7 +101,7 @@ const timeline = {
   complete: failed === null && only === null,
   scenes: driver.scenes,
   cuts: driver.cuts,
-  waits: driver.waits.map((wait) => ({ from: Number(wait.from.toFixed(2)), to: Number(wait.to.toFixed(2)) })),
+  waits: driver.waits.map((wait) => ({ ...wait, from: Number(wait.from.toFixed(2)), to: Number(wait.to.toFixed(2)) })),
   transactions: driver.results,
 };
 writeFileSync(join(OUT, "demo-timeline.json"), `${JSON.stringify(timeline, null, 2)}\n`);

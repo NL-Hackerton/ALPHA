@@ -9,8 +9,10 @@ export function removedIntervals(timeline) {
   const spans = [];
   for (const cut of timeline.cuts ?? []) spans.push([cut.from, cut.to]);
   for (const wait of timeline.waits ?? []) {
-    if (wait.to - wait.from > WAIT_HEAD + WAIT_TAIL + 0.2) {
-      spans.push([wait.from + WAIT_HEAD, wait.to - WAIT_TAIL]);
+    // A wait may keep a longer start (wait.head) so a progress display stays readable.
+    const head = wait.head ?? WAIT_HEAD;
+    if (wait.to - wait.from > head + WAIT_TAIL + 0.2) {
+      spans.push([wait.from + head, wait.to - WAIT_TAIL]);
     }
   }
   spans.sort((a, b) => a[0] - b[0]);

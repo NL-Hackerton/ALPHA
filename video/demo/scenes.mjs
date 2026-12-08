@@ -18,9 +18,13 @@ const notice = (d, title) => d.page.getByText(title).first();
 const dialogButton = (d, name) => d.page.getByRole("dialog").getByRole("button", { name, exact: true });
 
 async function go(d, label, title = label) {
-  await d.click(nav(d, label), { settle: 0.3 });
+  await d.returnToApp();
+  await d.click(nav(d, label), { settle: 0 });
+  // Loading the screen is a wait: the edit trims it like a confirmation.
+  const from = d.now();
   await d.page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor({ state: "visible" });
-  await d.page.locator(".cds--skeleton, .cds--skeleton__text").first().waitFor({ state: "detached" }).catch(() => {});
+  await d.loaded();
+  d.waits.push({ from, to: d.now() });
   await d.scrollTop();
   await d.hold(0.3);
 }
@@ -78,11 +82,18 @@ export const scenes = [
       const before = d.results.length;
       await d.click(button(d, "새 데모 시작"), { settle: 0 });
       const from = d.now();
-      await d.page.getByRole("dialog").getByText("확정", { exact: true }).last().waitFor({ state: "visible", timeout: 120_000 });
-      d.waits.push({ from, to: d.now() });
+      // The dialog shows the setup steps while about ten transactions confirm;
+      // the edit keeps its first seconds and removes the rest of the wait.
+      await d.page.getByRole("dialog").getByText("확정", { exact: true }).last().waitFor({ state: "visible", timeout: 180_000 });
+      d.waits.push({ from, to: d.now(), head: 2.5 });
       if (d.results.length === before) throw new Error("session setup returned no transactions");
-      await d.hold(3);
-      await d.click(dialogButton(d, "닫기"), { settle: 0.4 });
+      await d.hold(1.6);
+      await d.click(dialogButton(d, "닫기"), { settle: 0 });
+      // The page behind reads the new pool for a few seconds.
+      const closed = d.now();
+      await d.loaded();
+      d.waits.push({ from: closed, to: d.now() });
+      await d.hold(0.6);
       await d.caption(1);
       await go(d, "투자자");
       await d.moveTo(text(d, "풀 잔여"));
@@ -156,7 +167,7 @@ export const scenes = [
       await d.hold(3.6);
       await d.caption(2);
       await d.moveTo(text(d, "참조 구현 일치"));
-      await d.hold(1.8);
+      await d.hold(1.2);
       await d.reveal(text(d, "용선자 지급액"), { top: 520, slow: true });
       await d.moveTo(text(d, "용선자 지급액"));
       await d.holdOrExplorer(verified, 3.4);
@@ -176,6 +187,7 @@ export const scenes = [
         confirm: dialogButton(d, "입금"),
         result: notice(d, "정산 확정"),
       });
+      await d.page.getByText("투자자 85%").first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => {});
       await d.moveTo(text(d, "분배 결과"));
       await d.hold(3.2);
       await d.caption(1);
@@ -238,12 +250,12 @@ export const scenes = [
       await d.type(quantity(d), 500);
       await d.tx(button(d, "명의 변경 반영"), { result: notice(d, "명의 변경 반영 거절") });
       await d.moveTo(notice(d, "명의 변경 반영 거절"));
-      await d.hold(2.6);
+      await d.hold(2.2);
       await d.caption(2);
       await pick(d, "받는 지갑", /적격 해제 지갑/);
       await d.tx(button(d, "명의 변경 반영"), { result: d.page.getByText("NotEligible").first() });
       await d.moveTo(notice(d, "명의 변경 반영 거절"));
-      await d.hold(2.6);
+      await d.hold(2.2);
       await d.caption(3);
       const direct = await d.tx(button(d, "지갑 직접 전송"), { result: notice(d, "지갑 직접 전송 거절") });
       await d.moveTo(notice(d, "지갑 직접 전송 거절"));
