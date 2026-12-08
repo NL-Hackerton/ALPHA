@@ -26,9 +26,9 @@ ADMIN_KEY="$ROOT/.private/keys/roles/admin.json"
 BUFFER_KEY="$ROOT/.private/keys/deploy-buffer.json"
 MARGIN_LAMPORTS=500000000
 # Relayer budget written by setup-cluster: the 0.3 SOL session threshold plus
-# 15 full sessions at 0.125 SOL each (measured by scripts/e2e.ts).
-RELAYER_TARGET_LAMPORTS=2175000000
-SESSION_LAMPORTS=125000000
+# 15 full sessions at 0.035 SOL each (measured by scripts/e2e.ts on devnet).
+RELAYER_TARGET_LAMPORTS=825000000
+SESSION_LAMPORTS=35000000
 SESSION_THRESHOLD_LAMPORTS=300000000
 
 for file in "$PROGRAM_SO" "$DEPLOYER_KEY" "$PROGRAM_KEY"; do
@@ -90,7 +90,7 @@ if [ "$AFTER_DEPLOY_LAMPORTS" -lt "$RELAYER_TARGET_LAMPORTS" ]; then
   SESSIONS=$(( (AFTER_DEPLOY_LAMPORTS - SESSION_THRESHOLD_LAMPORTS) / SESSION_LAMPORTS ))
   if [ "$SESSIONS" -lt 0 ]; then SESSIONS=0; fi
   echo "warning: about $(lamports_to_sol "$AFTER_DEPLOY_LAMPORTS") SOL will be left for the relayer," >&2
-  echo "  short of its $(lamports_to_sol "$RELAYER_TARGET_LAMPORTS") SOL budget: roughly $SESSIONS full sessions (0.125 SOL each)" >&2
+  echo "  short of its $(lamports_to_sol "$RELAYER_TARGET_LAMPORTS") SOL budget: roughly $SESSIONS full sessions (0.035 SOL each)" >&2
   echo "  before new sessions stop. Deploy + full budget needs $(lamports_to_sol $((RENT_LAMPORTS + 20000000 + RELAYER_TARGET_LAMPORTS))) SOL;" >&2
   echo "  top up later with: pnpm fund:relayer --sol <n>" >&2
 fi

@@ -17,10 +17,13 @@ export class ChainError extends Error {
 
 const NETWORK_FAILURE = /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|socket|timed? ?out|network|terminated/i;
 
-/** Wraps whatever the RPC client threw after the fallback endpoint was tried too. */
+const RATE_LIMITED = /\b429\b|too many requests/i;
+
+/** Wraps whatever the RPC client threw after the transport gave up on every endpoint. */
 export function rpcFailure(cause: unknown): ChainError {
   if (cause instanceof ChainError) return cause;
   const message = cause instanceof Error ? `${cause.message} ${String(cause.cause ?? "")}` : String(cause);
+  if (RATE_LIMITED.test(message)) return new ChainError("rpc_unavailable", "RPC 요청 한도 초과: 잠시 뒤 다시 시도", { cause });
   return NETWORK_FAILURE.test(message)
     ? new ChainError("rpc_unavailable", "RPC 응답 없음", { cause })
     : new ChainError("rpc_failed", "RPC 요청 실패", { cause });

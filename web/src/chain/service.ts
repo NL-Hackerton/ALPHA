@@ -40,6 +40,7 @@ import type {
   VoyageView,
 } from "./contract.ts";
 import { ChainError } from "./failures.ts";
+import referenceTransactions from "./fixtures/reference-transactions.json" with { type: "json" };
 import { EXPECTED, POOL_NAME, PRICES, VESSELS, VOYAGES, findVoyageFixture, protocolHash, type VoyageFixture } from "./fixtures.ts";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
@@ -60,7 +61,7 @@ import {
   type VesselAccount,
   type VoyageAccount,
 } from "./program.ts";
-import { Rpc, describeTx, investorTierName, type DescribedTx } from "./rpc.ts";
+import { ExpiredError, Rpc, describeTx, investorTierName, type DescribedTx } from "./rpc.ts";
 import { pendingVoyageView, poolStatus, vesselView, voyageView } from "./views.ts";
 
 export type ServerKeyName = RoleName | "counterparty" | "institution";
@@ -68,7 +69,8 @@ export type ServerKeyName = RoleName | "counterparty" | "institution";
 export interface ChainConfig {
   cluster: Cluster;
   rpcUrl: string;
-  rpcFallbackUrl: string | null;
+  /** Fallback endpoints in order of preference, used when the primary is rate limited or down. */
+  rpcFallbackUrls: string[];
   settlementMint: string;
   referencePoolId: string | null;
   /** New sessions are refused while the relayer holds less than this. */
@@ -113,15 +115,16 @@ export const SESSION_TERMS = {
   visitorTkrw: 50_000_000,
 } as const;
 
-// A session costs the relayer about 0.12 SOL from creation to the last
+// A session costs the relayer about 0.03 SOL on devnet from creation to the last
 // voyage (measured by scripts/e2e.ts), so the session threshold leaves room
 // to finish sessions that are already open.
 const DEFAULT_SESSION_MIN_LAMPORTS = 300_000_000;
 const DEFAULT_MUTATION_MIN_LAMPORTS = 20_000_000;
 const MAX_TX_LIMIT = 100;
+const MAX_REBUILDS = 1;
 const DEFAULT_TX_LIMIT = 50;
-const TX_BATCH_SIZE = 25;
-const TX_SINGLE_CONCURRENCY = 5;
+const TX_FETCH_PER_CALL = 8;
+const TX_FETCH_BUDGET_MS = 3_000;
 const COMPUTE_UNIT_LIMIT = 400_000;
 const TX_CACHE_LIMIT = 2_000;
 const TOKEN_AMOUNT_OFFSET = 64;
@@ -162,7 +165,10 @@ export function loadChainConfigFromEnv(env: Record<string, string | undefined>):
   return {
     cluster,
     rpcUrl: required("ALPHA_RPC_URL"),
-    rpcFallbackUrl: optional("ALPHA_RPC_FALLBACK_URL"),
+    rpcFallbackUrls: (optional("ALPHA_RPC_FALLBACK_URL") ?? "")
+      .split(",")
+      .map((url) => url.trim())
+      .filter((url) => url !== ""),
     settlementMint: required("ALPHA_SETTLEMENT_MINT"),
     referencePoolId: optional("ALPHA_REFERENCE_POOL_ID"),
     sessionMinLamports: lamports("ALPHA_SESSION_MIN_LAMPORTS", DEFAULT_SESSION_MIN_LAMPORTS),
@@ -202,8 +208,8 @@ interface Boot {
 }
 
 export function createChainService(config: ChainConfig): ChainService {
-  const rpc = new Rpc(config.cluster, config.rpcUrl, config.rpcFallbackUrl);
-  const program = alphaProgram(rpc.primary);
+  const rpc = new Rpc(config.cluster, [config.rpcUrl, ...config.rpcFallbackUrls]);
+  const program = alphaProgram(rpc.connection);
   const settlementMint = pubkey(config.settlementMint, "정산 토큰 민트");
 
   const keys = Object.fromEntries(
@@ -271,14 +277,44 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
+  // Confirmed transactions never change, so decoded records are kept by
+  // signature: those this process sent itself, those a listing fetched, and
+  // the reference pool's, which are bundled at seed time.
+  const recordCache = new Map<string, TxRecord>();
+  const bundled = (referenceTransactions as Record<string, { poolId: string; records: TxRecord[] } | undefined>)[config.cluster];
+  if (bundled !== undefined && bundled.poolId === config.referencePoolId) {
+    for (const record of bundled.records) recordCache.set(record.signature, record);
+  }
+
+  function remember(signature: string, response: VersionedTransactionResponse, described: DescribedTx): TxRecord {
+    const record: TxRecord = {
+      signature,
+      explorerUrl: explorerTx(signature),
+      blockTime: response.blockTime ?? 0,
+      instruction: described.instruction,
+      label: described.label,
+      summary: described.summary,
+      args: described.args,
+      ok: described.ok,
+      error: described.error,
+      feeLamports: described.feeLamports,
+      computeUnits: described.computeUnits,
+    };
+    if (recordCache.size >= TX_CACHE_LIMIT) recordCache.clear();
+    recordCache.set(signature, record);
+    return record;
+  }
+
   async function submit(tx: Transaction): Promise<TxResult> {
     if (tx.signature === null || tx.recentBlockhash === undefined) throw new Error("서명되지 않은 트랜잭션");
     const signature = utils.bytes.bs58.encode(tx.signature);
-    const response = await rpc.sendAndConfirm(tx.serialize(), signature, tx.recentBlockhash);
+    await rpc.sendAndWait(tx.serialize(), signature, tx.recentBlockhash);
+    const response = await rpc.receipt(signature);
     let described = describeTx(response, null);
     if (described.error?.name === "InvestorCapExceeded" && described.pool !== null) {
       described = describeTx(response, await investorCap(described.pool));
     }
+    remember(signature, response, described);
     return toResult(signature, described);
   }
 
@@ -298,8 +334,58 @@ export function createChainService(config: ChainConfig): ChainService {
     return tx;
   }
 
-  async function sendServerTx(instructions: TransactionInstruction[], signers: ServerKeyName[]): Promise<TxResult> {
-    return submit(await buildTx(instructions, signers));
+  // Signed by server keys only, so an expired transaction can be rebuilt.
+  // That is safe only after expiry: before it, the first one could still land.
+  async function rebuildOnExpiry<T>(
+    instructions: TransactionInstruction[],
+    signers: ServerKeyName[],
+    send: (tx: Transaction) => Promise<T>,
+  ): Promise<T> {
+    for (let rebuilds = 0; ; rebuilds++) {
+      try {
+        return await send(await buildTx(instructions, signers));
+      } catch (error) {
+        if (!(error instanceof ExpiredError) || rebuilds >= MAX_REBUILDS) throw error;
+      }
+    }
+  }
+
+  function sendServerTx(instructions: TransactionInstruction[], signers: ServerKeyName[]): Promise<TxResult> {
+    return rebuildOnExpiry(instructions, signers, submit);
+  }
+
+  // Session setup sends nine transactions. Reading each receipt would take
+  // most of the time on a rate-limited endpoint, so a setup transaction that
+  // succeeded is reported without fee and compute units; its receipt is
+  // fetched in the background for the transaction list. A failed one is read
+  // at once, because the reason is in its logs.
+  function sendSetupTx(
+    instruction: string,
+    instructions: TransactionInstruction[],
+    signers: ServerKeyName[],
+  ): Promise<TxResult> {
+    return rebuildOnExpiry(instructions, signers, async (tx) => {
+      if (tx.signature === null || tx.recentBlockhash === undefined) throw new Error("서명되지 않은 트랜잭션");
+      const signature = utils.bytes.bs58.encode(tx.signature);
+      const succeeded = await rpc.sendAndWait(tx.serialize(), signature, tx.recentBlockhash);
+      if (!succeeded) {
+        const response = await rpc.receipt(signature);
+        const described = describeTx(response, SESSION_TERMS.investorCapKrw);
+        remember(signature, response, described);
+        return toResult(signature, described);
+      }
+      void requestBody(signature, SESSION_TERMS.investorCapKrw);
+      return {
+        signature,
+        ok: true,
+        explorerUrl: explorerTx(signature),
+        instruction,
+        signedBy: ["relayer", ...signers.map((name) => (name === "counterparty" || name === "institution" ? "investor" : name))],
+        feeLamports: null,
+        computeUnits: null,
+        error: null,
+      };
+    });
   }
 
   async function buildInvestorTx(
@@ -470,14 +556,15 @@ export function createChainService(config: ChainConfig): ChainService {
 
     // Wave 1: the pool and the funding do not depend on each other.
     const wave1 = await Promise.all([
-      sendServerTx(
+      sendSetupTx(
+        "create_pool",
         [
           createAssociatedTokenAccountIdempotentInstruction(relayer, ownerToken, keys.owner.publicKey, settlementMint, tokenProgram),
           createPool,
         ],
         ["admin"],
       ),
-      sendServerTx(funding, ["admin"]),
+      sendSetupTx("mint_to", funding, ["admin"]),
     ]);
     assertSetup(wave1);
 
@@ -517,17 +604,17 @@ export function createChainService(config: ChainConfig): ChainService {
           systemProgram: SystemProgram.programId,
         })
         .instruction();
-      return sendServerTx([instruction], ["admin"]);
+      return sendSetupTx("register_vessel", [instruction], ["admin"]);
     });
     const approve = (wallet: PublicKey, eligible: boolean) =>
       approveInstruction(addresses, wallet, eligible, TIER_RETAIL).then((instruction) =>
-        sendServerTx([instruction], ["accountManager"]),
+        sendSetupTx("approve_investor", [instruction], ["accountManager"]),
       );
     const presubscribe = (name: "institution" | "counterparty", tier: number, units: number) =>
       Promise.all([
         approveInstruction(addresses, keys[name].publicKey, true, tier),
         subscribeInstruction(addresses, keys[name].publicKey, new BN(units), tokenProgram),
-      ]).then((instructions) => sendServerTx(instructions, ["accountManager", name]));
+      ]).then((instructions) => sendSetupTx("subscribe", instructions, ["accountManager", name]));
     const wave2 = await Promise.all([
       ...registerVessels,
       approve(visitor, true),
@@ -706,40 +793,31 @@ export function createChainService(config: ChainConfig): ChainService {
     };
   }
 
-  // Bodies are fetched in JSON-RPC batches. Only an endpoint that refuses
-  // batch requests as such is served one signature at a time; after a rate
-  // limit or a timeout more requests would make things worse, so those
-  // records are returned without a body.
-  async function fetchTransactions(signatures: string[]): Promise<(VersionedTransactionResponse | null)[]> {
-    const options = { commitment: "confirmed", maxSupportedTransactionVersion: 0 } as const;
-    const responses: (VersionedTransactionResponse | null)[] = [];
-    for (let start = 0; start < signatures.length; start += TX_BATCH_SIZE) {
-      const chunk = signatures.slice(start, start + TX_BATCH_SIZE);
-      try {
-        responses.push(...(await rpc.call((connection) => connection.getTransactions(chunk, options))));
-      } catch (error) {
-        const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : String(error);
-        if (!/batch/i.test(cause)) {
-          responses.push(...chunk.map(() => null));
-          continue;
-        }
-        for (let offset = 0; offset < chunk.length; offset += TX_SINGLE_CONCURRENCY) {
-          const group = chunk.slice(offset, offset + TX_SINGLE_CONCURRENCY);
-          responses.push(
-            ...(await Promise.all(
-              group.map((signature) =>
-                rpc.call((connection) => connection.getTransaction(signature, options)).catch(() => null),
-              ),
-            )),
-          );
-        }
-      }
+  // Transaction bodies are the scarce resource on a public endpoint (10
+  // getTransaction per 10 seconds, and a batch counts once per entry). A
+  // listing asks only for bodies never seen before, a few per call and one
+  // request each, and does not wait long for them: a body that arrives late
+  // still lands in the cache and completes the record on a later call.
+  const bodyRequests = new Map<string, Promise<void>>();
+  function requestBody(signature: string, cap: number): Promise<void> {
+    let request = bodyRequests.get(signature);
+    if (request === undefined) {
+      request = rpc
+        .call((connection) =>
+          connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }),
+        )
+        .then(
+          (response) => {
+            if (response !== null) remember(signature, response, describeTx(response, cap));
+          },
+          () => undefined,
+        )
+        .finally(() => bodyRequests.delete(signature));
+      bodyRequests.set(signature, request);
     }
-    return responses;
+    return request;
   }
 
-  // Confirmed transactions never change, so decoded records are kept by signature.
-  const recordCache = new Map<string, TxRecord>();
   async function listTransactions(poolId: string, requested: number = DEFAULT_TX_LIMIT): Promise<TxRecord[]> {
     if (!Number.isSafeInteger(requested) || requested < 1) {
       throw new ChainError("invalid_request", `조회 건수는 1 이상의 정수여야 함: ${requested}`);
@@ -751,48 +829,31 @@ export function createChainService(config: ChainConfig): ChainService {
       rpc.call((connection) => connection.getSignaturesForAddress(pool, { limit }, "confirmed")),
     ]);
     if (cap === null) throw new ChainError("not_found", `없는 풀: ${poolId}`);
-    const missing = signatures.filter((entry) => !recordCache.has(entry.signature)).map((entry) => entry.signature);
-    const responses = await fetchTransactions(missing);
-    const fetched = new Map(missing.map((signature, index) => [signature, responses[index]]));
+    const requests = signatures
+      .filter((entry) => !recordCache.has(entry.signature))
+      .slice(0, TX_FETCH_PER_CALL)
+      .map((entry) => requestBody(entry.signature, cap));
+    if (requests.length > 0) {
+      await Promise.race([Promise.all(requests), new Promise((resolve) => setTimeout(resolve, TX_FETCH_BUDGET_MS))]);
+    }
 
     return signatures.map((entry) => {
       const cached = recordCache.get(entry.signature);
       if (cached !== undefined) return cached;
-      const response = fetched.get(entry.signature) ?? null;
-      if (response === null) {
-        // The body is not available (not served yet, rate limit, timeout);
-        // report what the list itself says and do not cache.
-        return {
-          signature: entry.signature,
-          explorerUrl: explorerTx(entry.signature),
-          blockTime: entry.blockTime ?? 0,
-          instruction: "unknown",
-          label: "기타 트랜잭션",
-          summary: null,
-          args: {},
-          ok: entry.err === null,
-          error: entry.err === null ? null : { code: null, name: "Unknown", reason: "트랜잭션 실행 실패" },
-          feeLamports: null,
-          computeUnits: null,
-        };
-      }
-      const described = describeTx(response, cap);
-      const record: TxRecord = {
+      // No body yet: report what the signature list itself says and do not cache.
+      return {
         signature: entry.signature,
         explorerUrl: explorerTx(entry.signature),
-        blockTime: response.blockTime ?? entry.blockTime ?? 0,
-        instruction: described.instruction,
-        label: described.label,
-        summary: described.summary,
-        args: described.args,
-        ok: described.ok,
-        error: described.error,
-        feeLamports: described.feeLamports,
-        computeUnits: described.computeUnits,
+        blockTime: entry.blockTime ?? 0,
+        instruction: "unknown",
+        label: "기타 트랜잭션",
+        summary: null,
+        args: {},
+        ok: entry.err === null,
+        error: entry.err === null ? null : { code: null, name: "Unknown", reason: "트랜잭션 실행 실패" },
+        feeLamports: null,
+        computeUnits: null,
       };
-      if (recordCache.size >= TX_CACHE_LIMIT) recordCache.clear();
-      recordCache.set(entry.signature, record);
-      return record;
     });
   }
 

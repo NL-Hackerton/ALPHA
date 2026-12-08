@@ -21,7 +21,8 @@
     "tx-links:devnet": "tsx scripts/tx-links.ts --cluster devnet",
     "readme:sync": "tsx scripts/readme-sync.ts",
     "deploy:devnet": "bash scripts/deploy-devnet.sh",
-    "fund:relayer": "tsx scripts/fund-relayer.ts --cluster devnet"
+    "fund:relayer": "tsx scripts/fund-relayer.ts --cluster devnet",
+    "check:rpc": "tsx scripts/check-rpc.ts"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

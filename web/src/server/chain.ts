@@ -9,7 +9,9 @@ export function chain(): ChainService {
   return instance;
 }
 
-const READ_TTL_MS = 1500;
+// Public devnet RPC allows about one signature listing per second across all
+// visitors, so reads stay cached until a mutation in this process clears them.
+const READ_TTL_MS = 5000;
 const reads = new Map<string, { at: number; value: Promise<unknown> }>();
 
 /** Shares one in-flight or recent read between concurrent requests. */

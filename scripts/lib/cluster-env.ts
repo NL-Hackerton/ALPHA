@@ -15,9 +15,9 @@ export const WEB_ENV_FILE = join(ROOT, "web", ".env.local");
 
 // Relayer SOL one session costs when taken to the end (9 setup transactions,
 // 7 voyages submitted, verified and settled, claims, transfers, approvals),
-// as measured by scripts/e2e.ts on localnet: 0.122 SOL, almost all of it
+// as measured by scripts/e2e.ts on devnet: 0.0304 SOL, almost all of it
 // rent. Rounded up.
-export const FULL_SESSION_SOL = 0.125;
+export const FULL_SESSION_SOL = 0.035;
 /** Smallest balance the deployer keeps for its own fees. */
 export const DEPLOYER_RESERVE_LAMPORTS = 10_000_000;
 

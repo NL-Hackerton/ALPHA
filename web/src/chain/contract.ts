@@ -305,6 +305,9 @@ export interface SessionInfo {
   // Who holds the pool when the session starts. The institution is the
   // professional investor that subscribed most of the issue.
   parties: { investor: SessionParty; counterparty: SessionParty; institution: SessionParty };
+  // feeLamports and computeUnits are null here for transactions that
+  // succeeded: their receipts are not read during setup. listTransactions
+  // reports them once fetched.
   setupTransactions: TxResult[];
 }
 

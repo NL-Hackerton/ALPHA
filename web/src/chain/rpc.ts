@@ -1,5 +1,5 @@
-// RPC access with one retry on a fallback endpoint, confirmation polling
-// shared by concurrent sends, and decoding of confirmed transactions.
+// RPC access, confirmation polling shared by concurrent sends, and decoding
+// of confirmed transactions.
 
 import { BorshInstructionCoder, convertIdlToCamelCase, type Idl } from "@anchor-lang/core";
 import { Connection, type VersionedTransactionResponse } from "@solana/web3.js";
@@ -9,34 +9,41 @@ import { decodeTxError } from "./errors.ts";
 import { ChainError, rpcFailure } from "./failures.ts";
 import idl from "./idl/alpha.json" with { type: "json" };
 import { PROGRAM_ID, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "./program.ts";
+import { TRANSPORT_LIMITS, createTransport } from "./transport.ts";
 
 const CONFIRM_TIMEOUT_MS = 25_000;
-const REQUEST_TIMEOUT_MS = 10_000;
 const BLOCKHASH_TTL_MS = 5_000;
 const BLOCKHASH_MEMORY = 64;
 const HEIGHT_CHECK_MS = 2_000;
+const RESEND_MS = 4_000;
 const FETCH_ATTEMPTS = 20;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// A stalled endpoint must fail over instead of holding a request open.
-const fetchWithTimeout: typeof fetch = (input, init) =>
-  fetch(input, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+/** The transaction's blockhash expired before it landed; it can never land now. */
+export class ExpiredError extends ChainError {
+  constructor(signature: string) {
+    super("refused", `만료된 트랜잭션(블록해시 만료): ${signature}`);
+    this.name = "ExpiredError";
+  }
+}
 
 interface PendingSignature {
-  promise: Promise<void>;
-  resolve: () => void;
+  promise: Promise<boolean>;
+  resolve: (succeeded: boolean) => void;
   reject: (error: Error) => void;
   deadline: number;
   /** Last block height at which the transaction's blockhash is valid, when known. */
   lastValidBlockHeight: number | null;
+  raw: Uint8Array;
+  resendAt: number;
 }
 
 export class Rpc {
-  readonly primary: Connection;
-  private readonly fallback: Connection | null;
+  /** The only connection: its transport throttles, retries and fails over (transport.ts). */
+  readonly connection: Connection;
   private readonly pollMs: number;
   private readonly pending = new Map<string, PendingSignature>();
   private polling = false;
@@ -45,30 +52,24 @@ export class Rpc {
   // that a transaction signed in the browser can be expired precisely too.
   private readonly lastValidHeights = new Map<string, number>();
 
-  constructor(cluster: Cluster, rpcUrl: string, fallbackUrl: string | null) {
-    // With a fallback endpoint a rate-limited call should fail over at once
-    // instead of backing off on the primary.
-    const options = {
-      commitment: "confirmed" as const,
-      disableRetryOnRateLimit: fallbackUrl !== null,
-      fetch: fetchWithTimeout,
-    };
-    this.primary = new Connection(rpcUrl, options);
-    this.fallback = fallbackUrl === null ? null : new Connection(fallbackUrl, options);
-    this.pollMs = cluster === "localnet" ? 200 : 500;
+  /** `urls` are the endpoints in order of preference: the primary, then the fallbacks. */
+  constructor(cluster: Cluster, urls: readonly string[]) {
+    this.connection = new Connection(urls[0], {
+      commitment: "confirmed",
+      // Rate limits are handled by the transport, across endpoints.
+      disableRetryOnRateLimit: true,
+      fetch: createTransport(urls, TRANSPORT_LIMITS[cluster]),
+    });
+    // devnet allows 10 getSignatureStatuses per 10 seconds.
+    this.pollMs = cluster === "localnet" ? 200 : 1600;
   }
 
-  /** Runs `request` on the primary endpoint and, if it throws, once on the fallback. */
+  /** Runs one RPC request and words its failure for display. */
   async call<T>(request: (connection: Connection) => Promise<T>): Promise<T> {
     try {
-      return await request(this.primary);
+      return await request(this.connection);
     } catch (error) {
-      if (this.fallback === null) throw rpcFailure(error);
-      try {
-        return await request(this.fallback);
-      } catch (fallbackError) {
-        throw rpcFailure(fallbackError);
-      }
+      throw rpcFailure(error);
     }
   }
 
@@ -88,13 +89,19 @@ export class Rpc {
 
   /**
    * Sends without preflight so that a transaction the program rejects still
-   * lands and keeps its signature, then returns the confirmed transaction.
-   * `blockhash` is the transaction's recent blockhash; waiting ends as soon
-   * as it has expired without the transaction landing.
+   * lands and keeps its signature, and waits until it is confirmed. Resolves
+   * to whether it succeeded. `blockhash` is the transaction's recent
+   * blockhash; waiting ends with ExpiredError as soon as it has expired
+   * without the transaction landing. Every retry re-sends the same signed
+   * bytes, so nothing can run twice.
    */
-  async sendAndConfirm(raw: Uint8Array, signature: string, blockhash: string): Promise<VersionedTransactionResponse> {
-    await this.call((connection) => connection.sendRawTransaction(raw, { skipPreflight: true }));
-    await this.waitConfirmed(signature, this.lastValidHeights.get(blockhash) ?? null);
+  async sendAndWait(raw: Uint8Array, signature: string, blockhash: string): Promise<boolean> {
+    await this.send(raw);
+    return this.waitConfirmed(signature, raw, this.lastValidHeights.get(blockhash) ?? null);
+  }
+
+  /** The confirmed transaction with its fee, compute units and logs. */
+  async receipt(signature: string): Promise<VersionedTransactionResponse> {
     for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
       const response = await this.call((connection) =>
         connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }),
@@ -105,17 +112,31 @@ export class Rpc {
     throw new ChainError("rpc_failed", `확정된 트랜잭션을 조회하지 못함: ${signature}`);
   }
 
-  private waitConfirmed(signature: string, lastValidBlockHeight: number | null): Promise<void> {
+  private send(raw: Uint8Array): Promise<string> {
+    // The node's own rebroadcast is switched off; pollPending re-sends instead.
+    return this.call((connection) => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }));
+  }
+
+  private waitConfirmed(signature: string, raw: Uint8Array, lastValidBlockHeight: number | null): Promise<boolean> {
     // The same transaction sent twice is one transaction on chain: both callers wait on one promise.
     const waiting = this.pending.get(signature);
     if (waiting !== undefined) return waiting.promise;
-    let resolve!: () => void;
+    let resolve!: (succeeded: boolean) => void;
     let reject!: (error: Error) => void;
-    const promise = new Promise<void>((onResolve, onReject) => {
+    const promise = new Promise<boolean>((onResolve, onReject) => {
       resolve = onResolve;
       reject = onReject;
     });
-    this.pending.set(signature, { promise, resolve, reject, deadline: Date.now() + CONFIRM_TIMEOUT_MS, lastValidBlockHeight });
+    const now = Date.now();
+    this.pending.set(signature, {
+      promise,
+      resolve,
+      reject,
+      deadline: now + CONFIRM_TIMEOUT_MS,
+      lastValidBlockHeight,
+      raw,
+      resendAt: now + RESEND_MS,
+    });
     if (!this.polling) {
       this.polling = true;
       void this.pollPending();
@@ -137,7 +158,7 @@ export class Rpc {
         heightCheckedAt = Date.now();
         blockHeight = await this.call((connection) => connection.getBlockHeight("confirmed")).catch(() => null);
       }
-      let statuses: ({ confirmationStatus?: string } | null)[] | null;
+      let statuses: ({ confirmationStatus?: string; err: unknown } | null)[] | null;
       try {
         statuses = (await this.call((connection) => connection.getSignatureStatuses(signatures))).value;
       } catch {
@@ -148,12 +169,12 @@ export class Rpc {
         const waiter = this.pending.get(signature);
         if (waiter === undefined) return;
         const status = statuses?.[index]?.confirmationStatus;
-        let failure: ChainError | null = null;
         if (status === "confirmed" || status === "finalized") {
           this.pending.delete(signature);
-          waiter.resolve();
+          waiter.resolve(statuses?.[index]?.err === null);
           return;
         }
+        let failure: ChainError | null = null;
         if (
           statuses !== null &&
           statuses[index] === null &&
@@ -161,13 +182,17 @@ export class Rpc {
           waiter.lastValidBlockHeight !== null &&
           blockHeight > waiter.lastValidBlockHeight
         ) {
-          failure = new ChainError("refused", `만료된 트랜잭션(블록해시 만료): ${signature}`);
+          failure = new ExpiredError(signature);
         } else if (now > waiter.deadline) {
           failure = new ChainError("rpc_failed", `트랜잭션 확정 시간 초과: ${signature}`);
         }
         if (failure !== null) {
           this.pending.delete(signature);
           waiter.reject(failure);
+        } else if (statuses !== null && statuses[index] === null && now >= waiter.resendAt) {
+          // Still unseen by the cluster: the leader may have dropped it.
+          waiter.resendAt = now + RESEND_MS;
+          void this.send(waiter.raw).catch(() => undefined);
         }
       });
     }

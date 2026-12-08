@@ -15,6 +15,7 @@ import type { TxResult } from "../web/src/chain/contract.ts";
 import { ChainError } from "../web/src/chain/failures.ts";
 import { EXPECTED, VESSELS, VOYAGES } from "../web/src/chain/fixtures.ts";
 import { SESSION_TERMS, createChainService, loadChainConfigFromEnv } from "../web/src/chain/service.ts";
+import { transportStats } from "../web/src/chain/transport.ts";
 import { ROOT, clusterEnvFile, clusterFromArgs, readEnvFile, signAndSend } from "./lib/cluster-env.ts";
 
 export interface E2eStep {
@@ -41,6 +42,10 @@ export interface E2eReport {
    * approval of the unapproved wallet.
    */
   fullSessionLamports: number;
+  /** RPC transport counters of the run: requests sent, 429 answers, retries, endpoint changes. */
+  rpc: { requests: number; rateLimited: number; retries: number; failovers: number };
+  /** Relayer balance when the run ended. */
+  relayerLamports: number;
   voyage: { imo: number; voyageNo: number; payableKrw: number };
   steps: E2eStep[];
 }
@@ -375,12 +380,19 @@ pool = await service.getPool(poolId);
 equal(pool.supplyMatches, false, "supply mismatch recorded");
 
 // Transaction list of the pool: every step, failures included.
-const records = await service.listTransactions(poolId, 100);
+// Under rate limits a listing may leave some records without a body; later calls complete them.
+let records = await service.listTransactions(poolId, 100);
+for (let attempt = 0; attempt < 30 && records.some((record) => record.instruction === "unknown"); attempt++) {
+  records = await service.listTransactions(poolId, 100);
+}
 const bySignature = new Map(records.map((record) => [record.signature, record]));
 for (const { step, tx } of steps) {
   const record = bySignature.get(tx.signature);
   if (record === undefined) throw new Error(`check failed: ${step} (${tx.instruction}) is missing from listTransactions`);
   checks++;
+  // Setup transactions are reported without a receipt; the list has it.
+  tx.feeLamports ??= record.feeLamports;
+  tx.computeUnits ??= record.computeUnits;
   equal(record.ok, tx.ok, `${step} listed ok`);
   equal(record.instruction, tx.instruction, `${step} listed instruction`);
   check(/[가-힣]/.test(record.label), `${step} has a Korean label, got ${record.label}`);
@@ -433,6 +445,8 @@ const report: E2eReport = {
   sessionLamports,
   totalLamports,
   fullSessionLamports,
+  rpc: { ...transportStats },
+  relayerLamports: await relayerLamports(),
   voyage: { imo: first.imo, voyageNo: first.voyage_no, payableKrw: payable },
   steps,
 };
@@ -445,5 +459,10 @@ console.log(
     `verify ${verifyTx.computeUnits} CU, settle ${settleTx.computeUnits} CU, ` +
     `session ${(sessionLamports / 1e9).toFixed(6)} SOL, one-voyage flow ${(totalLamports / 1e9).toFixed(6)} SOL, ` +
     `full session ${(fullSessionLamports / 1e9).toFixed(6)} SOL`,
+);
+console.log(
+  `rpc: ${transportStats.requests} requests, ${transportStats.rateLimited} rate limited (429), ` +
+    `${transportStats.retries} retries, ${transportStats.failovers} endpoint changes; ` +
+    `session created in ${sessionCreateMs} ms; relayer ${(report.relayerLamports / 1e9).toFixed(6)} SOL`,
 );
 console.log(`report: ${reportFile}`);
