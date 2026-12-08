@@ -13,7 +13,7 @@
 | 클러스터 | Solana devnet |
 | 데모 영상 | 제출 시 추가 |
 | 피칭 영상 | 제출 시 추가 |
-| 소개서 | 제출 시 추가 |
+| 소개서 | [docs/ALPHA-deck.pdf](docs/ALPHA-deck.pdf) |
 | 프로그램 규격 | [docs/PROGRAM.md](docs/PROGRAM.md) |
 | 트랜잭션 서명 표 | [docs/TX-LINKS.md](docs/TX-LINKS.md) |
 <!-- END:DEPLOY -->

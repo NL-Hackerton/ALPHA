@@ -56,6 +56,8 @@ interface SessionContextValue {
   // The server no longer accepts changes for the stored session (cookie
   // missing, expired or issued for another pool); its pool stays readable.
   sessionExpired: boolean;
+  // The server has not yet said what the stored session authorises.
+  sessionChecking: boolean;
   // Asks the server again, after it has refused a change.
   recheckSession(): void;
   // Forgets a session whose pool is gone from the chain.
@@ -222,6 +224,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       poolId,
       isReference,
       sessionExpired,
+      sessionChecking: session !== null && grant === undefined,
       recheckSession,
       dropSession,
       // Off until the server has confirmed the session.

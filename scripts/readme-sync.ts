@@ -105,7 +105,9 @@ function programCell(programId: string): string {
 function deployRegion(record: OnchainRecord, links: Record<string, string>): string[] {
   const link = (key: string): string => {
     const url = (links[key] ?? "").trim();
-    return url === "" ? "제출 시 추가" : `<${url}>`;
+    if (url === "") return "제출 시 추가";
+    // Autolinks need an absolute URI; repository paths get a regular link.
+    return /^https?:\/\//.test(url) ? `<${url}>` : `[${url}](${url})`;
   };
   const [live, ...media] = LINK_ROWS;
   return [

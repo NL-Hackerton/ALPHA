@@ -88,20 +88,22 @@ function Subscribe({ pool, investor }: { pool: PoolView; investor: InvestorView 
   const over = amount - investor.remainingCapKrw;
   return (
     <div className={ui.stack}>
-      <NumberInput
-        id="subscribe-units"
-        label="수량 (좌)"
-        min={1}
-        step={1}
-        value={count}
-        allowEmpty={false}
-        translateWithId={carbonText}
-        onChange={(_event, state) => setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))}
-        // Only a typed quantity is flagged; the request still goes to the
-        // program, which is what rejects it.
-        warn={edited !== null && over > 0}
-        warnText={`한도 초과 ${krw(over)}`}
-      />
+      <div className={ui.inputSlot}>
+        <NumberInput
+          id="subscribe-units"
+          label="수량 (좌)"
+          min={1}
+          step={1}
+          value={count}
+          allowEmpty={false}
+          translateWithId={carbonText}
+          onChange={(_event, state) => setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))}
+          // Only a typed quantity is flagged; the request still goes to the
+          // program, which is what rejects it.
+          warn={edited !== null && over > 0}
+          warnText={`한도 초과 ${krw(over)}`}
+        />
+      </div>
       <Fields>
         <Field label="1좌 가격">{krw(pool.unitPriceKrw)}</Field>
         <Field label="청약 금액">{krw(amount)}</Field>
@@ -207,20 +209,22 @@ function Transfer({ pool, investor }: { pool: PoolView; investor: InvestorView }
             if (selectedItem) setTargetId(selectedItem.id);
           }}
         />
-        <NumberInput
-          id="transfer-units"
-          label="수량 (좌)"
-          min={1}
-          step={1}
-          value={count}
-          allowEmpty={false}
-          translateWithId={carbonText}
-          onChange={(_event, state) =>
-            setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))
-          }
-          invalid={checked && tooMany}
-          invalidText={`보유 좌수 초과 · 보유 ${units(investor.units)}`}
-        />
+        <div className={ui.inputSlot}>
+          <NumberInput
+            id="transfer-units"
+            label="수량 (좌)"
+            min={1}
+            step={1}
+            value={count}
+            allowEmpty={false}
+            translateWithId={carbonText}
+            onChange={(_event, state) =>
+              setEdited(Math.max(1, Math.trunc(Number(state.value) || 1)))
+            }
+            invalid={checked && tooMany}
+            invalidText={`보유 좌수 초과 · 보유 ${units(investor.units)}`}
+          />
+        </div>
       </div>
       <ActionGroup>
         <TxAction

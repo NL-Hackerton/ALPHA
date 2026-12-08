@@ -618,7 +618,7 @@ ${cfRows}
       body: `<p class="t-body-l">${teamLine}${links.length ? `<br><span class="t-body">${links.join(" · ")}</span>` : ""}</p>
 <div class="grid stretch">
 <div class="c4 tile stack-s">
-  <div class="block-title">이력과 한 일</div>
+  <div class="block-title">${memberNames ? "이력과 한 일" : "한 일"}</div>
   <ul class="plain">${done.map((d) => `<li>${d}</li>`).join("")}</ul>
 </div>
 <div class="c4 tile stack-s">

@@ -7,6 +7,7 @@
 ```
 pnpm --dir deck install
 pnpm --dir deck build                  # 12쪽. onchain.json이 devnet이면 submission/ALPHA-deck.pdf, 아니면 deck/out/ALPHA-deck-draft.pdf
+pnpm --dir deck build --public         # 이름·소속·연락처를 뺀 공개판 → docs/ALPHA-deck.pdf (data/team.public.json 사용, team.json 없이 빌드됨)
 pnpm --dir deck build --skip-product   # 6·7쪽을 뺀 10쪽 검수용 → deck/out/ALPHA-deck-draft.pdf
 pnpm --dir deck calc --print           # 계산만 다시 하고 기획 문서 표의 재현값을 출력
 ```

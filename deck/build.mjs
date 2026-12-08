@@ -1,6 +1,7 @@
 // calc → HTML → PDF.
 //   node build.mjs                 12 pages. devnet run → ../submission/ALPHA-deck.pdf, any other cluster → out/ALPHA-deck-draft.pdf
 //                                  (fails when page 6·7 inputs are missing)
+//   node build.mjs --public        the same deck without name, affiliation and contact → ../docs/ALPHA-deck.pdf
 //   node build.mjs --skip-product  10 pages → out/ALPHA-deck-draft.pdf (pages 6·7 left out)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,9 +19,10 @@ import { renderSlides } from "./src/slides.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const skipProduct = process.argv.includes("--skip-product");
-const unknown = process.argv.slice(2).filter((a) => a !== "--skip-product");
+const isPublic = process.argv.includes("--public");
+const unknown = process.argv.slice(2).filter((a) => a !== "--skip-product" && a !== "--public");
 if (unknown.length) {
-  console.error(`알 수 없는 옵션: ${unknown.join(" ")} (쓸 수 있는 옵션: --skip-product)`);
+  console.error(`알 수 없는 옵션: ${unknown.join(" ")} (쓸 수 있는 옵션: --skip-product, --public)`);
   process.exit(2);
 }
 
@@ -40,7 +42,13 @@ if (!skipProduct) {
 // 2. figures
 execFileSync(process.execPath, [join(here, "calc.mjs")], { stdio: "inherit" });
 const figures = JSON.parse(readFileSync(join(here, "data/figures.json"), "utf8"));
-const team = JSON.parse(readFileSync(join(here, "data/team.json"), "utf8"));
+// --public: no name, affiliation or contact. Reads the committed team.public.json, never team.json.
+const teamPath = join(here, isPublic ? "data/team.public.json" : "data/team.json");
+if (!existsSync(teamPath)) {
+  console.error(`없는 파일: deck/data/${isPublic ? "team.public.json" : "team.json"}${isPublic ? "" : " (개인 정보가 없는 공개판은 --public으로 만든다)"}`);
+  process.exit(1);
+}
+const team = JSON.parse(readFileSync(teamPath, "utf8"));
 
 // 3. tokens.css from the Carbon packages
 const px = (rem) => `${parseFloat(rem) * 16}px`;
@@ -129,7 +137,7 @@ ${slides.map((s) => s.html).join("\n")}
 </html>
 `;
 mkdirSync(join(here, "out"), { recursive: true });
-const htmlPath = join(here, "out", skipProduct ? "deck-draft.html" : "deck.html");
+const htmlPath = join(here, "out", `deck${isPublic ? "-public" : ""}${skipProduct ? "-draft" : ""}.html`);
 writeFileSync(htmlPath, html);
 
 // 5. PDF
@@ -189,7 +197,9 @@ try {
   // The submission file is written only for a full deck measured on devnet.
   const final = !skipProduct && product.onchain.cluster === "devnet";
   if (!skipProduct && !final) console.log(`onchain.json의 클러스터가 ${product.onchain.cluster}라서 제출본을 만들지 않고 검수용으로만 낸다.`);
-  const outPath = final ? join(here, "../submission/ALPHA-deck.pdf") : join(here, "out/ALPHA-deck-draft.pdf");
+  const outPath = final
+    ? join(here, isPublic ? "../docs/ALPHA-deck.pdf" : "../submission/ALPHA-deck.pdf")
+    : join(here, `out/ALPHA-deck${isPublic ? "-public" : ""}-draft.pdf`);
   mkdirSync(dirname(outPath), { recursive: true });
   if (problems.length === 0 || !final) {
     await page.pdf({ path: outPath, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });

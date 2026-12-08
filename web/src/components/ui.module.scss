@@ -204,6 +204,12 @@
   margin: 0;
 }
 
+// A number field with the room its warning or error line takes, so that the
+// line appearing does not move what follows.
+.inputSlot {
+  min-block-size: spacing.$spacing-10 + spacing.$spacing-06;
+}
+
 // Form fields side by side with their labels on one line; they stack when
 // the row is too narrow for the longest option text.
 .fieldRow {

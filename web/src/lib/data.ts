@@ -12,7 +12,7 @@ const OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 const TRANSACTIONS_REFRESH_MS = 20_000;
 
 export function usePool() {
-  const { poolId, status, statusError, isReference, dropSession } = useSession();
+  const { poolId, status, statusError, isReference, sessionChecking, dropSession } = useSession();
   const swr = useSWR<PoolView, ApiError>(poolId ? poolUrl(poolId) : null, readChain<PoolView>, OPTIONS);
   const waitingForStatus = !status && !statusError;
   // A session pool that the chain no longer has (the cluster was reset)
@@ -21,10 +21,16 @@ export function usePool() {
   useEffect(() => {
     if (gone) dropSession();
   }, [gone, dropSession]);
+  // While another pool is being read (a session just started, or the view
+  // switched) the previous pool's data is still in hand, and until the server
+  // has confirmed the session its buttons are off. Both are waits: the screen
+  // shows its skeleton instead of stale values or dead buttons.
+  const pool =
+    swr.data?.poolId === poolId && !(sessionChecking && !isReference) ? swr.data : undefined;
   return {
-    pool: swr.data,
+    pool,
     // No pool at all (no session, no reference pool) is an answer, not a wait.
-    loading: waitingForStatus || (poolId !== null && !swr.data && !swr.error),
+    loading: waitingForStatus || (poolId !== null && !pool && !swr.error),
     error: statusError ?? swr.error?.reason ?? null,
     empty: !waitingForStatus && !statusError && poolId === null,
     // The failure may sit in the status answer or in the pool answer.
