@@ -361,5 +361,158 @@
         "price_date": 20261204
       }
     }
+  ],
+  "price_spread_note_ko": "scripts/lib/savings.ts의 computePriceSpreadSavings가 스크러버 선박의 각 항차에 대해 낸 결과다. 가격 인자는 prices.json의 fuel_price_krw_per_tonne.LFO(저유황유)와 HFO(고유황유)다.",
+  "price_spread_voyages": [
+    {
+      "key": "9900041-1",
+      "imo": 9900041,
+      "voyage_no": 1,
+      "loading_condition": "laden",
+      "scenario": "full_operation",
+      "price_date": 20261204,
+      "result": {
+        "valid_days": 13,
+        "excluded_days": 2,
+        "excluded_reasons": {
+          "short_hours": 2,
+          "scrubber_off": 0
+        },
+        "day_status": [
+          "short_hours",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "short_hours"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 525330,
+        "creditable_saving_kg": 520076,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 111292766,
+        "ets_saving_krw": 0,
+        "payable_krw": 55646383,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 534612574,
+        "actual_cost_krw": 422195638
+      }
+    },
+    {
+      "key": "9900041-2",
+      "imo": 9900041,
+      "voyage_no": 2,
+      "loading_condition": "ballast",
+      "scenario": "partial_operation",
+      "price_date": 20261204,
+      "result": {
+        "valid_days": 13,
+        "excluded_days": 7,
+        "excluded_reasons": {
+          "short_hours": 2,
+          "scrubber_off": 5
+        },
+        "day_status": [
+          "short_hours",
+          "scrubber_off",
+          "scrubber_off",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "short_hours"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 512620,
+        "creditable_saving_kg": 507493,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 108600115,
+        "ets_saving_krw": 0,
+        "payable_krw": 54300057,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 521677989,
+        "actual_cost_krw": 411980903
+      }
+    },
+    {
+      "key": "9900041-3",
+      "imo": 9900041,
+      "voyage_no": 3,
+      "loading_condition": "laden",
+      "scenario": "scrubber_fault",
+      "price_date": 20261204,
+      "result": {
+        "valid_days": 0,
+        "excluded_days": 22,
+        "excluded_reasons": {
+          "short_hours": 2,
+          "scrubber_off": 20
+        },
+        "day_status": [
+          "short_hours",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off",
+          "short_hours"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 0,
+        "creditable_saving_kg": 0,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 0,
+        "ets_saving_krw": 0,
+        "payable_krw": 0,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 0,
+        "actual_cost_krw": 0
+      }
+    }
   ]
 }

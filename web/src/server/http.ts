@@ -206,7 +206,7 @@ export async function authorizeMutation(
     throw new RequestError("이 세션의 풀이 아님", 403);
   }
   const status = await guardStatus();
-  if (samePoolId(claims.poolId, status.referencePoolId)) {
+  if (status.referencePools.some((pool) => samePoolId(claims.poolId, pool.id))) {
     throw new RequestError("기준 풀은 조회 전용", 403);
   }
   if (!status.mutationsOpen) {

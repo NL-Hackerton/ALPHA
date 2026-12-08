@@ -3,7 +3,14 @@
 import { createHash } from "node:crypto";
 
 import { rawExpected, rawPrices, rawVessels, rawVoyages } from "./fixtures/index.ts";
-import type { BaselineCurve, FuelGrade, LoadingCondition, NoonReport, SavingsResult } from "./reference/savings.ts";
+import type {
+  BaselineCurve,
+  FuelGrade,
+  LoadingCondition,
+  NoonReport,
+  PriceSpreadResult,
+  SavingsResult,
+} from "./reference/savings.ts";
 
 export interface CurveFixture extends BaselineCurve {
   fuel_kg_per_day: number[];
@@ -23,6 +30,7 @@ export interface VesselFixture {
   device_ko: string;
   device_capex_krw: number;
   fuel_grade: FuelGrade;
+  /** Two curves (laden, ballast); empty for a price-spread vessel, which has no baseline. */
   baseline: CurveFixture[];
   max_beaufort: number;
   min_hours_x10: number;
@@ -33,6 +41,8 @@ export interface VesselFixture {
 }
 
 export interface ReportRowFixture {
+  /** Present on the rows of a scrubber vessel only. */
+  scrubber_on?: boolean;
   date_utc: string;
   distance_nm: number;
   hours: number;
@@ -74,6 +84,8 @@ export interface PricesFixture {
   price_date: number;
   eua_price_krw_per_tonne: number;
   fuel_price_krw_per_tonne: Partial<Record<FuelGrade, number>>;
+  /** Low-sulphur minus high-sulphur price: the price input of the price-spread method. */
+  price_spread_krw_per_tonne: number;
 }
 
 export const POOL_NAME: string = rawVessels.pool.name;
@@ -82,25 +94,90 @@ export const PRICES = rawPrices as PricesFixture;
 
 const voyagesByKey = rawVoyages as Record<string, { summary: unknown; rows: ReportRowFixture[] }>;
 
-/** Every fixture voyage in vessel order, then voyage order. */
-export const VOYAGES: VoyageFixture[] = VESSELS.flatMap((vessel) =>
-  vessel.voyages.map((key) => {
-    const entry = voyagesByKey[key];
-    if (entry === undefined) throw new Error(`fixture voyage ${key} is listed in vessels.json but was not synced`);
-    return { ...(entry.summary as Omit<VoyageFixture, "rows">), rows: entry.rows };
-  }),
-);
+function voyagesOf(vessels: readonly VesselFixture[]): VoyageFixture[] {
+  return vessels.flatMap((vessel) =>
+    vessel.voyages.map((key) => {
+      const entry = voyagesByKey[key];
+      if (entry === undefined) throw new Error(`fixture voyage ${key} is listed in vessels.json but was not synced`);
+      return { ...(entry.summary as Omit<VoyageFixture, "rows">), rows: entry.rows };
+    }),
+  );
+}
+
+/** Every fixture voyage of the retrofit pool in vessel order, then voyage order. */
+export const VOYAGES: VoyageFixture[] = voyagesOf(VESSELS);
 
 export const EXPECTED = new Map<string, SavingsResult>(
   rawExpected.voyages.map((voyage) => [voyage.key, voyage.result as SavingsResult]),
 );
 
+// The scrubber vessel has no baseline curves and no wind filter; the wind
+// limit is registered at its maximum because the method does not read it.
+export const SCRUBBER_VESSELS: VesselFixture[] = rawVessels.price_spread_pool.vessels.map((vessel) => ({
+  ...vessel,
+  fuel_grade: vessel.fuel_grade as FuelGrade,
+  baseline: [],
+  max_beaufort: 12,
+}));
+export const SCRUBBER_VOYAGES: VoyageFixture[] = voyagesOf(SCRUBBER_VESSELS);
+export const SCRUBBER_EXPECTED = new Map<string, PriceSpreadResult>(
+  rawExpected.price_spread_voyages.map((voyage) => [voyage.key, voyage.result as PriceSpreadResult]),
+);
+
+export type PoolTemplateKey = "greenRetrofit" | "scrubberLease";
+export type SavingMethod = "baseline" | "priceSpread";
+
+/** What a demo pool is made from: its name, vessels and voyages. */
+export interface PoolTemplate {
+  key: PoolTemplateKey;
+  /** On-chain pool name (at most 32 bytes). */
+  name: string;
+  /** Display name, marked as mock. */
+  displayName: string;
+  method: SavingMethod;
+  vessels: VesselFixture[];
+  voyages: VoyageFixture[];
+  /** Sum of the payables of every voyage: what the charterer needs to settle them all. */
+  payableTotalKrw: number;
+}
+
+function payableTotal(results: Iterable<{ payable_krw: number }>): number {
+  let total = 0;
+  for (const result of results) total += result.payable_krw;
+  return total;
+}
+
+export const POOL_TEMPLATES: Record<PoolTemplateKey, PoolTemplate> = {
+  greenRetrofit: {
+    key: "greenRetrofit",
+    name: POOL_NAME,
+    displayName: `${POOL_NAME}(모의)`,
+    method: "baseline",
+    vessels: VESSELS,
+    voyages: VOYAGES,
+    payableTotalKrw: payableTotal(EXPECTED.values()),
+  },
+  scrubberLease: {
+    key: "scrubberLease",
+    name: rawVessels.price_spread_pool.name,
+    displayName: rawVessels.price_spread_pool.display_name_ko,
+    method: "priceSpread",
+    vessels: SCRUBBER_VESSELS,
+    voyages: SCRUBBER_VOYAGES,
+    payableTotalKrw: payableTotal(SCRUBBER_EXPECTED.values()),
+  },
+};
+
+/** Vessels and voyages of every template; IMO numbers are unique across them. */
+export const ALL_VESSELS: VesselFixture[] = Object.values(POOL_TEMPLATES).flatMap((template) => template.vessels);
+export const ALL_VOYAGES: VoyageFixture[] = Object.values(POOL_TEMPLATES).flatMap((template) => template.voyages);
+
 export function findVesselFixture(imo: number): VesselFixture | undefined {
-  return VESSELS.find((vessel) => vessel.imo === imo);
+  return ALL_VESSELS.find((vessel) => vessel.imo === imo);
 }
 
 export function findVoyageFixture(imo: number, voyageNo: number): VoyageFixture | undefined {
-  return VOYAGES.find((voyage) => voyage.imo === imo && voyage.voyage_no === voyageNo);
+  return ALL_VOYAGES.find((voyage) => voyage.imo === imo && voyage.voyage_no === voyageNo);
 }
 
 // The mock data has no Schedule II document, so the hash registered on chain

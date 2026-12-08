@@ -1,0 +1,481 @@
+{
+  "source": {
+    "title": "Dataset related to the Journal Article 'A deep learning method for the prediction of ship fuel consumption in real operational conditions'",
+    "record": "https://zenodo.org/records/13846854",
+    "doi": "10.5281/zenodo.13846854",
+    "license": "CC BY 4.0",
+    "paper_doi": "10.1016/j.engappai.2023.107425",
+    "file": "Case data for figures 10, 11, 13.csv",
+    "sha256": "c5dc0958d493eadffd29330d9d3ce736b786137b70e4ed7f5e0f444bfbf9eb36",
+    "vessel": "Kamsarmax bulk carrier, 81,600 DWT, built 2020 (paper Table 3)",
+    "data_kind": "one-minute sensor rows without timestamps, at-sea rows only, aggregated here to 1440-row report days"
+  },
+  "rules": {
+    "max_beaufort": 6,
+    "strict_max_beaufort": 4,
+    "min_hours": 23.0,
+    "laden_min_draft_m": 11.0,
+    "draft_step_m": 0.5,
+    "min_r2": 0.8,
+    "uncertainty_formula": "ceil(1.645 * s / sqrt(20) * 10000)",
+    "fuel_unit": "litre (volume flow; density not published)"
+  },
+  "minute_rows": 81342,
+  "report_days": 59,
+  "day_status": {
+    "valid": 51,
+    "weather": 1,
+    "short_hours": 7
+  },
+  "valid_day_ratio": 0.8644,
+  "legs": [
+    {
+      "leg": 0,
+      "loading": "laden",
+      "mean_draft_m": 14.0,
+      "minutes": 26,
+      "report_days": 1,
+      "valid_days": 0
+    },
+    {
+      "leg": 1,
+      "loading": "ballast",
+      "mean_draft_m": 6.325,
+      "minutes": 18666,
+      "report_days": 13,
+      "valid_days": 13
+    },
+    {
+      "leg": 2,
+      "loading": "laden",
+      "mean_draft_m": 14.385,
+      "minutes": 35746,
+      "report_days": 25,
+      "valid_days": 24
+    },
+    {
+      "leg": 3,
+      "loading": "laden",
+      "mean_draft_m": 13.175,
+      "minutes": 8806,
+      "report_days": 7,
+      "valid_days": 4
+    },
+    {
+      "leg": 4,
+      "loading": "ballast",
+      "mean_draft_m": 7.975,
+      "minutes": 14146,
+      "report_days": 10,
+      "valid_days": 8
+    },
+    {
+      "leg": 5,
+      "loading": "laden",
+      "mean_draft_m": 13.855,
+      "minutes": 3952,
+      "report_days": 3,
+      "valid_days": 2
+    }
+  ],
+  "fuel_vs_shaft_power_r2_valid_days": 0.9936,
+  "speed_over_ground": {
+    "fit_all_valid_days": {
+      "laden": {
+        "days": 30,
+        "a_l_per_day": 28888.0044,
+        "n": -0.061,
+        "r2": 0.0159,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.0471,
+        "uncertainty_bps_by_formula": 174,
+        "speed_min_kn": 7.8176,
+        "speed_max_kn": 12.7844,
+        "speed_cv": 0.0966,
+        "fuel_cv": 0.0465,
+        "mean_fuel_l_per_day": 25022.3971
+      },
+      "ballast": {
+        "days": 21,
+        "a_l_per_day": 6887.2445,
+        "n": 0.4357,
+        "r2": 0.0516,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.1445,
+        "uncertainty_bps_by_formula": 532,
+        "speed_min_kn": 9.7218,
+        "speed_max_kn": 14.126,
+        "speed_cv": 0.0749,
+        "fuel_cv": 0.1407,
+        "mean_fuel_l_per_day": 20367.4125
+      }
+    },
+    "fit_strict_weather": {
+      "laden": {
+        "days": 18,
+        "a_l_per_day": 34555.134,
+        "n": -0.1329,
+        "r2": 0.0168,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.0559,
+        "uncertainty_bps_by_formula": 206,
+        "speed_min_kn": 9.6789,
+        "speed_max_kn": 12.5901,
+        "speed_cv": 0.0581,
+        "fuel_cv": 0.0545,
+        "mean_fuel_l_per_day": 25168.4997
+      },
+      "ballast": {
+        "days": 11,
+        "a_l_per_day": 716.2884,
+        "n": 1.3267,
+        "r2": 0.6542,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.0758,
+        "uncertainty_bps_by_formula": 279,
+        "speed_min_kn": 11.1529,
+        "speed_max_kn": 14.126,
+        "speed_cv": 0.0737,
+        "fuel_cv": 0.1224,
+        "mean_fuel_l_per_day": 19475.2203
+      }
+    },
+    "split_by_half": {
+      "laden": {
+        "baseline": {
+          "days": 15,
+          "a_l_per_day": 27012.5854,
+          "n": -0.0361,
+          "r2": 0.0447,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.023,
+          "uncertainty_bps_by_formula": 85,
+          "speed_min_kn": 7.8176,
+          "speed_max_kn": 12.7844,
+          "speed_cv": 0.1204,
+          "fuel_cv": 0.0226,
+          "mean_fuel_l_per_day": 24814.9486
+        },
+        "evaluation_days_after_weather_and_hours_filters": 15,
+        "evaluation_days_speed_out_of_range": 0,
+        "evaluation_valid_days": 15,
+        "excess_overall": 0.0182,
+        "block_excess": [
+          0.0136,
+          0.069,
+          -0.0281
+        ]
+      },
+      "ballast": {
+        "baseline": {
+          "days": 10,
+          "a_l_per_day": 3171.6181,
+          "n": 0.7156,
+          "r2": 0.2614,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.0556,
+          "uncertainty_bps_by_formula": 205,
+          "speed_min_kn": 11.1529,
+          "speed_max_kn": 12.8118,
+          "speed_cv": 0.0414,
+          "fuel_cv": 0.0608,
+          "mean_fuel_l_per_day": 18473.6576
+        },
+        "evaluation_days_after_weather_and_hours_filters": 11,
+        "evaluation_days_speed_out_of_range": 5,
+        "evaluation_valid_days": 6,
+        "excess_overall": 0.1779,
+        "block_excess": [
+          0.1521
+        ]
+      }
+    },
+    "split_by_leg": {
+      "laden": {
+        "baseline": {
+          "days": 24,
+          "a_l_per_day": 23893.2731,
+          "n": 0.0241,
+          "r2": 0.0039,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.044,
+          "uncertainty_bps_by_formula": 162,
+          "speed_min_kn": 7.8176,
+          "speed_max_kn": 12.7844,
+          "speed_cv": 0.0996,
+          "fuel_cv": 0.0431,
+          "mean_fuel_l_per_day": 25310.9821
+        },
+        "evaluation_days_after_weather_and_hours_filters": 6,
+        "evaluation_days_speed_out_of_range": 0,
+        "evaluation_valid_days": 6,
+        "excess_overall": -0.0581,
+        "block_excess": [
+          -0.0601
+        ]
+      },
+      "ballast": {
+        "baseline": {
+          "days": 13,
+          "a_l_per_day": 1076.8186,
+          "n": 1.1522,
+          "r2": 0.4067,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.0599,
+          "uncertainty_bps_by_formula": 221,
+          "speed_min_kn": 11.1221,
+          "speed_max_kn": 12.8118,
+          "speed_cv": 0.04,
+          "fuel_cv": 0.0726,
+          "mean_fuel_l_per_day": 18325.3173
+        },
+        "evaluation_days_after_weather_and_hours_filters": 8,
+        "evaluation_days_speed_out_of_range": 4,
+        "evaluation_valid_days": 4,
+        "excess_overall": 0.2469,
+        "block_excess": []
+      }
+    }
+  },
+  "speed_through_water": {
+    "fit_all_valid_days": {
+      "laden": {
+        "days": 30,
+        "a_l_per_day": 29231.6182,
+        "n": -0.0622,
+        "r2": 0.0109,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.0472,
+        "uncertainty_bps_by_formula": 174,
+        "speed_min_kn": 9.9362,
+        "speed_max_kn": 13.7297,
+        "speed_cv": 0.082,
+        "fuel_cv": 0.0465,
+        "mean_fuel_l_per_day": 25022.3971
+      },
+      "ballast": {
+        "days": 21,
+        "a_l_per_day": 1237.8901,
+        "n": 1.1162,
+        "r2": 0.6802,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.082,
+        "uncertainty_bps_by_formula": 302,
+        "speed_min_kn": 10.3762,
+        "speed_max_kn": 15.4438,
+        "speed_cv": 0.1104,
+        "fuel_cv": 0.1407,
+        "mean_fuel_l_per_day": 20367.4125
+      }
+    },
+    "fit_strict_weather": {
+      "laden": {
+        "days": 18,
+        "a_l_per_day": 18556.2292,
+        "n": 0.1198,
+        "r2": 0.0136,
+        "passes_r2_requirement": false,
+        "residual_rel_std": 0.0558,
+        "uncertainty_bps_by_formula": 206,
+        "speed_min_kn": 11.3913,
+        "speed_max_kn": 13.7297,
+        "speed_cv": 0.0492,
+        "fuel_cv": 0.0545,
+        "mean_fuel_l_per_day": 25168.4997
+      },
+      "ballast": {
+        "days": 11,
+        "a_l_per_day": 1457.3636,
+        "n": 1.0358,
+        "r2": 0.8989,
+        "passes_r2_requirement": true,
+        "residual_rel_std": 0.0409,
+        "uncertainty_bps_by_formula": 151,
+        "speed_min_kn": 11.1652,
+        "speed_max_kn": 15.4438,
+        "speed_cv": 0.115,
+        "fuel_cv": 0.1224,
+        "mean_fuel_l_per_day": 19475.2203
+      }
+    },
+    "split_by_half": {
+      "laden": {
+        "baseline": {
+          "days": 15,
+          "a_l_per_day": 30831.3811,
+          "n": -0.0866,
+          "r2": 0.1381,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.0218,
+          "uncertainty_bps_by_formula": 81,
+          "speed_min_kn": 9.9362,
+          "speed_max_kn": 13.4274,
+          "speed_cv": 0.0891,
+          "fuel_cv": 0.0226,
+          "mean_fuel_l_per_day": 24814.9486
+        },
+        "evaluation_days_after_weather_and_hours_filters": 15,
+        "evaluation_days_speed_out_of_range": 2,
+        "evaluation_valid_days": 13,
+        "excess_overall": 0.022,
+        "block_excess": [
+          0.0081,
+          0.0715
+        ]
+      },
+      "ballast": {
+        "baseline": {
+          "days": 10,
+          "a_l_per_day": 848.5723,
+          "n": 1.2632,
+          "r2": 0.4593,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.048,
+          "uncertainty_bps_by_formula": 177,
+          "speed_min_kn": 11.0853,
+          "speed_max_kn": 12.2898,
+          "speed_cv": 0.0317,
+          "fuel_cv": 0.0608,
+          "mean_fuel_l_per_day": 18473.6576
+        },
+        "evaluation_days_after_weather_and_hours_filters": 11,
+        "evaluation_days_speed_out_of_range": 7,
+        "evaluation_valid_days": 4,
+        "excess_overall": 0.0989,
+        "block_excess": []
+      }
+    },
+    "split_by_leg": {
+      "laden": {
+        "baseline": {
+          "days": 24,
+          "a_l_per_day": 22715.9105,
+          "n": 0.0429,
+          "r2": 0.0092,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.0439,
+          "uncertainty_bps_by_formula": 162,
+          "speed_min_kn": 9.9362,
+          "speed_max_kn": 13.4274,
+          "speed_cv": 0.0842,
+          "fuel_cv": 0.0431,
+          "mean_fuel_l_per_day": 25310.9821
+        },
+        "evaluation_days_after_weather_and_hours_filters": 6,
+        "evaluation_days_speed_out_of_range": 2,
+        "evaluation_valid_days": 4,
+        "excess_overall": -0.0708,
+        "block_excess": []
+      },
+      "ballast": {
+        "baseline": {
+          "days": 13,
+          "a_l_per_day": 627.7254,
+          "n": 1.3848,
+          "r2": 0.6896,
+          "passes_r2_requirement": false,
+          "residual_rel_std": 0.0429,
+          "uncertainty_bps_by_formula": 158,
+          "speed_min_kn": 10.3762,
+          "speed_max_kn": 12.2898,
+          "speed_cv": 0.0437,
+          "fuel_cv": 0.0726,
+          "mean_fuel_l_per_day": 18325.3173
+        },
+        "evaluation_days_after_weather_and_hours_filters": 8,
+        "evaluation_days_speed_out_of_range": 6,
+        "evaluation_valid_days": 2,
+        "excess_overall": 0.2133,
+        "block_excess": []
+      }
+    }
+  },
+  "noise_speed_over_ground": {
+    "period_excess": [
+      0.0182,
+      -0.0581,
+      0.1779,
+      0.2469
+    ],
+    "period_excess_rms": 0.1552,
+    "period_excess_min": -0.0581,
+    "period_excess_max": 0.2469,
+    "block_days": 5,
+    "block_excess": {
+      "laden": [
+        0.0136,
+        0.069,
+        -0.0281,
+        -0.0601
+      ],
+      "ballast": [
+        0.1521
+      ]
+    },
+    "block_excess_rms_laden": 0.0483,
+    "block_excess_rms_all": 0.0806,
+    "block_std_if_daily_errors_independent": {
+      "laden": 0.0103,
+      "ballast": 0.0249
+    },
+    "largest_spurious_saving": 0.0601
+  },
+  "implications": {
+    "largest_spurious_saving": 0.0601,
+    "credited_without_device_at_mock_uncertainty": 0.0337,
+    "uncertainty_cases": {
+      "mock": {
+        "uncertainty": 0.0166,
+        "min_saving_rate_to_earn_credit": 0.0264,
+        "credited_rate_by_true_saving": {
+          "0.08": 0.0536,
+          "0.04": 0.0136,
+          "0.035": 0.0086
+        }
+      },
+      "cover_largest_spurious_saving": {
+        "uncertainty": 0.0506,
+        "min_saving_rate_to_earn_credit": 0.0601,
+        "credited_rate_by_true_saving": {
+          "0.08": 0.0199,
+          "0.04": 0.0,
+          "0.035": 0.0
+        }
+      },
+      "z90_laden_blocks": {
+        "uncertainty": 0.0795,
+        "min_saving_rate_to_earn_credit": 0.0887,
+        "credited_rate_by_true_saving": {
+          "0.08": 0.0,
+          "0.04": 0.0,
+          "0.035": 0.0
+        }
+      },
+      "z90_all_blocks": {
+        "uncertainty": 0.1326,
+        "min_saving_rate_to_earn_credit": 0.1412,
+        "credited_rate_by_true_saving": {
+          "0.08": 0.0,
+          "0.04": 0.0,
+          "0.035": 0.0
+        }
+      }
+    }
+  },
+  "mock_assumptions": {
+    "valid_day_ratio": 0.75,
+    "r2_range": [
+      0.959,
+      0.986
+    ],
+    "residual_rel_std_range": [
+      0.029,
+      0.045
+    ],
+    "uncertainty_bps_range": [
+      109,
+      166
+    ],
+    "bau_bps": 100
+  }
+}

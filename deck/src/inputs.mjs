@@ -13,6 +13,12 @@ export const SCREENS = [
   { file: "registry.png", role: "계좌관리기관", does: "법적 장부 수량과 분배 명부 공급량의 총량 대사", crop: { x: 40, y: 236, w: 640 } },
 ];
 
+// Shown on page 6 only when the file exists. Set crop once the captures arrive (same rule as SCREENS).
+export const OPTIONAL_SCREENS = [
+  { file: "scrubber-voyage.png", role: "검증기관(스크러버)", does: "가동 구간의 고유황유 소모량과 가격차로 절감액 산정", crop: { x: 0, y: 0, w: 1920 } },
+  { file: "scrubber-failure.png", role: "스크러버 고장 항차", does: "전 구간 미가동이면 대상 소모량과 지급액이 0", crop: { x: 0, y: 0, w: 1920 } },
+];
+
 export const FLOW = ["submit_voyage", "verify_voyage", "settle_voyage", "claim"];
 // the three rejections the deck must show: instruction + program error name
 export const REQUIRED_REJECTIONS = [
@@ -34,10 +40,10 @@ function pngSize(buf) {
 export function loadProductInputs(deckDir) {
   const errors = [];
   const screens = [];
-  for (const s of SCREENS) {
+  for (const s of [...SCREENS, ...OPTIONAL_SCREENS]) {
     const p = join(deckDir, "assets/screens", s.file);
     if (!existsSync(p)) {
-      errors.push(`없는 파일: deck/assets/screens/${s.file} (${s.role} 화면)`);
+      if (SCREENS.includes(s)) errors.push(`없는 파일: deck/assets/screens/${s.file} (${s.role} 화면)`);
       continue;
     }
     const size = pngSize(readFileSync(p));
@@ -75,6 +81,12 @@ export function loadProductInputs(deckDir) {
     for (const k of FLOW) need((onchain.steps ?? []).some((s) => s.ok && s.instruction === k), `성공한 ${k} 단계가 없다`);
     for (const r of REQUIRED_REJECTIONS)
       need((onchain.steps ?? []).some((s) => s.ok === false && s.instruction === r.instruction && s.errorName === r.errorName), `거절 "${r.label}"(${r.instruction}, ${r.errorName})이 없다`);
+    const ps = onchain.priceSpread;
+    need(ps && Array.isArray(ps.steps) && ps.steps.length > 0 && Array.isArray(ps.voyages) && ps.voyages.length > 0, "priceSpread(스크러버 풀의 steps, voyages)가 없다");
+    for (const v of ps?.voyages ?? []) {
+      need(typeof v.key === "string" && Number.isInteger(v.eligibleFuelKg) && Number.isInteger(v.payableKrw), `priceSpread.voyages(${v.key ?? "?"})에 key, eligibleFuelKg, payableKrw가 없다`);
+      for (const k of ["verify", "settle"]) need(v[k] && SIG.test(v[k].signature ?? "") && Number.isInteger(v[k].computeUnits), `priceSpread.voyages(${v.key ?? "?"}).${k}에 signature, computeUnits가 없다`);
+    }
     need(onchain.voyageCost && Number.isInteger(onchain.voyageCost.feeLamports) && Number.isInteger(onchain.voyageCost.computeUnits), "voyageCost.feeLamports, voyageCost.computeUnits(검증과 정산의 합)가 없다");
   }
   return { errors, product: errors.length ? null : { screens, onchain } };

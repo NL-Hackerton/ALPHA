@@ -66,7 +66,14 @@ pub fn handle_register_vessel(ctx: Context<RegisterVessel>, args: RegisterVessel
             && args.charterer_share_bps <= BPS_DENOMINATOR,
         AlphaError::InvalidParameter
     );
-    for curve in &args.baseline {
+    // The price spread method does not read the baseline curves, so a
+    // scrubber vessel registers them unchecked (zeros by convention).
+    let curves: &[BaselineCurve] = if args.device_kind == DEVICE_KIND_SCRUBBER {
+        &[]
+    } else {
+        &args.baseline
+    };
+    for curve in curves {
         require!(
             math::curve_is_valid(curve),
             AlphaError::InvalidBaselineCurve

@@ -15,8 +15,12 @@ import type {
 import type { VesselFixture, VoyageFixture } from "./fixtures.ts";
 import type { BaselineCurveData, VesselAccount, VoyageAccount } from "./program.ts";
 import {
+  DEVICE_KIND_SCRUBBER,
+  SCRUBBER_OFF_FLAG,
+  computePriceSpreadSavings,
   computeSavings,
   type DayStatus,
+  type PriceSpreadDayStatus,
   type FuelGrade as ReferenceFuelGrade,
   type SavingsResult,
 } from "./reference/savings.ts";
@@ -30,6 +34,16 @@ const EXCLUSION: Record<DayStatus, NoonReportRow["excluded"]> = {
   weather: "Beaufort",
   short_hours: "Hours",
   speed_out_of_range: "SpeedRange",
+};
+
+// One Korean line per exclusion; `excluded` keeps its three baseline codes,
+// so a scrubber-off segment is told apart by the reason alone.
+const EXCLUSION_REASON: Record<DayStatus | PriceSpreadDayStatus, string | null> = {
+  valid: null,
+  weather: "기상 제외(보퍼트 초과)",
+  short_hours: "항해 시간 부족",
+  speed_out_of_range: "유효 속력 범위 밖",
+  scrubber_off: "스크러버 미가동",
 };
 
 /** Anchor decodes a unit enum variant as `{ variantName: {} }`. */
@@ -66,7 +80,10 @@ function curveView(curve: BaselineCurveData, loadingCondition: LoadingCondition)
 }
 
 export function vesselView(address: PublicKey, vessel: VesselAccount, fixture: VesselFixture): VesselView {
+  const priceSpread = vessel.deviceKind === DEVICE_KIND_SCRUBBER;
   return {
+    method: priceSpread ? "priceSpread" : "baseline",
+    priceSpread: priceSpread ? { equivalenceBps: vessel.bauBps, meteringErrorBps: vessel.uncertaintyBps } : null,
     address: address.toBase58(),
     imo: vessel.imo,
     name: vessel.name,
@@ -102,6 +119,8 @@ function fixtureRows(fixture: VoyageFixture): NoonReportRow[] {
     beaufort: row.beaufort,
     fuelTonnes: row.me_fuel_t,
     excluded: null,
+    excludedReason: null,
+    scrubberOn: row.scrubber_on ?? null,
   }));
 }
 
@@ -109,6 +128,9 @@ function fixtureRows(fixture: VoyageFixture): NoonReportRow[] {
 export function pendingVoyageView(poolId: string, fixture: VoyageFixture): VoyageView {
   const input = fixture.program_input;
   return {
+    // Only a scrubber vessel's report rows say whether the scrubber ran.
+    method: fixture.rows.some((row) => row.scrubber_on !== undefined) ? "priceSpread" : "baseline",
+    priceSpread: null,
     address: null,
     poolId,
     imo: fixture.imo,
@@ -188,7 +210,29 @@ export function voyageView(
 ): VoyageView {
   const status = variant<Exclude<VoyageStatus, "NotSubmitted">>(voyage.status);
   const verified = status === "Verified" || status === "Settled";
-  const reference = referenceSavings(vessel, voyage);
+  const priceSpread = vessel.deviceKind === DEVICE_KIND_SCRUBBER;
+  const reports = voyage.noonReports.map((report) => ({
+    speed_centikn: report.speedCentikn,
+    hours_x10: report.hoursX10,
+    fuel_10kg: report.fuel10kg,
+    beaufort: report.beaufort,
+  }));
+  // Recomputed from what is stored on chain, by the method the vessel is registered for.
+  const reference = priceSpread
+    ? computePriceSpreadSavings(
+        {
+          min_hours_x10: vessel.minHoursX10,
+          bau_bps: vessel.bauBps,
+          uncertainty_bps: vessel.uncertaintyBps,
+          charterer_share_bps: vessel.chartererShareBps,
+        },
+        reports,
+        {
+          vlsfo_price_krw_per_tonne: voyage.fuelPriceKrwPerTonne.toNumber(),
+          hsfo_price_krw_per_tonne: voyage.euaPriceKrwPerTonne.toNumber(),
+        },
+      )
+    : referenceSavings(vessel, voyage);
 
   const savings = verified
     ? {
@@ -228,18 +272,43 @@ export function voyageView(
   // shown as stored on chain.
   const noonReports = voyage.noonReports.map((report, index): NoonReportRow => {
     const row = fixture.rows[index];
+    const dayStatus = reference.day_status[index];
     return {
       dateUtc: row?.date_utc ?? "",
       distanceNm: row?.distance_nm ?? 0,
       hours: report.hoursX10 / 10,
       speedKn: report.speedCentikn / 100,
-      beaufort: report.beaufort,
+      beaufort: report.beaufort & ~SCRUBBER_OFF_FLAG,
       fuelTonnes: report.fuel10kg / 100,
-      excluded: EXCLUSION[reference.day_status[index]],
+      excluded: dayStatus === "scrubber_off" ? null : EXCLUSION[dayStatus],
+      excludedReason: EXCLUSION_REASON[dayStatus],
+      scrubberOn: priceSpread ? (report.beaufort & SCRUBBER_OFF_FLAG) === 0 : null,
     };
   });
 
+  const priceSpreadView =
+    priceSpread && savings !== null
+      ? {
+          eligibleFuelKg: savings.actualFuelKg,
+          scrubberOffSegments: noonReports.filter((row) => row.excludedReason === EXCLUSION_REASON.scrubber_off).length,
+          shortSegments: noonReports.filter((row) => row.excluded === "Hours").length,
+          equivalenceBps: vessel.bauBps,
+          meteringErrorBps: vessel.uncertaintyBps,
+          vlsfoPriceKrwPerTonne: savings.fuelPriceKrwPerTonne,
+          hsfoPriceKrwPerTonne: savings.euaPriceKrwPerTonne,
+          spreadKrwPerTonne: savings.fuelPriceKrwPerTonne - savings.euaPriceKrwPerTonne,
+          // Not stored on chain: both follow from the stored quantity, prices and coefficient.
+          substituteCostKrw: "substitute_cost_krw" in reference ? reference.substitute_cost_krw : 0,
+          actualCostKrw: "actual_cost_krw" in reference ? reference.actual_cost_krw : 0,
+          creditableFuelKg: savings.creditableSavingKg,
+          savingKrw: savings.fuelSavingKrw,
+          payableKrw: savings.payableKrw,
+        }
+      : null;
+
   return {
+    method: priceSpread ? "priceSpread" : "baseline",
+    priceSpread: priceSpreadView,
     address: address.toBase58(),
     poolId,
     imo: vessel.imo,

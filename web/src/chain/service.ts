@@ -33,6 +33,8 @@ import type {
   PoolView,
   ReadMeta,
   ReadOptions,
+  SavingMethod,
+  SessionOptions,
   RoleName,
   ServiceStatus,
   SessionInfo,
@@ -43,7 +45,17 @@ import type {
 } from "./contract.ts";
 import { ChainError } from "./failures.ts";
 import referenceTransactions from "./fixtures/reference-transactions.json" with { type: "json" };
-import { EXPECTED, POOL_NAME, PRICES, VESSELS, VOYAGES, findVoyageFixture, protocolHash, type VoyageFixture } from "./fixtures.ts";
+import {
+  ALL_VESSELS,
+  ALL_VOYAGES,
+  POOL_TEMPLATES,
+  PRICES,
+  findVesselFixture,
+  findVoyageFixture,
+  protocolHash,
+  type VesselFixture,
+  type VoyageFixture,
+} from "./fixtures.ts";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   CONFIG_ADDRESS,
@@ -63,6 +75,7 @@ import {
   type VesselAccount,
   type VoyageAccount,
 } from "./program.ts";
+import { DEVICE_KIND_SCRUBBER } from "./reference/savings.ts";
 import { ExpiredError, Rpc, describeTx, investorTierName, type DescribedTx } from "./rpc.ts";
 import { pendingVoyageView, poolStatus, vesselView, voyageView } from "./views.ts";
 
@@ -75,6 +88,8 @@ export interface ChainConfig {
   rpcFallbackUrls: string[];
   settlementMint: string;
   referencePoolId: string | null;
+  /** Further read-only reference pools, after referencePoolId. */
+  extraReferencePoolIds: string[];
   /** New sessions are refused while the relayer holds less than this. */
   sessionMinLamports: number;
   /** Changes to existing sessions are refused while the relayer holds less than this. */
@@ -110,8 +125,8 @@ export const SESSION_TERMS = {
   investorBps: 8075,
   ownerBps: 1425,
   reserveTargetKrw: 50_000_000,
-  /** Professional investor (tier 2, no cap). */
-  institutionUnits: 463_500,
+  /** Units left unsold for the visitor; the professional investor (tier 2, no cap) takes the rest. */
+  visitorRoomUnits: 5_000,
   /** Retail counterparty (tier 1): 500 units below the cap, so it can receive that many. */
   counterpartyUnits: 2_500,
   visitorTkrw: 50_000_000,
@@ -173,10 +188,43 @@ export function loadChainConfigFromEnv(env: Record<string, string | undefined>):
       .filter((url) => url !== ""),
     settlementMint: required("ALPHA_SETTLEMENT_MINT"),
     referencePoolId: optional("ALPHA_REFERENCE_POOL_ID"),
+    extraReferencePoolIds: (optional("ALPHA_REFERENCE_POOL_IDS") ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => id !== ""),
     sessionMinLamports: lamports("ALPHA_SESSION_MIN_LAMPORTS", DEFAULT_SESSION_MIN_LAMPORTS),
     mutationMinLamports: lamports("ALPHA_MUTATION_MIN_LAMPORTS", DEFAULT_MUTATION_MIN_LAMPORTS),
     secretKeys,
   };
+}
+
+/** submit_voyage arguments of a fixture voyage, exactly as the fixture states them. */
+export function submitVoyageArgs(input: VoyageFixture["program_input"]) {
+  return {
+    voyageNo: input.voyage_no,
+    departurePort: [...Buffer.from(input.departure_port, "ascii")],
+    arrivalPort: [...Buffer.from(input.arrival_port, "ascii")],
+    departureTs: new BN(input.departure_ts),
+    arrivalTs: new BN(input.arrival_ts),
+    distanceNmX10: input.distance_nm_x10,
+    hoursAtSeaX10: input.hours_at_sea_x10,
+    cargoTonnes: input.cargo_tonnes,
+    loadingCondition: input.loading_condition === 0 ? { laden: {} } : { ballast: {} },
+    fuelGrade: FUEL_GRADE_ARG[input.fuel_grade],
+    fuelConsumedKg: new BN(input.fuel_consumed_kg),
+    euCoverageBps: input.eu_coverage_bps,
+    reportHash: [...Buffer.from(input.report_hash, "hex")],
+    noonReports: input.noon_reports.map((report) => ({
+      speedCentikn: report.speed_centikn,
+      hoursX10: report.hours_x10,
+      fuel10kg: report.fuel_10kg,
+      beaufort: report.beaufort,
+    })),
+  };
+}
+
+function isScrubber(vessel: VesselFixture | undefined): boolean {
+  return vessel?.device_kind_code === DEVICE_KIND_SCRUBBER;
 }
 
 function pubkey(value: string, label: string): PublicKey {
@@ -202,11 +250,27 @@ function tagWithPool(instruction: TransactionInstruction, pool: PublicKey): Tran
   return instruction;
 }
 
-/** Reference pool records written by scripts/seed-reference.ts; older bundles have no slot. */
-interface BundledRecords {
+/** One reference pool as bundled by scripts/seed-reference.ts. */
+export interface BundledPool {
   poolId: string;
-  records: (Omit<TxRecord, "slot"> & { slot?: number })[];
+  /** Display name, marked as mock. */
+  name: string;
+  method: SavingMethod;
+  records: TxRecord[];
 }
+
+/** web/src/chain/fixtures/reference-transactions.json: the reference pools of each cluster. */
+export type ReferenceBundle = Partial<Record<Cluster, { pools: BundledPool[] }>>;
+
+const ZERO_CURVE = {
+  minSpeedCentikn: 0,
+  stepCentikn: 0,
+  fuelKgPerDay: new Array<number>(16).fill(0),
+  fitAMicro: new BN(0),
+  fitNMilli: 0,
+  fitR2Bps: 0,
+  baselineDays: 0,
+};
 
 interface Boot {
   /** Owner program of the tKRW mint (SPL Token or Token-2022). */
@@ -290,10 +354,16 @@ export function createChainService(config: ChainConfig): ChainService {
   // signature: those this process sent itself, those a listing fetched, and
   // the reference pool's, which are bundled at seed time.
   const recordCache = new Map<string, TxRecord>();
-  const bundled = (referenceTransactions as Record<string, BundledRecords | undefined>)[config.cluster];
-  if (bundled !== undefined && bundled.poolId === config.referencePoolId) {
-    for (const record of bundled.records) recordCache.set(record.signature, { ...record, slot: record.slot ?? 0 });
-  }
+  const referenceIds = [config.referencePoolId, ...config.extraReferencePoolIds].filter((id) => id !== null);
+  // Name, method and records of the reference pools come from the bundle
+  // written at seed time; a configured pool the bundle does not know is
+  // listed without a name.
+  const bundledPools = (referenceTransactions as ReferenceBundle)[config.cluster]?.pools ?? [];
+  const referencePools = referenceIds.map((id) => {
+    const bundled = bundledPools.find((pool) => pool.poolId === id);
+    for (const record of bundled?.records ?? []) recordCache.set(record.signature, record);
+    return { id, name: bundled?.name ?? "", method: bundled?.method ?? "baseline" };
+  });
 
   function remember(signature: string, response: VersionedTransactionResponse, described: DescribedTx): TxRecord {
     const record: TxRecord = {
@@ -482,12 +552,14 @@ export function createChainService(config: ChainConfig): ChainService {
       mutationsOpen: mutationsClosedReason === null,
       mutationsClosedReason,
       referencePoolId: config.referencePoolId,
+      referencePools,
       settlementMint: settlementMint.toBase58(),
       roles,
     };
   }
 
-  async function createSession(investorAddressText: string): Promise<SessionInfo> {
+  async function createSession(investorAddressText: string, options?: SessionOptions): Promise<SessionInfo> {
+    const template = POOL_TEMPLATES[options?.template ?? "greenRetrofit"];
     const visitor = pubkey(investorAddressText, "투자자");
     // A server-held key as the visitor would mix the visitor's holdings with a role or a preset investor.
     if (Object.values(keys).some((key) => key.publicKey.equals(visitor))) {
@@ -516,15 +588,17 @@ export function createChainService(config: ChainConfig): ChainService {
     const unapproved = Keypair.generate().publicKey;
     const charterer = keys.charterer.publicKey;
     const ownerToken = ataAddress(keys.owner.publicKey, settlementMint, tokenProgram);
-    const capexTotal = VESSELS.reduce((sum, vessel) => sum + vessel.device_capex_krw, 0);
-    const chartererBudget = [...EXPECTED.values()].reduce((sum, result) => sum + result.payable_krw, 0);
+    const capexTotal = template.vessels.reduce((sum, vessel) => sum + vessel.device_capex_krw, 0);
+    const targetUnits = Math.floor(capexTotal / SESSION_TERMS.unitPriceKrw);
+    const institutionUnits = targetUnits - SESSION_TERMS.visitorRoomUnits - SESSION_TERMS.counterpartyUnits;
+    if (institutionUnits <= 0) throw new Error(`풀 목표 수량이 너무 작음: ${targetUnits}좌`);
 
     const createPool = await program.methods
       .createPool({
         poolId: new BN(poolId.toString()),
-        name: POOL_NAME,
+        name: template.name,
         unitPriceKrw: new BN(SESSION_TERMS.unitPriceKrw),
-        targetUnits: new BN(Math.floor(capexTotal / SESSION_TERMS.unitPriceKrw)),
+        targetUnits: new BN(targetUnits),
         investorCapKrw: new BN(SESSION_TERMS.investorCapKrw),
         investorBps: SESSION_TERMS.investorBps,
         ownerBps: SESSION_TERMS.ownerBps,
@@ -553,9 +627,9 @@ export function createChainService(config: ChainConfig): ChainService {
     const funding: TransactionInstruction[] = [];
     const grants: [PublicKey, number][] = [
       [visitor, SESSION_TERMS.visitorTkrw],
-      [charterer, chartererBudget],
+      [charterer, template.payableTotalKrw],
       [counterparty, SESSION_TERMS.counterpartyUnits * SESSION_TERMS.unitPriceKrw],
-      [institution, SESSION_TERMS.institutionUnits * SESSION_TERMS.unitPriceKrw],
+      [institution, institutionUnits * SESSION_TERMS.unitPriceKrw],
     ];
     for (const [owner, amount] of grants) {
       const account = ataAddress(owner, settlementMint, tokenProgram);
@@ -580,7 +654,7 @@ export function createChainService(config: ChainConfig): ChainService {
     assertSetup(wave1);
 
     // Wave 2: everything that needs the pool, in parallel.
-    const registerVessels = VESSELS.map(async (vessel) => {
+    const registerVessels = template.vessels.map(async (vessel) => {
       const instruction = await program.methods
         .registerVessel({
           imo: vessel.imo,
@@ -590,15 +664,19 @@ export function createChainService(config: ChainConfig): ChainService {
           charterer,
           dataProvider: keys.dataProvider.publicKey,
           verifier: keys.verifier.publicKey,
-          baseline: vessel.baseline.map((curve) => ({
-            minSpeedCentikn: curve.min_speed_centikn,
-            stepCentikn: curve.step_centikn,
-            fuelKgPerDay: curve.fuel_kg_per_day,
-            fitAMicro: new BN(curve.fit_a_micro),
-            fitNMilli: curve.fit_n_milli,
-            fitR2Bps: curve.fit_r2_bps,
-            baselineDays: curve.baseline_days,
-          })),
+          // A scrubber vessel has no baseline: the two slots are zero-filled.
+          baseline:
+            vessel.baseline.length === 0
+              ? [ZERO_CURVE, ZERO_CURVE]
+              : vessel.baseline.map((curve) => ({
+                  minSpeedCentikn: curve.min_speed_centikn,
+                  stepCentikn: curve.step_centikn,
+                  fuelKgPerDay: curve.fuel_kg_per_day,
+                  fitAMicro: new BN(curve.fit_a_micro),
+                  fitNMilli: curve.fit_n_milli,
+                  fitR2Bps: curve.fit_r2_bps,
+                  baselineDays: curve.baseline_days,
+                })),
           maxBeaufort: vessel.max_beaufort,
           minHoursX10: vessel.min_hours_x10,
           bauBps: vessel.bau_bps,
@@ -630,7 +708,7 @@ export function createChainService(config: ChainConfig): ChainService {
       ...registerVessels,
       approve(visitor, true),
       approve(ineligible, false),
-      presubscribe("institution", TIER_PROFESSIONAL, SESSION_TERMS.institutionUnits),
+      presubscribe("institution", TIER_PROFESSIONAL, institutionUnits),
       presubscribe("counterparty", TIER_RETAIL, SESSION_TERMS.counterpartyUnits),
     ]);
     assertSetup(wave2);
@@ -650,7 +728,7 @@ export function createChainService(config: ChainConfig): ChainService {
       parties: {
         investor: party(visitor, TIER_RETAIL, 0),
         counterparty: party(counterparty, TIER_RETAIL, SESSION_TERMS.counterpartyUnits),
-        institution: party(institution, TIER_PROFESSIONAL, SESSION_TERMS.institutionUnits),
+        institution: party(institution, TIER_PROFESSIONAL, institutionUnits),
       },
       setupTransactions: [...wave1, ...wave2],
       slot: Math.max(...wave2.map((tx) => tx.slot)),
@@ -659,8 +737,11 @@ export function createChainService(config: ChainConfig): ChainService {
 
   async function getPool(poolId: string, options?: ReadOptions): Promise<PoolView> {
     const addresses = poolAddresses(parsePoolId(poolId));
-    const vesselKeys = VESSELS.map((vessel) => vesselAddress(addresses.pool, vessel.imo));
-    const voyageKeys = VOYAGES.map((voyage) =>
+    // Which template a pool was made from is read off the chain: the vessel
+    // and voyage addresses of every template go into the one request, and
+    // the pool consists of the vessels that exist.
+    const vesselKeys = ALL_VESSELS.map((vessel) => vesselAddress(addresses.pool, vessel.imo));
+    const voyageKeys = ALL_VOYAGES.map((voyage) =>
       voyageAddress(vesselAddress(addresses.pool, voyage.imo), voyage.voyage_no),
     );
     const [{ feeBps }, { infos, slot, stale }] = await Promise.all([
@@ -684,7 +765,7 @@ export function createChainService(config: ChainConfig): ChainService {
     capByPool.set(addresses.pool.toBase58(), pool.investorCapKrw.toNumber());
 
     const vesselAccounts = new Map<number, VesselAccount>();
-    const vessels = VESSELS.flatMap((fixture, index) => {
+    const vessels = ALL_VESSELS.flatMap((fixture, index) => {
       const info = infos[5 + index];
       if (info === null) return [];
       const account = decode<VesselAccount>("vessel", info);
@@ -692,11 +773,12 @@ export function createChainService(config: ChainConfig): ChainService {
       return [vesselView(vesselKeys[index], account, fixture)];
     });
 
-    const voyages = VOYAGES.map((fixture, index) => {
-      const info = infos[5 + VESSELS.length + index];
+    const voyages = ALL_VOYAGES.flatMap((fixture, index) => {
+      const info = infos[5 + ALL_VESSELS.length + index];
       const vessel = vesselAccounts.get(fixture.imo);
-      if (info === null || vessel === undefined) return pendingVoyageView(poolId, fixture);
-      return voyageView(poolId, voyageKeys[index], vessel, decode<VoyageAccount>("voyage", info), fixture);
+      if (vessel === undefined) return [];
+      if (info === null) return [pendingVoyageView(poolId, fixture)];
+      return [voyageView(poolId, voyageKeys[index], vessel, decode<VoyageAccount>("voyage", info), fixture)];
     });
 
     return {
@@ -705,7 +787,7 @@ export function createChainService(config: ChainConfig): ChainService {
       poolId,
       address: addresses.pool.toBase58(),
       name: pool.name,
-      isReference: poolId === config.referencePoolId,
+      isReference: referenceIds.includes(poolId),
       status: poolStatus(pool.status),
       securityMint: addresses.securityMint.toBase58(),
       unitPriceKrw: pool.unitPriceKrw.toNumber(),
@@ -895,27 +977,7 @@ export function createChainService(config: ChainConfig): ChainService {
       throw new ChainError("refused", "이미 제출된 항차");
     }
     const instruction = await program.methods
-      .submitVoyage({
-        voyageNo: input.voyage_no,
-        departurePort: [...Buffer.from(input.departure_port, "ascii")],
-        arrivalPort: [...Buffer.from(input.arrival_port, "ascii")],
-        departureTs: new BN(input.departure_ts),
-        arrivalTs: new BN(input.arrival_ts),
-        distanceNmX10: input.distance_nm_x10,
-        hoursAtSeaX10: input.hours_at_sea_x10,
-        cargoTonnes: input.cargo_tonnes,
-        loadingCondition: input.loading_condition === 0 ? { laden: {} } : { ballast: {} },
-        fuelGrade: FUEL_GRADE_ARG[input.fuel_grade],
-        fuelConsumedKg: new BN(input.fuel_consumed_kg),
-        euCoverageBps: input.eu_coverage_bps,
-        reportHash: [...Buffer.from(input.report_hash, "hex")],
-        noonReports: input.noon_reports.map((report) => ({
-          speedCentikn: report.speed_centikn,
-          hoursX10: report.hours_x10,
-          fuel10kg: report.fuel_10kg,
-          beaufort: report.beaufort,
-        })),
-      })
+      .submitVoyage(submitVoyageArgs(input))
       .accountsStrict({
         dataProvider: keys.dataProvider.publicKey,
         payer: relayer,
@@ -935,15 +997,19 @@ export function createChainService(config: ChainConfig): ChainService {
     reasonCode: number = 0,
   ): Promise<TxResult> {
     const grade = requireVoyageFixture(imo, voyageNo).program_input.fuel_grade;
-    const fuelPrice = PRICES.fuel_price_krw_per_tonne[grade];
-    if (fuelPrice === undefined) throw new Error(`가격 자료에 없는 연료 등급: ${grade}`);
+    // A scrubber vessel takes the low-sulphur price as the fuel price and the
+    // high-sulphur price in the allowance price argument.
+    const scrubber = isScrubber(findVesselFixture(imo));
+    const fuelPrice = PRICES.fuel_price_krw_per_tonne[scrubber ? "LFO" : grade];
+    const secondPrice = scrubber ? PRICES.fuel_price_krw_per_tonne.HFO : PRICES.eua_price_krw_per_tonne;
+    if (fuelPrice === undefined || secondPrice === undefined) throw new Error(`가격 자료에 없는 연료 등급: ${grade}`);
     const pool = poolAddresses(parsePoolId(poolId)).pool;
     const vessel = vesselAddress(pool, imo);
     const state = await voyageState(voyageAddress(vessel, voyageNo));
     if (state === "rejected") throw new ChainError("refused", "이미 반려된 항차");
     if (state !== null && state !== "submitted") throw new ChainError("refused", "이미 검증된 항차");
     const instruction = await program.methods
-      .verifyVoyage(approve, reasonCode, new BN(fuelPrice), new BN(PRICES.eua_price_krw_per_tonne), PRICES.price_date)
+      .verifyVoyage(approve, reasonCode, new BN(fuelPrice), new BN(secondPrice), PRICES.price_date)
       .accountsStrict({
         verifier: keys.verifier.publicKey,
         vessel,

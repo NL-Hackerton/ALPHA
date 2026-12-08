@@ -52,5 +52,13 @@
   "fuel_price_krw_per_tonne": {
     "LFO": 1062286,
     "HFO": 803677
-  }
+  },
+  "price_spread": {
+    "low_sulphur": "LFO",
+    "high_sulphur": "HFO",
+    "usd_per_tonne": 195,
+    "basis_ko": "싱가포르 VLSFO와 HSFO의 2026-12 월중 평균 가격 차이",
+    "range_note_ko": "가격차는 고정값이 아니다. 2020년 이후 톤당 67.5달러(2020-11)에서 420.5달러(2022-05) 사이를 움직였다(research/domain-scrubber.md 3절)."
+  },
+  "price_spread_krw_per_tonne": 258609
 }

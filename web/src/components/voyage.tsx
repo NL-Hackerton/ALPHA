@@ -21,6 +21,7 @@ import type {
   InvestorView,
   NoonReportRow,
   PoolView,
+  SavingMethod,
   VesselView,
   VoyageView,
 } from "@/chain/contract";
@@ -44,7 +45,7 @@ import {
   withUnit,
   ymd,
 } from "@/lib/format";
-import { EXCLUSION_LABELS, FUEL_LABELS, LOADING_LABELS } from "@/lib/labels";
+import { FUEL_LABELS, LOADING_LABELS } from "@/lib/labels";
 import {
   Address,
   BoolTag,
@@ -73,8 +74,51 @@ export function voyageTitle(pool: PoolView, voyage: VoyageView): string {
   return `${vesselOf(pool, voyage.imo)?.displayName ?? voyage.imo} · 항차 ${voyage.voyageNo}`;
 }
 
+export function isSpread(item: { method: SavingMethod }): boolean {
+  return item.method === "priceSpread";
+}
+
+/** A pool is shown in price-spread terms when every vessel in it is a scrubber vessel. */
+export function poolIsSpread(pool: PoolView): boolean {
+  return pool.vessels.length > 0 && pool.vessels.every(isSpread);
+}
+
+/** A verified voyage that pays nothing. */
 export function noSaving(voyage: VoyageView): boolean {
-  return voyage.savings !== null && voyage.savings.creditableSavingKg === 0;
+  if (voyage.savings === null) return false;
+  return isSpread(voyage)
+    ? voyage.savings.payableKrw === 0
+    : voyage.savings.creditableSavingKg === 0;
+}
+
+/** Status wording of such a voyage, in the terms of its saving method. */
+export function noSavingText(voyage: VoyageView): string {
+  if (!isSpread(voyage)) return "인정 절감 없음";
+  return voyage.priceSpread?.eligibleFuelKg === 0 ? "가동 구간 없음" : "절감액 없음";
+}
+
+export function NoSavingTag({ voyage }: { voyage: VoyageView }) {
+  return noSaving(voyage) ? <PendingTag text={noSavingText(voyage)} /> : null;
+}
+
+/** Name of the computed-result block and of its tab. */
+export function resultTitle(item: { method: SavingMethod }): string {
+  return isSpread(item) ? "절감액 산정" : "절감량 산정";
+}
+
+/** Name of the tab that holds the method's coefficients. */
+export function factsTitle(item: { method: SavingMethod }): string {
+  return isSpread(item) ? "산정 계수" : "기준선 계수";
+}
+
+/** One-line value of a confirmed verification, short enough for a narrow tile. */
+export function verifiedSummary(voyage: VoyageView): string | null {
+  if (voyage.priceSpread) {
+    return `대상 ${tonnes(voyage.priceSpread.eligibleFuelKg)} · 지급액 ${krw(voyage.priceSpread.payableKrw)}`;
+  }
+  return voyage.savings
+    ? `절감 ${tonnes(voyage.savings.creditableSavingKg)} · 지급액 ${krw(voyage.savings.payableKrw)}`
+    : null;
 }
 
 /** Latest on-chain change of a voyage, 0 when nothing is on chain yet. */
@@ -102,7 +146,7 @@ export function VoyageSteps({ voyage, investor }: { voyage: VoyageView; investor
       investor.claimableKrw === 0 &&
       investor.claimedKrw > 0);
   const settleLabel = noSaving(voyage)
-    ? "인정 절감 없음"
+    ? noSavingText(voyage)
     : voyage.status === "Settled" && voyage.savings
       ? krw(voyage.savings.payableKrw)
       : "대기";
@@ -204,17 +248,89 @@ export function PlainList({
   );
 }
 
+/** Result of the price-spread method: the scrubber's saving in money. */
+function SpreadResult({ voyage, vessel }: { voyage: VoyageView; vessel: VesselView }) {
+  const p = voyage.priceSpread;
+  const counted = voyage.noonReports.filter((row) => row.excludedReason === null).length;
+  const difference = p ? Math.max(0, p.substituteCostKrw - p.actualCostKrw) : 0;
+  return (
+    <section className={cx(ui.stack, ui.fadeIn)}>
+      <div className={ui.blockHead}>
+        <h2 className={ui.blockTitle}>{resultTitle(voyage)}</h2>
+        <NoteTag>모의 데이터</NoteTag>
+        <NoSavingTag voyage={voyage} />
+        {voyage.matchesReference !== null ? (
+          <BoolTag value={voyage.matchesReference} yes="참조 구현 일치" no="참조 구현 불일치" />
+        ) : null}
+      </div>
+      <dl className={ui.tiles}>
+        <Tile className={ui.tile}>
+          <Field label="대상 소모량" big>
+            {p ? tonnes(p.eligibleFuelKg) : DASH}
+          </Field>
+        </Tile>
+        <Tile className={ui.tile}>
+          <Field label="가격차" big>
+            {p ? `${krw(p.spreadKrwPerTonne)}/t` : DASH}
+          </Field>
+        </Tile>
+        <Tile className={cx(ui.tile, ui.accentTile)}>
+          <Field label="절감액" big>
+            {p ? krw(p.savingKrw) : DASH}
+          </Field>
+        </Tile>
+      </dl>
+      {p ? (
+        <Tile>
+          <PlainList
+            label="산정 내역"
+            head={["항목", "적용", "값"]}
+            rows={[
+              [
+                "가동 구간 / 제외 구간",
+                `미가동 ${int(p.scrubberOffSegments)} · 시간 부족 ${int(p.shortSegments)}`,
+                `${int(counted)} / ${count(voyage.noonReports.length - counted, "행")}`,
+              ],
+              ["대상 소모량", "", kg(p.eligibleFuelKg)],
+              [
+                "대체 연료비",
+                `VLSFO ${krw(p.vlsfoPriceKrwPerTonne)}/t · 등가 보정 계수 ${negative(percent(p.equivalenceBps))}`,
+                krw(p.substituteCostKrw),
+              ],
+              ["실제 연료비", `HSFO ${krw(p.hsfoPriceKrwPerTonne)}/t`, krw(p.actualCostKrw)],
+              ["차액", `가격차 ${krw(p.spreadKrwPerTonne)}/t`, krw(difference)],
+              [
+                "계량 오차 계수",
+                negative(percent(p.meteringErrorBps)),
+                krw(p.savingKrw - difference),
+              ],
+              ["절감액", "", krw(p.savingKrw)],
+              [
+                "용선자 지급액",
+                `적용 비율 ${percent(vessel.chartererShareBps)}`,
+                krw(p.payableKrw),
+              ],
+              ["가격 기준일", "", voyage.savings ? ymd(voyage.savings.priceDate) : DASH],
+            ]}
+          />
+        </Tile>
+      ) : null}
+    </section>
+  );
+}
+
 export function SavingsResult({ voyage, vessel }: { voyage: VoyageView; vessel: VesselView }) {
   const s = voyage.savings;
+  if (isSpread(voyage)) return <SpreadResult voyage={voyage} vessel={vessel} />;
   // Intermediate step of the two deductions; the final adjusted baseline is
   // the on-chain value.
   const afterBau = s ? Math.floor((s.baselineFuelKg * (10000 - vessel.bauBps)) / 10000) : 0;
   return (
     <section className={cx(ui.stack, ui.fadeIn)}>
       <div className={ui.blockHead}>
-        <h2 className={ui.blockTitle}>절감량 산정</h2>
+        <h2 className={ui.blockTitle}>{resultTitle(voyage)}</h2>
         <NoteTag>모의 데이터</NoteTag>
-        {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+        <NoSavingTag voyage={voyage} />
         {voyage.matchesReference !== null ? (
           <BoolTag value={voyage.matchesReference} yes="참조 구현 일치" no="참조 구현 불일치" />
         ) : null}
@@ -345,6 +461,8 @@ export function NoonTable({ voyage }: { voyage: VoyageView }) {
   const rows = voyage.noonReports;
   const totalHours = rows.reduce((sum, row) => sum + Math.round(row.hours * 10), 0) / 10;
   const totalNm = rows.reduce((sum, row) => sum + Math.round(row.distanceNm * 10), 0) / 10;
+  // Scrubber voyages report whether the scrubber ran in each segment.
+  const scrubber = isSpread(voyage);
   return (
     <DataBlock
       title={`noon report · ${count(rows.length, "행")}`}
@@ -360,6 +478,7 @@ export function NoonTable({ voyage }: { voyage: VoyageView }) {
           <TableHeader className={ui.numCell}>시간 (h)</TableHeader>
           <TableHeader className={ui.numCell}>속력 (kn)</TableHeader>
           <TableHeader className={ui.numCell}>풍력 (BF)</TableHeader>
+          {scrubber ? <TableHeader>스크러버</TableHeader> : null}
           <TableHeader className={ui.numCell}>연료 (t)</TableHeader>
           <TableHeader>제외 사유</TableHeader>
         </TableRow>
@@ -373,10 +492,20 @@ export function NoonTable({ voyage }: { voyage: VoyageView }) {
             <TableCell className={ui.numCell}>{fixed(row.hours, 1)}</TableCell>
             <TableCell className={ui.numCell}>{fixed(row.speedKn, 2)}</TableCell>
             <TableCell className={ui.numCell}>{row.beaufort}</TableCell>
+            {scrubber ? (
+              <TableCell>
+                {row.scrubberOn === null ? (
+                  DASH
+                ) : row.scrubberOn ? (
+                  <BoolTag value yes="가동" no="미가동" />
+                ) : (
+                  // Idle is a state of the segment, not a fault.
+                  <PendingTag text="미가동" />
+                )}
+              </TableCell>
+            ) : null}
             <TableCell className={ui.numCell}>{fixed(row.fuelTonnes, 2)}</TableCell>
-            <TableCell className={ui.nowrap}>
-              {row.excluded ? EXCLUSION_LABELS[row.excluded] : DASH}
-            </TableCell>
+            <TableCell className={ui.nowrap}>{row.excludedReason ?? DASH}</TableCell>
           </TableRow>
         ))}
         <TableRow>
@@ -386,6 +515,7 @@ export function NoonTable({ voyage }: { voyage: VoyageView }) {
           <TableCell className={ui.numCell}>{fixed(totalHours, 1)}</TableCell>
           <TableCell className={ui.numCell}>{DASH}</TableCell>
           <TableCell className={ui.numCell}>{DASH}</TableCell>
+          {scrubber ? <TableCell /> : null}
           <TableCell className={ui.numCell}>{fixed(noonFuelKg(rows) / 1000, 2)}</TableCell>
           <TableCell />
         </TableRow>
@@ -430,6 +560,39 @@ export function BaselineFacts({ vessel, voyage }: { vessel: VesselView; voyage: 
         ["선주", <Address key="o" value={vessel.owner} />],
       ]}
     />
+  );
+}
+
+/** Coefficients of the price-spread method and the vessel's role keys. */
+function SpreadFacts({ vessel }: { vessel: VesselView }) {
+  const c = vessel.priceSpread;
+  return (
+    <PlainList
+      label="산정 계수"
+      head={["항목", "값"]}
+      rows={[
+        ["등가 보정 계수", c ? percent(c.equivalenceBps) : DASH],
+        ["계량 오차 계수", c ? percent(c.meteringErrorBps) : DASH],
+        ["최소 항해 시간", withUnit(int(vessel.minHours), "h")],
+        ["용선자 적용 비율", percent(vessel.chartererShareBps)],
+        ["프로토콜 해시", <Hash key="p" value={vessel.protocolHash} />],
+        ["검증기관", <Address key="v" value={vessel.verifier} />],
+        ["데이터 제공자", <Address key="d" value={vessel.dataProvider} />],
+        ["용선자", <Address key="c" value={vessel.charterer} />],
+        ["선주", <Address key="o" value={vessel.owner} />],
+      ]}
+    />
+  );
+}
+
+/** What the method computes with: the baseline curve, or the spread coefficients. */
+export function MethodFacts({ vessel, voyage }: { vessel: VesselView; voyage: VoyageView }) {
+  if (isSpread(voyage)) return <SpreadFacts vessel={vessel} />;
+  return (
+    <div className={ui.stack}>
+      <BaselineChart vessel={vessel} voyage={voyage} />
+      <BaselineFacts vessel={vessel} voyage={voyage} />
+    </div>
   );
 }
 

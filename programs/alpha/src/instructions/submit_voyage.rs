@@ -68,8 +68,18 @@ pub fn handle_submit_voyage(ctx: Context<SubmitVoyage>, args: SubmitVoyageArgs) 
     // u16 × 10 and u8 summed over at most 40 reports cannot overflow u64.
     let mut fuel_sum_kg: u64 = 0;
     let mut hours_sum_x10: u64 = 0;
+    // Only a scrubber vessel may set the scrubber-off bit; for any other
+    // vessel the bit makes the value exceed 12 and is rejected.
+    let beaufort_mask = if vessel.uses_price_spread() {
+        !SCRUBBER_OFF_FLAG
+    } else {
+        u8::MAX
+    };
     for report in &args.noon_reports {
-        require!(report.beaufort <= MAX_BEAUFORT, AlphaError::InvalidBeaufort);
+        require!(
+            report.beaufort & beaufort_mask <= MAX_BEAUFORT,
+            AlphaError::InvalidBeaufort
+        );
         fuel_sum_kg += report.fuel_10kg as u64 * 10;
         hours_sum_x10 += report.hours_x10 as u64;
     }

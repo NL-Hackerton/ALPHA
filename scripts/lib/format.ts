@@ -2,10 +2,13 @@
 // the conversion from noon report rows to program input units.
 
 import type { BaselineRow } from "./fit.ts";
-import type { NoonReport } from "./savings.ts";
+import { SCRUBBER_OFF_FLAG, type NoonReport } from "./savings.ts";
 
 export const BASELINE_COLUMNS = ["date", "distance_nm", "hours", "speed_kn", "beaufort", "me_fuel_t"] as const;
 export const VOYAGE_COLUMNS = ["date_utc", "distance_nm", "hours", "speed_kn", "beaufort", "me_fuel_t"] as const;
+
+/** Voyage file of a scrubber vessel: the same columns plus whether the scrubber ran in the segment. */
+export const SCRUBBER_VOYAGE_COLUMNS = [...VOYAGE_COLUMNS, "scrubber_on"] as const;
 
 /** A noon report row as written to CSV; `date` holds `date_utc` for voyage files. */
 export type ReportRow = BaselineRow;
@@ -57,6 +60,34 @@ export function toProgramUnits(row: ReportRow): NoonReport {
     fuel_10kg: Math.round(row.me_fuel_t * 100),
     beaufort: row.beaufort,
   };
+}
+
+export interface ScrubberReportRow extends ReportRow {
+  scrubber_on: boolean;
+}
+
+export function toScrubberCsv(rows: readonly ScrubberReportRow[]): string {
+  const base = toCsv(VOYAGE_COLUMNS, rows).split("\n");
+  const lines = [SCRUBBER_VOYAGE_COLUMNS.join(","), ...rows.map((row, index) => `${base[index + 1]},${row.scrubber_on ? 1 : 0}`)];
+  return lines.join("\n") + "\n";
+}
+
+export function parseScrubberCsv(text: string): ScrubberReportRow[] {
+  const lines = text.split("\n").filter((line) => line.length > 0);
+  if (lines[0] !== SCRUBBER_VOYAGE_COLUMNS.join(",")) throw new Error(`unexpected CSV header: ${lines[0]}`);
+  const flags = lines.slice(1).map((line) => {
+    const flag = line.slice(line.lastIndexOf(",") + 1);
+    if (flag !== "0" && flag !== "1") throw new Error(`unexpected scrubber_on value: ${line}`);
+    return flag === "1";
+  });
+  const base = [VOYAGE_COLUMNS.join(","), ...lines.slice(1).map((line) => line.slice(0, line.lastIndexOf(",")))].join("\n");
+  return parseCsv(base, VOYAGE_COLUMNS).map((row, index) => ({ ...row, scrubber_on: flags[index] }));
+}
+
+/** Program units of a scrubber voyage row: an idle scrubber sets the top bit of `beaufort`. */
+export function toScrubberProgramUnits(row: ScrubberReportRow): NoonReport {
+  const report = toProgramUnits(row);
+  return row.scrubber_on ? report : { ...report, beaufort: report.beaufort | SCRUBBER_OFF_FLAG };
 }
 
 /** IMO numbers end in the last digit of Σ digit_i × (7 − i) over the first six digits. */

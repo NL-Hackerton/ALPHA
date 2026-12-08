@@ -20,8 +20,21 @@
   margin-block-end: spacing.$spacing-03;
 }
 
-.poolBarSpacer {
+// Which pool is on screen and the ways to another one. It takes the room
+// left of the session button; on small screens it is a row of its own from
+// the first paint, so the bar keeps its height when the tags arrive.
+.poolBarLead {
+  display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  min-block-size: spacing.$spacing-07;
+  min-inline-size: 0;
+
+  @include breakpoint.breakpoint-down('md') {
+    flex-basis: 100%;
+  }
 }
 
 .headerTags {

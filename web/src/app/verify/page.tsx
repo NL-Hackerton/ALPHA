@@ -3,26 +3,28 @@
 import { Tab, TabList, TabPanel, TabPanels, Tabs, Tile } from "@carbon/react";
 import { useState } from "react";
 import type { PoolView } from "@/chain/contract";
-import { Cell, NoteTag, PendingTag, TAB_SCROLL, ui, VoyageTag } from "@/components/basics";
+import { Cell, NoteTag, TAB_SCROLL, ui, VoyageTag } from "@/components/basics";
 import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { byInstruction, TxTable } from "@/components/TxTable";
 import { TxAction } from "@/components/TxAction";
 import {
-  BaselineChart,
-  BaselineFacts,
+  factsTitle,
+  MethodFacts,
   NoonTable,
-  noSaving,
+  NoSavingTag,
   PlainList,
+  resultTitle,
   SavingsResult,
   TotalsCheck,
   vesselOf,
+  verifiedSummary,
   voyageKey,
   VoyageSummary,
   voyageTitle,
 } from "@/components/voyage";
 import { VoyagePicker } from "@/components/VoyagePicker";
 import { roleAction } from "@/lib/data";
-import { count, krw, tonnes } from "@/lib/format";
+import { count } from "@/lib/format";
 import { LOADING_LABELS } from "@/lib/labels";
 
 const RESULT_TAB = 3;
@@ -69,7 +71,7 @@ function Body({ pool }: { pool: PoolView }) {
                   <h2 className={ui.blockTitle}>{voyageTitle(pool, voyage)}</h2>
                   <NoteTag>모의</NoteTag>
                   <VoyageTag status={voyage.status} />
-                  {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+                  <NoSavingTag voyage={voyage} />
                 </div>
                 <TotalsCheck voyage={voyage} />
                 <TxAction
@@ -103,10 +105,7 @@ function Body({ pool }: { pool: PoolView }) {
                   }}
                   summary="after"
                   success={() => {
-                    const fresh = voyage.savings;
-                    return fresh
-                      ? `절감 ${tonnes(fresh.creditableSavingKg)} · 지급액 ${krw(fresh.payableKrw)}`
-                      : voyageTitle(pool, voyage);
+                    return verifiedSummary(voyage) ?? voyageTitle(pool, voyage);
                   }}
                   next={{ href: "/settle", label: "용선자 화면" }}
                 />
@@ -120,9 +119,9 @@ function Body({ pool }: { pool: PoolView }) {
             >
               <TabList aria-label="검토" {...TAB_SCROLL}>
                 <Tab>운항보고</Tab>
-                <Tab>기준선 계수</Tab>
+                <Tab>{factsTitle(voyage)}</Tab>
                 <Tab>항차 요약</Tab>
-                <Tab>절감량 산정</Tab>
+                <Tab>{resultTitle(voyage)}</Tab>
               </TabList>
               <TabPanels>
                 <TabPanel>
@@ -130,10 +129,7 @@ function Body({ pool }: { pool: PoolView }) {
                 </TabPanel>
                 <TabPanel>
                   <Tile>
-                    <div className={ui.stack}>
-                      <BaselineChart vessel={vessel} voyage={voyage} />
-                      <BaselineFacts vessel={vessel} voyage={voyage} />
-                    </div>
+                    <MethodFacts vessel={vessel} voyage={voyage} />
                   </Tile>
                 </TabPanel>
                 <TabPanel>

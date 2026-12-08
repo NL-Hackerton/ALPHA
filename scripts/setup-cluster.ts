@@ -1,7 +1,7 @@
 // Prepares a cluster for the demo. Safe to run again: every step checks the
 // chain first and only does what is missing.
 //
-//   tsx scripts/setup-cluster.ts --cluster localnet|devnet [--relayer-sol N]
+//   tsx scripts/setup-cluster.ts --cluster localnet|devnet [--relayer-sol N] [--web-env]
 //
 // 1. role keys in .private/keys/roles/ (created once, reused afterwards)
 // 2. SOL for the relayer (airdrop on localnet, transfer from the deployer on devnet)
@@ -219,9 +219,12 @@ if (configInfo === null) {
 
 // Keep the reference pool id only while that pool still exists (a localnet
 // reset removes it).
-let referencePoolId = previous.ALPHA_REFERENCE_POOL_ID ?? "";
-if (referencePoolId !== "" && (await connection.getAccountInfo(poolAddress(parsePoolId(referencePoolId)))) === null) {
-  referencePoolId = "";
+const poolExists = async (id: string) =>
+  id !== "" && (await connection.getAccountInfo(poolAddress(parsePoolId(id)))) !== null;
+const referencePoolId = (await poolExists(previous.ALPHA_REFERENCE_POOL_ID ?? "")) ? previous.ALPHA_REFERENCE_POOL_ID : "";
+const extraReferencePoolIds: string[] = [];
+for (const id of (previous.ALPHA_REFERENCE_POOL_IDS ?? "").split(",").map((entry) => entry.trim())) {
+  if (await poolExists(id)) extraReferencePoolIds.push(id);
 }
 
 const entries: Record<string, string> = {
@@ -230,6 +233,7 @@ const entries: Record<string, string> = {
   ...(fallbackUrl === undefined || fallbackUrl === "" ? {} : { ALPHA_RPC_FALLBACK_URL: fallbackUrl }),
   ALPHA_SETTLEMENT_MINT: mint.publicKey.toBase58(),
   ALPHA_REFERENCE_POOL_ID: referencePoolId,
+  ALPHA_REFERENCE_POOL_IDS: extraReferencePoolIds.join(","),
   ALPHA_SESSION_MIN_LAMPORTS: previous.ALPHA_SESSION_MIN_LAMPORTS ?? "300000000",
   ALPHA_MUTATION_MIN_LAMPORTS: previous.ALPHA_MUTATION_MIN_LAMPORTS ?? "20000000",
   // Signs the web server's session cookies; kept across runs so that open sessions survive.
@@ -239,7 +243,12 @@ for (const name of Object.keys(KEY_ENV) as ServerKeyName[]) {
   entries[KEY_ENV[name]] = Buffer.from(keys[name].secretKey).toString("base64");
 }
 writeEnvFile(envFile, entries);
-writeEnvFile(WEB_ENV_FILE, entries);
+// web/.env.local follows one cluster at a time: it is written when it is
+// missing or already points at this cluster, so that preparing localnet does
+// not repoint a web app that is set up for devnet. --web-env switches it.
+const webCluster = readEnvFile(WEB_ENV_FILE).ALPHA_CLUSTER;
+const writeWebEnv = webCluster === undefined || webCluster === cluster || process.argv.includes("--web-env");
+if (writeWebEnv) writeEnvFile(WEB_ENV_FILE, entries);
 
 console.log(`cluster ${cluster} ready`);
 console.log(`  admin    ${keys.admin.publicKey.toBase58()} (config.admin)`);
@@ -248,4 +257,4 @@ console.log(`  rpc      ${rpcUrl}`);
 console.log(`  program  ${PROGRAM_ID.toBase58()}`);
 console.log(`  tKRW     ${mint.publicKey.toBase58()}`);
 console.log(`  relayer  ${relayer.publicKey.toBase58()} (${((await connection.getBalance(relayer.publicKey)) / LAMPORTS_PER_SOL).toFixed(3)} SOL)`);
-console.log(`  env      ${envFile}, ${WEB_ENV_FILE}`);
+console.log(`  env      ${envFile}${writeWebEnv ? `, ${WEB_ENV_FILE}` : ` (${WEB_ENV_FILE} stays on ${webCluster}; pass --web-env to switch)`}`);

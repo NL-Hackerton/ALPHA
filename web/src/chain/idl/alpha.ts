@@ -2843,6 +2843,10 @@ export type Alpha = {
           },
           {
             "name": "deviceKind",
+            "docs": [
+              "`DEVICE_KIND_SCRUBBER` selects the price spread method. Other values",
+              "are classification codes the program does not interpret."
+            ],
             "type": "u8"
           },
           {

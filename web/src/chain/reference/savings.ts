@@ -176,3 +176,137 @@ export function computeSavings(vessel: VesselParams, voyage: VoyageInput, prices
     price_date: prices.price_date,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Price spread method (docs/PROGRAM.md section 4.2). Applies to vessels whose
+// `device_kind` is DEVICE_KIND_SCRUBBER. A scrubber saves no fuel: the saving
+// is what the same work would have cost on low-sulphur fuel minus what the
+// high-sulphur fuel burnt while the scrubber operated did cost. Same order as
+// `price_spread_totals` and `compute_price_spread_saving` in
+// `programs/alpha/src/math.rs`.
+
+/** `Vessel.device_kind` that selects the price spread method. */
+export const DEVICE_KIND_SCRUBBER = 3;
+
+/** Bit of `NoonReport.beaufort` marking a segment with the scrubber not operating. */
+export const SCRUBBER_OFF_FLAG = 0x80;
+
+export interface PriceSpreadParams {
+  min_hours_x10: number;
+  /**
+   * Equivalence correction in bps: the lower mass of low-sulphur fuel needed
+   * for the same work (calorific value) plus the scrubber's own consumption.
+   */
+  bau_bps: number;
+  /** Metering uncertainty, in bps. */
+  uncertainty_bps: number;
+  charterer_share_bps: number;
+}
+
+/** Arguments of `verify_voyage` for a scrubber voyage. */
+export interface PriceSpreadPrices {
+  /** Low-sulphur (VLSFO) price, passed as `fuel_price_krw_per_tonne`. */
+  vlsfo_price_krw_per_tonne: number;
+  /** High-sulphur (HSFO) price, passed as `eua_price_krw_per_tonne`. */
+  hsfo_price_krw_per_tonne: number;
+}
+
+export type PriceSpreadDayStatus = "valid" | "short_hours" | "scrubber_off";
+
+/**
+ * Fields up to `eua_price_krw_per_tonne` equal the Voyage account fields the
+ * program writes. The two costs are not stored on-chain; they follow from
+ * `actual_fuel_kg`, the two prices and `bau_bps`.
+ */
+export interface PriceSpreadResult {
+  valid_days: number;
+  excluded_days: number;
+  /** Each excluded segment is counted once, under the first rule it fails. */
+  excluded_reasons: { short_hours: number; scrubber_off: number };
+  day_status: PriceSpreadDayStatus[];
+  /** Always 0: the method has no baseline. */
+  baseline_fuel_kg: number;
+  /** Always 0. */
+  adjusted_baseline_kg: number;
+  /** Q: high-sulphur fuel burnt in the eligible segments. */
+  actual_fuel_kg: number;
+  /** Q less the metering uncertainty. */
+  creditable_saving_kg: number;
+  /** Always 0: a scrubber avoids no CO2. */
+  avoided_co2_kg: number;
+  fuel_saving_krw: number;
+  /** Always 0. */
+  ets_saving_krw: number;
+  payable_krw: number;
+  /** Always 0. */
+  emission_factor_x1000: number;
+  /** VLSFO price. */
+  fuel_price_krw_per_tonne: number;
+  /** HSFO price. */
+  eua_price_krw_per_tonne: number;
+  /** Derived, not stored: floor(Q × VLSFO × (10000 − bau_bps) / 10_000_000). */
+  substitute_cost_krw: number;
+  /** Derived, not stored: floor(Q × HSFO / 1000). */
+  actual_cost_krw: number;
+}
+
+export function computePriceSpreadSavings(
+  vessel: PriceSpreadParams,
+  noonReports: readonly NoonReport[],
+  prices: PriceSpreadPrices,
+): PriceSpreadResult {
+  const minHours = big(vessel.min_hours_x10, "min_hours_x10");
+  const vlsfo = big(prices.vlsfo_price_krw_per_tonne, "vlsfo_price_krw_per_tonne");
+  const hsfo = big(prices.hsfo_price_krw_per_tonne, "hsfo_price_krw_per_tonne");
+  const correctionKeep = 10000n - big(vessel.bau_bps, "bau_bps");
+  const uncertaintyKeep = 10000n - big(vessel.uncertainty_bps, "uncertainty_bps");
+
+  let q = 0n;
+  const dayStatus: PriceSpreadDayStatus[] = [];
+  const reasons = { short_hours: 0, scrubber_off: 0 };
+
+  noonReports.forEach((report, k) => {
+    const hours = big(report.hours_x10, `noon_reports[${k}].hours_x10`);
+    const fuel = big(report.fuel_10kg, `noon_reports[${k}].fuel_10kg`);
+    const beaufort = big(report.beaufort, `noon_reports[${k}].beaufort`);
+
+    let status: PriceSpreadDayStatus = "valid";
+    if (hours < minHours) status = "short_hours";
+    else if ((beaufort & BigInt(SCRUBBER_OFF_FLAG)) !== 0n) status = "scrubber_off";
+    dayStatus.push(status);
+    if (status !== "valid") {
+      reasons[status]++;
+      return;
+    }
+    q += fuel * 10n;
+  });
+
+  // Each line floors once; a closed or inverted spread yields zero.
+  const substituteCostKrw = (q * vlsfo * correctionKeep) / 10000000n;
+  const actualCostKrw = (q * hsfo) / 1000n;
+  const grossKrw = substituteCostKrw > actualCostKrw ? substituteCostKrw - actualCostKrw : 0n;
+  const savingKrw = (grossKrw * uncertaintyKeep) / 10000n;
+  const payableKrw = (savingKrw * big(vessel.charterer_share_bps, "charterer_share_bps")) / 10000n;
+  const creditableKg = (q * uncertaintyKeep) / 10000n;
+
+  const validDays = dayStatus.length - reasons.short_hours - reasons.scrubber_off;
+  return {
+    valid_days: validDays,
+    excluded_days: dayStatus.length - validDays,
+    excluded_reasons: reasons,
+    day_status: dayStatus,
+    baseline_fuel_kg: 0,
+    adjusted_baseline_kg: 0,
+    actual_fuel_kg: toNumber(q, "actual_fuel_kg"),
+    creditable_saving_kg: toNumber(creditableKg, "creditable_saving_kg"),
+    avoided_co2_kg: 0,
+    fuel_saving_krw: toNumber(savingKrw, "fuel_saving_krw"),
+    ets_saving_krw: 0,
+    payable_krw: toNumber(payableKrw, "payable_krw"),
+    emission_factor_x1000: 0,
+    fuel_price_krw_per_tonne: prices.vlsfo_price_krw_per_tonne,
+    eua_price_krw_per_tonne: prices.hsfo_price_krw_per_tonne,
+    substitute_cost_krw: toNumber(substituteCostKrw, "substitute_cost_krw"),
+    actual_cost_krw: toNumber(actualCostKrw, "actual_cost_krw"),
+  };
+}

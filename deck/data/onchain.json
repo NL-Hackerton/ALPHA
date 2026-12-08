@@ -1,7 +1,7 @@
 {
   "cluster": "devnet",
   "programId": "AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen",
-  "generatedAt": "2026-12-08T00:52:18.451Z",
+  "generatedAt": "2026-12-08T04:29:03.579Z",
   "steps": [
     {
       "step": "세션 생성",
@@ -9,10 +9,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "GnKfTD85UsWKkVKBgC962dqvU5Hxj8aeqaMsuisNfDZ632P7oRMZfLK64kXfS99Mmce3xjrEQYVLPe6XzU7U3qg",
-      "explorerUrl": "https://explorer.solana.com/tx/GnKfTD85UsWKkVKBgC962dqvU5Hxj8aeqaMsuisNfDZ632P7oRMZfLK64kXfS99Mmce3xjrEQYVLPe6XzU7U3qg?cluster=devnet",
+      "signature": "5uHsPH6KqFRrzn4p2JVBQr9mVnwhkPpoFbzdVJgbXFHjEHuvprFrJyF8Yxa8xsdSUaXnEsEVtf8ndKS9jh9BTn5R",
+      "explorerUrl": "https://explorer.solana.com/tx/5uHsPH6KqFRrzn4p2JVBQr9mVnwhkPpoFbzdVJgbXFHjEHuvprFrJyF8Yxa8xsdSUaXnEsEVtf8ndKS9jh9BTn5R?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 87052
+      "computeUnits": 93052
     },
     {
       "step": "세션 생성",
@@ -20,10 +20,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4MmMXP2n9VsmRddTfWHGoL38a9o4wyAsf9NgsVdLT8cvQVV9WdN7YioKt26cVvpAaYv2JbJj2VZ9Tvrin1LuGNvW",
-      "explorerUrl": "https://explorer.solana.com/tx/4MmMXP2n9VsmRddTfWHGoL38a9o4wyAsf9NgsVdLT8cvQVV9WdN7YioKt26cVvpAaYv2JbJj2VZ9Tvrin1LuGNvW?cluster=devnet",
+      "signature": "3TWLZmJLRSgRTQ1Us6W51Gw4vVkH3Lq7Cxu5WQFVivvSnF5mKxLkwtDDKJjZGZJJ6YGpXTpG1fz5CvsMPExKUKxE",
+      "explorerUrl": "https://explorer.solana.com/tx/3TWLZmJLRSgRTQ1Us6W51Gw4vVkH3Lq7Cxu5WQFVivvSnF5mKxLkwtDDKJjZGZJJ6YGpXTpG1fz5CvsMPExKUKxE?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 36489
+      "computeUnits": 40989
     },
     {
       "step": "세션 생성",
@@ -31,10 +31,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5PBmh3Ci1EYvKFX3hGUhyGJQTzj7e5egdMYWyJB5dzDbJcbcnkYDXWRpVvBfMXjYpfmdCSGiBMvajZam1WET9QoS",
-      "explorerUrl": "https://explorer.solana.com/tx/5PBmh3Ci1EYvKFX3hGUhyGJQTzj7e5egdMYWyJB5dzDbJcbcnkYDXWRpVvBfMXjYpfmdCSGiBMvajZam1WET9QoS?cluster=devnet",
+      "signature": "3o4zDqkoPRYBthWFbaSZhDCzPVnAwJTHWyVAJkTcysizcEafW9M2eeiV2fBgSFfi5e1Z6MTptkuBLHSj6rS6mTkK",
+      "explorerUrl": "https://explorer.solana.com/tx/3o4zDqkoPRYBthWFbaSZhDCzPVnAwJTHWyVAJkTcysizcEafW9M2eeiV2fBgSFfi5e1Z6MTptkuBLHSj6rS6mTkK?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 47448
+      "computeUnits": 48953
     },
     {
       "step": "세션 생성",
@@ -42,10 +42,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "n3EuiavVZJDozyw9NAbp8WWeWugHLJWJLEqdYxSzkfS5CU9FJXQm21cam7WQKwWrB4MMCjfzb2r5hgY7auhcvgA",
-      "explorerUrl": "https://explorer.solana.com/tx/n3EuiavVZJDozyw9NAbp8WWeWugHLJWJLEqdYxSzkfS5CU9FJXQm21cam7WQKwWrB4MMCjfzb2r5hgY7auhcvgA?cluster=devnet",
+      "signature": "5w5Lt1kj2F7Lczvt3bCTuPqmwcBHUWayxSBh5io7LUckixNrxVsjh29QStiRmSHWvqk6MQD1zaisCvZC7a9s6QjW",
+      "explorerUrl": "https://explorer.solana.com/tx/5w5Lt1kj2F7Lczvt3bCTuPqmwcBHUWayxSBh5io7LUckixNrxVsjh29QStiRmSHWvqk6MQD1zaisCvZC7a9s6QjW?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 47448
+      "computeUnits": 48953
     },
     {
       "step": "세션 생성",
@@ -53,10 +53,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4kxhT3o2jXUkno5rcEpKVTRjPt3wB7W8y19qhyxSBckzjheDaKr1Rjp153rjF8XWESXmdzHHGy9YhBhAy4i3NaMJ",
-      "explorerUrl": "https://explorer.solana.com/tx/4kxhT3o2jXUkno5rcEpKVTRjPt3wB7W8y19qhyxSBckzjheDaKr1Rjp153rjF8XWESXmdzHHGy9YhBhAy4i3NaMJ?cluster=devnet",
+      "signature": "5YvDDeYpbgX4u8dDQn4q2aL4ckBUCz2f2dcoV2BEfPTvs58A8fqXSBJ5yCpvgUwksVnfCdcmRr6XqvnVvLtTFH4e",
+      "explorerUrl": "https://explorer.solana.com/tx/5YvDDeYpbgX4u8dDQn4q2aL4ckBUCz2f2dcoV2BEfPTvs58A8fqXSBJ5yCpvgUwksVnfCdcmRr6XqvnVvLtTFH4e?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 48948
+      "computeUnits": 50453
     },
     {
       "step": "세션 생성",
@@ -64,10 +64,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3fi9vtdQViuvSULNjG2GkLJ3Ba94PjNZKPBRbmFMr9zVtJKDszYYsKDRanrWuRozRWj1cARFopez1x5FQR23s1zE",
-      "explorerUrl": "https://explorer.solana.com/tx/3fi9vtdQViuvSULNjG2GkLJ3Ba94PjNZKPBRbmFMr9zVtJKDszYYsKDRanrWuRozRWj1cARFopez1x5FQR23s1zE?cluster=devnet",
+      "signature": "34ykWFNDwPXZEqM9ecbqzToWNAe13BwHvAkAbX1K4A8TyUhQ66k7Fe9fySBdeYGrJ2yZmZrmfK4ofEdjQzb6CXyK",
+      "explorerUrl": "https://explorer.solana.com/tx/34ykWFNDwPXZEqM9ecbqzToWNAe13BwHvAkAbX1K4A8TyUhQ66k7Fe9fySBdeYGrJ2yZmZrmfK4ofEdjQzb6CXyK?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 54501
+      "computeUnits": 51501
     },
     {
       "step": "세션 생성",
@@ -75,10 +75,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "46rgM1T7ZK99uoKftNZgkG4rbBmndCSaTevKTpXMurGK5941WoWP7WYaJNcCr5nNFmBDmTrXibEPcL2VGLa1NSdw",
-      "explorerUrl": "https://explorer.solana.com/tx/46rgM1T7ZK99uoKftNZgkG4rbBmndCSaTevKTpXMurGK5941WoWP7WYaJNcCr5nNFmBDmTrXibEPcL2VGLa1NSdw?cluster=devnet",
+      "signature": "2nh5tViVrPvPy9qRrA8rLfZucJLBPDJjv1CTciDbCbURpeNMJNSChAXJWyV9M8xQrvej3vBqX14UzK3HgCyfGp2t",
+      "explorerUrl": "https://explorer.solana.com/tx/2nh5tViVrPvPy9qRrA8rLfZucJLBPDJjv1CTciDbCbURpeNMJNSChAXJWyV9M8xQrvej3vBqX14UzK3HgCyfGp2t?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 66504
+      "computeUnits": 62004
     },
     {
       "step": "세션 생성",
@@ -86,10 +86,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "fEZeVkM57gTHxqpxRt1oM3PM4P1VHAB2Upc3fn2uxJabr8GvPYHB5Yg37MeGVzdNXQo7KiuqY4gFqNf7LhKnkce",
-      "explorerUrl": "https://explorer.solana.com/tx/fEZeVkM57gTHxqpxRt1oM3PM4P1VHAB2Upc3fn2uxJabr8GvPYHB5Yg37MeGVzdNXQo7KiuqY4gFqNf7LhKnkce?cluster=devnet",
+      "signature": "4CpjHTcux5TBoZGrAu19TQpAF5bfEZ1aUr4d12aMKTBi3sB8Hixv3XuWaRDpVZ2Ej5nFs7Fv6rjzJmZzKPFy6Qhx",
+      "explorerUrl": "https://explorer.solana.com/tx/4CpjHTcux5TBoZGrAu19TQpAF5bfEZ1aUr4d12aMKTBi3sB8Hixv3XuWaRDpVZ2Ej5nFs7Fv6rjzJmZzKPFy6Qhx?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 101865
+      "computeUnits": 98865
     },
     {
       "step": "세션 생성",
@@ -97,10 +97,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "54amaSi3dMm3CnJey3rGC7ribJjKMBqHQJ9rD3sZoSRx3YagaX3radmebcbFqxgwFrhSoxih5cSwJL3Pt92EV6zV",
-      "explorerUrl": "https://explorer.solana.com/tx/54amaSi3dMm3CnJey3rGC7ribJjKMBqHQJ9rD3sZoSRx3YagaX3radmebcbFqxgwFrhSoxih5cSwJL3Pt92EV6zV?cluster=devnet",
+      "signature": "WiWzjto63351zZtb6mxkTW5xboUrNK3oSpUA4PDPuk8gtto7aj1NActwkUwbjgCBgVDF4QxsUCUPiUpHvJVky4e",
+      "explorerUrl": "https://explorer.solana.com/tx/WiWzjto63351zZtb6mxkTW5xboUrNK3oSpUA4PDPuk8gtto7aj1NActwkUwbjgCBgVDF4QxsUCUPiUpHvJVky4e?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 95921
+      "computeUnits": 97491
     },
     {
       "step": "청약",
@@ -108,10 +108,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "2SEs26b1LyjBUuHKBTx9iMRjkjrTrQpANjUm7bdaYpzsFgtLPqNkprA5U47QDrXMn31feAu9vdPVdF9joHkKLSjF",
-      "explorerUrl": "https://explorer.solana.com/tx/2SEs26b1LyjBUuHKBTx9iMRjkjrTrQpANjUm7bdaYpzsFgtLPqNkprA5U47QDrXMn31feAu9vdPVdF9joHkKLSjF?cluster=devnet",
+      "signature": "5jq22Ffjf6owq8xTqyJaMdbaEaS9u2gpXKhHLKkTsCkFVzaFWX2gxBjgwCkWTCAY3JApw3yiWgM24fyHhJQcFGXX",
+      "explorerUrl": "https://explorer.solana.com/tx/5jq22Ffjf6owq8xTqyJaMdbaEaS9u2gpXKhHLKkTsCkFVzaFWX2gxBjgwCkWTCAY3JApw3yiWgM24fyHhJQcFGXX?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 49073
+      "computeUnits": 47573
     },
     {
       "step": "한도 초과 청약",
@@ -119,10 +119,10 @@
       "ok": false,
       "errorName": "InvestorCapExceeded",
       "reason": "1인 한도 30,000,000원 초과",
-      "signature": "4raCwir8SYh4hsDnRWWw8GUxnuSESBtnkZAtj1ubgQBVksrwvajWZn2Mmat5eA4oDAGGe3m3hwvViCDCt69Qp2ZN",
-      "explorerUrl": "https://explorer.solana.com/tx/4raCwir8SYh4hsDnRWWw8GUxnuSESBtnkZAtj1ubgQBVksrwvajWZn2Mmat5eA4oDAGGe3m3hwvViCDCt69Qp2ZN?cluster=devnet",
+      "signature": "5hDCQYGPtcDUHE7Zui99ttDeD3DaK9DD73hkuMgsx2HnMKSF57a4mbKtY64PkhXGB7ghqUz8XX6B63FyhpNpVg6y",
+      "explorerUrl": "https://explorer.solana.com/tx/5hDCQYGPtcDUHE7Zui99ttDeD3DaK9DD73hkuMgsx2HnMKSF57a4mbKtY64PkhXGB7ghqUz8XX6B63FyhpNpVg6y?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 31962
+      "computeUnits": 30462
     },
     {
       "step": "풀 활성화",
@@ -130,10 +130,21 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4sv9CGVHUZYSpTbQ4MRz9gLZ36W3Ui7R1dNZseeVSssbwwXsdDJRJrsjEoBQ3HPtmHbB81wAWrgLJdT6FQfgzUBW",
-      "explorerUrl": "https://explorer.solana.com/tx/4sv9CGVHUZYSpTbQ4MRz9gLZ36W3Ui7R1dNZseeVSssbwwXsdDJRJrsjEoBQ3HPtmHbB81wAWrgLJdT6FQfgzUBW?cluster=devnet",
+      "signature": "J2DbzLnLUgsTZTxi1XpWTy1srvpjNWm2tqewX2iiUxM8ytHAqzh1FGKdMtVL4faF3QzLb9yzHfk1Xu2prg4iZ4f",
+      "explorerUrl": "https://explorer.solana.com/tx/J2DbzLnLUgsTZTxi1XpWTy1srvpjNWm2tqewX2iiUxM8ytHAqzh1FGKdMtVL4faF3QzLb9yzHfk1Xu2prg4iZ4f?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 20419
+    },
+    {
+      "step": "기준선 선박의 운항보고에 스크러버 미가동 표시",
+      "instruction": "submit_voyage",
+      "ok": false,
+      "errorName": "InvalidBeaufort",
+      "reason": "보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시)",
+      "signature": "5fVkCNH5JckHcpdHnQT44y3c89CCqnCSSfAU6GecFKss2mXgt89PV7oHqcYAMnBgJjGqfxwG5eTeUANutE4hiBKA",
+      "explorerUrl": "https://explorer.solana.com/tx/5fVkCNH5JckHcpdHnQT44y3c89CCqnCSSfAU6GecFKss2mXgt89PV7oHqcYAMnBgJjGqfxwG5eTeUANutE4hiBKA?cluster=devnet",
+      "feeLamports": 10000,
+      "computeUnits": 52091
     },
     {
       "step": "순서가 어긋난 운항보고 제출",
@@ -141,10 +152,10 @@
       "ok": false,
       "errorName": "InvalidVoyageNumber",
       "reason": "항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함)",
-      "signature": "K9oMDcXLrqvdsef6TuCCkroEQfaCKrmd48ubuatGuSJmWkWcvraNcNpnHe9w3R2bA8aRZT2q4MTZPjQnA9WL2no",
-      "explorerUrl": "https://explorer.solana.com/tx/K9oMDcXLrqvdsef6TuCCkroEQfaCKrmd48ubuatGuSJmWkWcvraNcNpnHe9w3R2bA8aRZT2q4MTZPjQnA9WL2no?cluster=devnet",
+      "signature": "3GKyDLAHTkR2YbJ11BfxuL9KtMbSb8yzYUTnup8RbeHJJR4b4qsYM44mt5v4zAwGFBwFz6oHMmfGjo5C8tzsvGjf",
+      "explorerUrl": "https://explorer.solana.com/tx/3GKyDLAHTkR2YbJ11BfxuL9KtMbSb8yzYUTnup8RbeHJJR4b4qsYM44mt5v4zAwGFBwFz6oHMmfGjo5C8tzsvGjf?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 41626
+      "computeUnits": 40126
     },
     {
       "step": "운항보고 제출",
@@ -152,10 +163,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4YVL96Ad5n1yWL8BkD4i6deJKa48NKNb6Yyf3ct6biBUguxxPHyfBcguemVKsUZ9zUGX3xdRzfUKPVYrVUFYXWyc",
-      "explorerUrl": "https://explorer.solana.com/tx/4YVL96Ad5n1yWL8BkD4i6deJKa48NKNb6Yyf3ct6biBUguxxPHyfBcguemVKsUZ9zUGX3xdRzfUKPVYrVUFYXWyc?cluster=devnet",
+      "signature": "beZxb2hnRHxa4PjRdfc7aAPozDMJKSAXnC8Du375CgkCu98cMBrgzuhGxrdjrx7qsK6FhgV5q94pDdhMFCUxMsy",
+      "explorerUrl": "https://explorer.solana.com/tx/beZxb2hnRHxa4PjRdfc7aAPozDMJKSAXnC8Du375CgkCu98cMBrgzuhGxrdjrx7qsK6FhgV5q94pDdhMFCUxMsy?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 56334
+      "computeUnits": 63888
     },
     {
       "step": "미검증 항차 정산",
@@ -163,8 +174,8 @@
       "ok": false,
       "errorName": "VoyageNotVerified",
       "reason": "검증되지 않은 항차",
-      "signature": "2k48LEFe9LovbQAVdGZd9FjNtHQ1GhaMqyHEXrFoLkTXk3SC3mMMrhSqhUGYAK4fKoav9ULGzNs2iJSEfqcS23mn",
-      "explorerUrl": "https://explorer.solana.com/tx/2k48LEFe9LovbQAVdGZd9FjNtHQ1GhaMqyHEXrFoLkTXk3SC3mMMrhSqhUGYAK4fKoav9ULGzNs2iJSEfqcS23mn?cluster=devnet",
+      "signature": "5JGf6r61KJzBfc5ujKwbfQDJPFhaVNXH8ndvV1nF3byiw1H4PgC6pTFn86umr9EEAeVKWjWFjpMfsWzsAYCdBLQp",
+      "explorerUrl": "https://explorer.solana.com/tx/5JGf6r61KJzBfc5ujKwbfQDJPFhaVNXH8ndvV1nF3byiw1H4PgC6pTFn86umr9EEAeVKWjWFjpMfsWzsAYCdBLQp?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 64119
     },
@@ -174,10 +185,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4rGGmpuEmqNjQzkK4jaeBDrvWBwg7mQ7EwxuHyKomtmSMX7iiyfUAR7LWRAo3abJWf6qC6emNshiLaCEJuGs3wPc",
-      "explorerUrl": "https://explorer.solana.com/tx/4rGGmpuEmqNjQzkK4jaeBDrvWBwg7mQ7EwxuHyKomtmSMX7iiyfUAR7LWRAo3abJWf6qC6emNshiLaCEJuGs3wPc?cluster=devnet",
+      "signature": "8KLDSi9F2LbYqh3nJi9U93ntS2FEMW1ZWXsbqBYzrMuKAh569VNW8wjD7PbX7jedN9xNfrkUkggW6KmQ9GNKWqE",
+      "explorerUrl": "https://explorer.solana.com/tx/8KLDSi9F2LbYqh3nJi9U93ntS2FEMW1ZWXsbqBYzrMuKAh569VNW8wjD7PbX7jedN9xNfrkUkggW6KmQ9GNKWqE?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 48534
+      "computeUnits": 48539
     },
     {
       "step": "정산",
@@ -185,8 +196,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5xwzbPG3e8gtnVSj4zLnNWCkEtgmVp99jbmDwhPTZ1DceZ19SspfN3FQEFJXF2ytjXiyvZKd1RmKpDGEMDte2ko",
-      "explorerUrl": "https://explorer.solana.com/tx/5xwzbPG3e8gtnVSj4zLnNWCkEtgmVp99jbmDwhPTZ1DceZ19SspfN3FQEFJXF2ytjXiyvZKd1RmKpDGEMDte2ko?cluster=devnet",
+      "signature": "5LvNBkkDy1Gefh2AwQ1Lpk8rbYy6w1ZZQwAQyEGdDHJEbUbtG3R2DBe9pY2AziqWa9rXTr784iw6xT6ewjfPdChm",
+      "explorerUrl": "https://explorer.solana.com/tx/5LvNBkkDy1Gefh2AwQ1Lpk8rbYy6w1ZZQwAQyEGdDHJEbUbtG3R2DBe9pY2AziqWa9rXTr784iw6xT6ewjfPdChm?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 88848
     },
@@ -196,10 +207,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3Re9KiSzts5rBC6twhudHwtx1YSePjWsKENjJHet5SR8Tf8PbdJNWDAepJwLEE36bK7ZiJ2tqZ9uPrmXvfSaFUwf",
-      "explorerUrl": "https://explorer.solana.com/tx/3Re9KiSzts5rBC6twhudHwtx1YSePjWsKENjJHet5SR8Tf8PbdJNWDAepJwLEE36bK7ZiJ2tqZ9uPrmXvfSaFUwf?cluster=devnet",
+      "signature": "3dRQA4VTFQrqGjbfk1uzCniSe8Fuwa1PHPU9KjkJm3CogQvTEPW2pUzZD32vtF4S7B64n7xjDKddcNw6q1YXS199",
+      "explorerUrl": "https://explorer.solana.com/tx/3dRQA4VTFQrqGjbfk1uzCniSe8Fuwa1PHPU9KjkJm3CogQvTEPW2pUzZD32vtF4S7B64n7xjDKddcNw6q1YXS199?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 24797
+      "computeUnits": 29297
     },
     {
       "step": "청구액 없는 청구",
@@ -207,10 +218,10 @@
       "ok": false,
       "errorName": "NothingToClaim",
       "reason": "청구할 분배금이 없음",
-      "signature": "5KtBCmuzttdmejtoFh29xvdm4ANRWTqkrcC6HW1u8gMBVgD2BHqWiBALgdo6RfV9odkKz4i6u2WhcsM5tYhNmq4p",
-      "explorerUrl": "https://explorer.solana.com/tx/5KtBCmuzttdmejtoFh29xvdm4ANRWTqkrcC6HW1u8gMBVgD2BHqWiBALgdo6RfV9odkKz4i6u2WhcsM5tYhNmq4p?cluster=devnet",
+      "signature": "5AcCyhgYXQBA2NVg5wn9FEs3goAumJNbCKZD87JzmAH3iRsAP96jaQRgPxXjZsutyiW9aVEyUHVraBaJ78ZcoSZa",
+      "explorerUrl": "https://explorer.solana.com/tx/5AcCyhgYXQBA2NVg5wn9FEs3goAumJNbCKZD87JzmAH3iRsAP96jaQRgPxXjZsutyiW9aVEyUHVraBaJ78ZcoSZa?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 22482
+      "computeUnits": 26982
     },
     {
       "step": "적격자 간 이전",
@@ -218,10 +229,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3mgMbWCLC83pxrHiYZjU4K6k6p76xQ6N7feupcCpDdMp3qt7X9DRSewnXWrWaR3j6agkUseBD2HkuDDGQwWA4TdH",
-      "explorerUrl": "https://explorer.solana.com/tx/3mgMbWCLC83pxrHiYZjU4K6k6p76xQ6N7feupcCpDdMp3qt7X9DRSewnXWrWaR3j6agkUseBD2HkuDDGQwWA4TdH?cluster=devnet",
+      "signature": "4UDJekiv1HKKostUGGA7qefmB9prqHNx8FNX5FyVuExMWfFon3Sat9p9h2ggkp8wKFh7Xe6zNGZbrWW9L13Xo9hG",
+      "explorerUrl": "https://explorer.solana.com/tx/4UDJekiv1HKKostUGGA7qefmB9prqHNx8FNX5FyVuExMWfFon3Sat9p9h2ggkp8wKFh7Xe6zNGZbrWW9L13Xo9hG?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 53464
+      "computeUnits": 51964
     },
     {
       "step": "받는 쪽 한도 초과 이전",
@@ -229,10 +240,10 @@
       "ok": false,
       "errorName": "InvestorCapExceeded",
       "reason": "받는 지갑의 1인 한도 30,000,000원 초과",
-      "signature": "Ax8rsopaBtGsuvyJkU9PwC99NxeSi3UjFBHQd5DcuXUF3ByjWMDLs9LwW5uUnbkZqmHVnRK2LHS1Hj24aZvUDPL",
-      "explorerUrl": "https://explorer.solana.com/tx/Ax8rsopaBtGsuvyJkU9PwC99NxeSi3UjFBHQd5DcuXUF3ByjWMDLs9LwW5uUnbkZqmHVnRK2LHS1Hj24aZvUDPL?cluster=devnet",
+      "signature": "b1YCpWMQfwMdThCKWEAgjtD8WPccYnP2B6L3Z5fgQ8zE7sRL9VZUVB6tnBxK241ewZbYM6eyWPXCZJV6HxDHRRR",
+      "explorerUrl": "https://explorer.solana.com/tx/b1YCpWMQfwMdThCKWEAgjtD8WPccYnP2B6L3Z5fgQ8zE7sRL9VZUVB6tnBxK241ewZbYM6eyWPXCZJV6HxDHRRR?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 30052
+      "computeUnits": 28552
     },
     {
       "step": "미적격 지갑 이전",
@@ -240,10 +251,10 @@
       "ok": false,
       "errorName": "NotEligible",
       "reason": "받는 지갑이 적격 투자자가 아님",
-      "signature": "5gx7tq4J3UZhgpFdX3Doo4TNkqtniqQ1gEMUtd5i2UFDFQAUxtX7qCiUe9ja4SotHXduXLyn2JNZNFYgugXJKTqd",
-      "explorerUrl": "https://explorer.solana.com/tx/5gx7tq4J3UZhgpFdX3Doo4TNkqtniqQ1gEMUtd5i2UFDFQAUxtX7qCiUe9ja4SotHXduXLyn2JNZNFYgugXJKTqd?cluster=devnet",
+      "signature": "4ncTnXh9zziJCxaARt1BiVPmeDNoDyu6MCb6mCsJfgmsGzCjNMduSTLWShJXq8TJveNno6ccZBp8vEToL4BbQkjy",
+      "explorerUrl": "https://explorer.solana.com/tx/4ncTnXh9zziJCxaARt1BiVPmeDNoDyu6MCb6mCsJfgmsGzCjNMduSTLWShJXq8TJveNno6ccZBp8vEToL4BbQkjy?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 34474
+      "computeUnits": 32974
     },
     {
       "step": "승인된 적 없는 지갑 이전",
@@ -251,8 +262,8 @@
       "ok": false,
       "errorName": "AccountNotInitialized",
       "reason": "적격 승인을 받지 않은 지갑",
-      "signature": "61YNGHY91VHf9dS6uDwWf3RcFSZHVEMZ1yZxqcRBWkBDu7RUYvZBX6z72HDU4DyJCKUgqhgCBwbFgmN148n1tQsX",
-      "explorerUrl": "https://explorer.solana.com/tx/61YNGHY91VHf9dS6uDwWf3RcFSZHVEMZ1yZxqcRBWkBDu7RUYvZBX6z72HDU4DyJCKUgqhgCBwbFgmN148n1tQsX?cluster=devnet",
+      "signature": "5BM8NHyJu8K8GZ5Ve3oarBccyyfaEUacUkASiSfexDf1WL5fhVN6rcZaKeFdKZZtuivn4vM9nnq7wgACUE7yVMSh",
+      "explorerUrl": "https://explorer.solana.com/tx/5BM8NHyJu8K8GZ5Ve3oarBccyyfaEUacUkASiSfexDf1WL5fhVN6rcZaKeFdKZZtuivn4vM9nnq7wgACUE7yVMSh?cluster=devnet",
       "feeLamports": 15000,
       "computeUnits": 12626
     },
@@ -262,10 +273,10 @@
       "ok": false,
       "errorName": "SelfTransfer",
       "reason": "보내는 지갑과 받는 지갑이 같음",
-      "signature": "5UdnxHQ6v5DkBMN2GMLxNSy4gafEpAdrJrH2E8F4wSb6eMLx47bzE1uShM3dxQ8rtNsso7Jh95fwSD6r5csHtmbq",
-      "explorerUrl": "https://explorer.solana.com/tx/5UdnxHQ6v5DkBMN2GMLxNSy4gafEpAdrJrH2E8F4wSb6eMLx47bzE1uShM3dxQ8rtNsso7Jh95fwSD6r5csHtmbq?cluster=devnet",
+      "signature": "5DDiCZE2cCbvVbsnWpC3MzfB4We5ELjdke6Z2d34xe2pa7XhUcmnRgCgxe4BSWbPv8LzW4pwCADH9im18CLgMXvc",
+      "explorerUrl": "https://explorer.solana.com/tx/5DDiCZE2cCbvVbsnWpC3MzfB4We5ELjdke6Z2d34xe2pa7XhUcmnRgCgxe4BSWbPv8LzW4pwCADH9im18CLgMXvc?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 31599
+      "computeUnits": 28599
     },
     {
       "step": "적격 해제",
@@ -273,10 +284,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "i5dPZRUb56M8d4PeSYQaFg4XniynCkn8dVwKocH1EVrKQrT1zKnZdZvVZJHbF82ceHTNV4WdnEJq2YGLxfDkJAW",
-      "explorerUrl": "https://explorer.solana.com/tx/i5dPZRUb56M8d4PeSYQaFg4XniynCkn8dVwKocH1EVrKQrT1zKnZdZvVZJHbF82ceHTNV4WdnEJq2YGLxfDkJAW?cluster=devnet",
+      "signature": "5F8RHMFqrdm5tLFVpwVC52Dv5FwhPBWkiMfT27dAxP2PArM8XL872pEqLgWdVKcGjDVsS2d3ZZzhZ8t5b2hCcABS",
+      "explorerUrl": "https://explorer.solana.com/tx/5F8RHMFqrdm5tLFVpwVC52Dv5FwhPBWkiMfT27dAxP2PArM8XL872pEqLgWdVKcGjDVsS2d3ZZzhZ8t5b2hCcABS?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 29713
+      "computeUnits": 31213
     },
     {
       "step": "적격 해제된 지갑 이전",
@@ -284,10 +295,10 @@
       "ok": false,
       "errorName": "NotEligible",
       "reason": "받는 지갑이 적격 투자자가 아님",
-      "signature": "5LqsmfZps8aW11bySx2sFcAeHmdJeLP9naccLhqVcy4mxFqk9aMbYdmR9E761WmtUVkaW41arCdDDfP12NwgaXSK",
-      "explorerUrl": "https://explorer.solana.com/tx/5LqsmfZps8aW11bySx2sFcAeHmdJeLP9naccLhqVcy4mxFqk9aMbYdmR9E761WmtUVkaW41arCdDDfP12NwgaXSK?cluster=devnet",
+      "signature": "7Qu7MbBowiMfzWrsrekXt5418qNP5B98VBggh6RqtvJaA8dD8c2kw75Crb19zviofamu4jqUepAj88jESC75YPA",
+      "explorerUrl": "https://explorer.solana.com/tx/7Qu7MbBowiMfzWrsrekXt5418qNP5B98VBggh6RqtvJaA8dD8c2kw75Crb19zviofamu4jqUepAj88jESC75YPA?cluster=devnet",
       "feeLamports": 15000,
-      "computeUnits": 29974
+      "computeUnits": 28474
     },
     {
       "step": "적격 승인",
@@ -295,10 +306,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3duo7CL43vshguoyG7Bq1dv5fqDNQ1KsSYSA4P9bLDj4AhbcfL2jFMeKCx8eMzP2PvMgvHNXp8yVsNkozs81rCeS",
-      "explorerUrl": "https://explorer.solana.com/tx/3duo7CL43vshguoyG7Bq1dv5fqDNQ1KsSYSA4P9bLDj4AhbcfL2jFMeKCx8eMzP2PvMgvHNXp8yVsNkozs81rCeS?cluster=devnet",
+      "signature": "2fL2YtURsMsUP2YtATxjQaVJhLLBEdFniNFcScxj7dJcEift5Aad58zQ3gr6yCmKpbuqoEPhdTNBFEPLVdcEYE41",
+      "explorerUrl": "https://explorer.solana.com/tx/2fL2YtURsMsUP2YtATxjQaVJhLLBEdFniNFcScxj7dJcEift5Aad58zQ3gr6yCmKpbuqoEPhdTNBFEPLVdcEYE41?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 29712
+      "computeUnits": 31212
     },
     {
       "step": "지갑 직접 전송",
@@ -306,8 +317,8 @@
       "ok": false,
       "errorName": "AccountFrozen",
       "reason": "동결된 계정에서는 직접 이전할 수 없음",
-      "signature": "4NBwPXrzVr5CqDxmfyBBTMtncn12fhE55Jbjh7dqd7CFADBCzV1oY6C3QPcUbJcumnoyf2zZZrfSBHjeMnetPdzE",
-      "explorerUrl": "https://explorer.solana.com/tx/4NBwPXrzVr5CqDxmfyBBTMtncn12fhE55Jbjh7dqd7CFADBCzV1oY6C3QPcUbJcumnoyf2zZZrfSBHjeMnetPdzE?cluster=devnet",
+      "signature": "3paEBD9wfTTccorh21R3r6GC6VxXjj7H3Y4XrkB3BVDado4ftogGhtWXxJZKS5ThA1xu4TimoWo9P4LULJW632sJ",
+      "explorerUrl": "https://explorer.solana.com/tx/3paEBD9wfTTccorh21R3r6GC6VxXjj7H3Y4XrkB3BVDado4ftogGhtWXxJZKS5ThA1xu4TimoWo9P4LULJW632sJ?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 6219
     },
@@ -317,8 +328,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "21E2f9DcVdpwoWP6cwSr3XRZBALa57ymLm1eH6dQxVp7Rhf2YqDATACUqXLVnCnW8dRBJRzSCDVNqHxnBgWMudHQ",
-      "explorerUrl": "https://explorer.solana.com/tx/21E2f9DcVdpwoWP6cwSr3XRZBALa57ymLm1eH6dQxVp7Rhf2YqDATACUqXLVnCnW8dRBJRzSCDVNqHxnBgWMudHQ?cluster=devnet",
+      "signature": "ApAfMbjDUkgHiiwJxdrDmSAU7ZXDvMWX3cnbEG651oTM86NP7RTW9DoCmZdGKkt42PXZGJ5eWBhSUdyKBNdJ8RS",
+      "explorerUrl": "https://explorer.solana.com/tx/ApAfMbjDUkgHiiwJxdrDmSAU7ZXDvMWX3cnbEG651oTM86NP7RTW9DoCmZdGKkt42PXZGJ5eWBhSUdyKBNdJ8RS?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 14563
     },
@@ -328,8 +339,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3QtrptLJrAyU8WMeALyH4VWL9piTMoBZ99LPbDYJQnhDc1xzrKJPXFtZCruiSbthWZWgPDBKH8ufsn7ZHbpT9ixN",
-      "explorerUrl": "https://explorer.solana.com/tx/3QtrptLJrAyU8WMeALyH4VWL9piTMoBZ99LPbDYJQnhDc1xzrKJPXFtZCruiSbthWZWgPDBKH8ufsn7ZHbpT9ixN?cluster=devnet",
+      "signature": "2hQxCj7tZaHwLKio91oqEAKH3HkCF7vsseqksLMvm9httdWCVLw3ZB17aMVsHEdXxNAKQNkNARV2qRED3UgVmtAR",
+      "explorerUrl": "https://explorer.solana.com/tx/2hQxCj7tZaHwLKio91oqEAKH3HkCF7vsseqksLMvm9httdWCVLw3ZB17aMVsHEdXxNAKQNkNARV2qRED3UgVmtAR?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 14562
     },
@@ -339,10 +350,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5Y2xAprNPTqXdMpRA2ZnM2iawBmRJ1sb6SRwyrDifNmyEJVotBrzDDyxZwBFF3hcmFyxUxCEgnw9k7qCZhKexsXK",
-      "explorerUrl": "https://explorer.solana.com/tx/5Y2xAprNPTqXdMpRA2ZnM2iawBmRJ1sb6SRwyrDifNmyEJVotBrzDDyxZwBFF3hcmFyxUxCEgnw9k7qCZhKexsXK?cluster=devnet",
+      "signature": "4qNAbNnH6GTgaznxBcH4PvL814m8v3PNeEgRPM9GJ8KywwPfBuKW9HeT1YkbLQovL9Kc8CG4MUQwG9z83eeovLX6",
+      "explorerUrl": "https://explorer.solana.com/tx/4qNAbNnH6GTgaznxBcH4PvL814m8v3PNeEgRPM9GJ8KywwPfBuKW9HeT1YkbLQovL9Kc8CG4MUQwG9z83eeovLX6?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 51628
+      "computeUnits": 50168
     },
     {
       "step": "9900014-2 검증 승인",
@@ -350,10 +361,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4QrPnGwuWSpPqs5fQeAvnYPZkq4wAHjhygHB3PiJ6o7yDNgrzH1CEVEXfU3FYCvNYH9Ge264WaWNeXqWA7QLpbrx",
-      "explorerUrl": "https://explorer.solana.com/tx/4QrPnGwuWSpPqs5fQeAvnYPZkq4wAHjhygHB3PiJ6o7yDNgrzH1CEVEXfU3FYCvNYH9Ge264WaWNeXqWA7QLpbrx?cluster=devnet",
+      "signature": "4wSqcHJGYtCP6GiJKBwWaRyVPJ62dobZmKQFzW3K8NvsdZxZdtWeFj5hCspLbptyJCKDVgWQQGfKAbChJBkucuKA",
+      "explorerUrl": "https://explorer.solana.com/tx/4wSqcHJGYtCP6GiJKBwWaRyVPJ62dobZmKQFzW3K8NvsdZxZdtWeFj5hCspLbptyJCKDVgWQQGfKAbChJBkucuKA?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 43018
+      "computeUnits": 43023
     },
     {
       "step": "9900014-2 정산",
@@ -361,8 +372,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3GbRQ5jL2Cka3MD7ZehPPKzgwjJMyre3ZtK2tayL7GZ2wWh2UHEvKBcxtzSuihu5Uv6inGKKRnXoEfF733roRpWQ",
-      "explorerUrl": "https://explorer.solana.com/tx/3GbRQ5jL2Cka3MD7ZehPPKzgwjJMyre3ZtK2tayL7GZ2wWh2UHEvKBcxtzSuihu5Uv6inGKKRnXoEfF733roRpWQ?cluster=devnet",
+      "signature": "5fW42vUCuwiVdvtuBFLumb676sSgvJnDveWNJMLeE1XSkcayurGwggUYf7YGpPNNgrTNEyaoMB8hNkJzwcdEyFdM",
+      "explorerUrl": "https://explorer.solana.com/tx/5fW42vUCuwiVdvtuBFLumb676sSgvJnDveWNJMLeE1XSkcayurGwggUYf7YGpPNNgrTNEyaoMB8hNkJzwcdEyFdM?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 85165
     },
@@ -372,10 +383,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "3fu2cpACAahPgbfNvddSPmwmjn7o5ZGvrhnMmNPUdiVYJrSrCEf6JwXzuMJQASiwJiRdiT2bUee6GKBWwSUqDjhL",
-      "explorerUrl": "https://explorer.solana.com/tx/3fu2cpACAahPgbfNvddSPmwmjn7o5ZGvrhnMmNPUdiVYJrSrCEf6JwXzuMJQASiwJiRdiT2bUee6GKBWwSUqDjhL?cluster=devnet",
+      "signature": "pvAa2zekkQb5CofDy9ngADB7nDaN6B9e73Wzimy5kT36fEFNhpjt6v1L4oYRMrTjiLgwRrhdRWUAonCYQzUM6MX",
+      "explorerUrl": "https://explorer.solana.com/tx/pvAa2zekkQb5CofDy9ngADB7nDaN6B9e73Wzimy5kT36fEFNhpjt6v1L4oYRMrTjiLgwRrhdRWUAonCYQzUM6MX?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 54943
+      "computeUnits": 47473
     },
     {
       "step": "9900026-1 검증 승인",
@@ -383,10 +394,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "34qDrMBiMqwvaSBhc5DnENkzAbDGQ8KQsMJ1BbyVKqKqf2hE3eVLWgCnchBa6swDHfkKUcZmoviZq9k6uRo47XXW",
-      "explorerUrl": "https://explorer.solana.com/tx/34qDrMBiMqwvaSBhc5DnENkzAbDGQ8KQsMJ1BbyVKqKqf2hE3eVLWgCnchBa6swDHfkKUcZmoviZq9k6uRo47XXW?cluster=devnet",
+      "signature": "4fQeb4cddPtvUmxAJUactG9iw7YDvKGAPtNQjmE7fRVnAtfJUaHa2mZ4hSwzRTGRdUJe7tCqfWWL6XikpBN9vwa8",
+      "explorerUrl": "https://explorer.solana.com/tx/4fQeb4cddPtvUmxAJUactG9iw7YDvKGAPtNQjmE7fRVnAtfJUaHa2mZ4hSwzRTGRdUJe7tCqfWWL6XikpBN9vwa8?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 39415
+      "computeUnits": 39420
     },
     {
       "step": "9900026-1 정산",
@@ -394,8 +405,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5ZwNcx1gPgqeud6eRtJiwbmUyZn3i94wSXa9irvXoWEJjQmStcBGkK1DxeKqUU6LXBjxX1hWKNcdAfwPTCqM9CAu",
-      "explorerUrl": "https://explorer.solana.com/tx/5ZwNcx1gPgqeud6eRtJiwbmUyZn3i94wSXa9irvXoWEJjQmStcBGkK1DxeKqUU6LXBjxX1hWKNcdAfwPTCqM9CAu?cluster=devnet",
+      "signature": "q9hBdyFzQJ5oAuMxLrc8fUAx78WdfGNGKFbRLLJuqsMmAgwwWjbkCpcF72NPLJgwubLihAauNUGRxZPLaL4yq4E",
+      "explorerUrl": "https://explorer.solana.com/tx/q9hBdyFzQJ5oAuMxLrc8fUAx78WdfGNGKFbRLLJuqsMmAgwwWjbkCpcF72NPLJgwubLihAauNUGRxZPLaL4yq4E?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 82536
     },
@@ -405,10 +416,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "393i7VBV6f5XDxPfaCQf8C7H7qGCssN2H8Wgauv8eJT9hL6ErbCknJeNymHBKLmynaCqSDzfYdPZuYG5qy2Db7oL",
-      "explorerUrl": "https://explorer.solana.com/tx/393i7VBV6f5XDxPfaCQf8C7H7qGCssN2H8Wgauv8eJT9hL6ErbCknJeNymHBKLmynaCqSDzfYdPZuYG5qy2Db7oL?cluster=devnet",
+      "signature": "yn96kQ1teCtJkYzMHfBQX1ztxMNfmpXhrZjUcjk6WrMvT4JagB37mY43QZ5t1efis6QqR4QokAcwy9FkU62YnLS",
+      "explorerUrl": "https://explorer.solana.com/tx/yn96kQ1teCtJkYzMHfBQX1ztxMNfmpXhrZjUcjk6WrMvT4JagB37mY43QZ5t1efis6QqR4QokAcwy9FkU62YnLS?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 50904
+      "computeUnits": 49442
     },
     {
       "step": "9900026-2 검증 승인",
@@ -416,10 +427,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "L1YJZodWg59ajGHc4VnJaA4s8q72rwpSrXuHpZcSEAZ8Ekt5YAtdExgm6jjPJHmbkfGMp8J4XXhiVozx6Yn2XfY",
-      "explorerUrl": "https://explorer.solana.com/tx/L1YJZodWg59ajGHc4VnJaA4s8q72rwpSrXuHpZcSEAZ8Ekt5YAtdExgm6jjPJHmbkfGMp8J4XXhiVozx6Yn2XfY?cluster=devnet",
+      "signature": "4kQJE1F1zfoRq2By4xQ44Ga44ScRyAoEPd1dAi53DgbWkmh7QoEUVDUpz9FzRVxSwU6twbVpfo34ZyWKw9SD5fy4",
+      "explorerUrl": "https://explorer.solana.com/tx/4kQJE1F1zfoRq2By4xQ44Ga44ScRyAoEPd1dAi53DgbWkmh7QoEUVDUpz9FzRVxSwU6twbVpfo34ZyWKw9SD5fy4?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 42299
+      "computeUnits": 42304
     },
     {
       "step": "9900026-2 정산",
@@ -427,8 +438,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "2npZmzSXxcAAkgYTRi9RdCY5Uf29pHBCYSLPb4YD9y2KRRmm3PHA9dvRwMXACHL6RuncYpsvPLa8EeYm64LhyZrN",
-      "explorerUrl": "https://explorer.solana.com/tx/2npZmzSXxcAAkgYTRi9RdCY5Uf29pHBCYSLPb4YD9y2KRRmm3PHA9dvRwMXACHL6RuncYpsvPLa8EeYm64LhyZrN?cluster=devnet",
+      "signature": "4Jvja6k6NcX1KmffoB2xwWyJmSC792tjhPz2ShzmaHWFZb8TejDNX1ebmSVhk65XTTJyBYnmTU3MU2YtqR6WRT8K",
+      "explorerUrl": "https://explorer.solana.com/tx/4Jvja6k6NcX1KmffoB2xwWyJmSC792tjhPz2ShzmaHWFZb8TejDNX1ebmSVhk65XTTJyBYnmTU3MU2YtqR6WRT8K?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 84639
     },
@@ -438,10 +449,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5ixDDdHRepP9N5PZ5qUBSXbdvWi8WyB2hgqrXAvCuzwHAkYXgpr44BYaaKF6JoFGZJaTMBrpeBbU457sW1U28hyh",
-      "explorerUrl": "https://explorer.solana.com/tx/5ixDDdHRepP9N5PZ5qUBSXbdvWi8WyB2hgqrXAvCuzwHAkYXgpr44BYaaKF6JoFGZJaTMBrpeBbU457sW1U28hyh?cluster=devnet",
+      "signature": "2mUa43Njnjuz9cPweBGMDoqNXfGE11PryQVJdCHrUMNoqquhagJdL1KN23cygqabAierqXERKEdv8EpXsCuYNaV",
+      "explorerUrl": "https://explorer.solana.com/tx/2mUa43Njnjuz9cPweBGMDoqNXfGE11PryQVJdCHrUMNoqquhagJdL1KN23cygqabAierqXERKEdv8EpXsCuYNaV?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 50130
+      "computeUnits": 51670
     },
     {
       "step": "9900026-3 검증 승인",
@@ -449,10 +460,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "rV2wXickJYE6VfjbnXkzBFgJCo7sRSgowhXR6WRRMyVbaGSHYaXZJwdm1hsP55WLofd1nNW3eGeJz4wMAeP9Qpg",
-      "explorerUrl": "https://explorer.solana.com/tx/rV2wXickJYE6VfjbnXkzBFgJCo7sRSgowhXR6WRRMyVbaGSHYaXZJwdm1hsP55WLofd1nNW3eGeJz4wMAeP9Qpg?cluster=devnet",
+      "signature": "JwogbkS9Jb8UzwnxLfpexqRmrZQxszH7Jv3fFwL96ubqLbafqe4WpeN5tvfm1Az2xd9eDgdzymTpnWo9dmYquDH",
+      "explorerUrl": "https://explorer.solana.com/tx/JwogbkS9Jb8UzwnxLfpexqRmrZQxszH7Jv3fFwL96ubqLbafqe4WpeN5tvfm1Az2xd9eDgdzymTpnWo9dmYquDH?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 43161
+      "computeUnits": 43166
     },
     {
       "step": "9900026-3 정산",
@@ -460,8 +471,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "4p8A35L4hSY5KyaKDTwbDxAauTVBWTzbrqPfBKnx1dTzZsoaSiVicZ7BZZe1recnMSuxsw6nrghsiCFZbELqQ7eL",
-      "explorerUrl": "https://explorer.solana.com/tx/4p8A35L4hSY5KyaKDTwbDxAauTVBWTzbrqPfBKnx1dTzZsoaSiVicZ7BZZe1recnMSuxsw6nrghsiCFZbELqQ7eL?cluster=devnet",
+      "signature": "4FTtEDLssa4qSaMkJxAaxuBWbryQRbM21X7uzvRm8HxWaPmVNcGx44yVoHn9n9U5QGNvbDhLiAFAW8yT6urTS1wZ",
+      "explorerUrl": "https://explorer.solana.com/tx/4FTtEDLssa4qSaMkJxAaxuBWbryQRbM21X7uzvRm8HxWaPmVNcGx44yVoHn9n9U5QGNvbDhLiAFAW8yT6urTS1wZ?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 73566
     },
@@ -471,10 +482,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5DBTXmZ81sQFKHxHfC9DKXYxHmwiG3uMRJQkKkUAHPYhRqDPW7CWirCH1KbAw73XCAqm67kr8r4ur1dpXcJ2LT5E",
-      "explorerUrl": "https://explorer.solana.com/tx/5DBTXmZ81sQFKHxHfC9DKXYxHmwiG3uMRJQkKkUAHPYhRqDPW7CWirCH1KbAw73XCAqm67kr8r4ur1dpXcJ2LT5E?cluster=devnet",
+      "signature": "5gaLZQJLZfVMdgqhrvg5BsMBnGK8mskoXwVUXvvHCNhjnUhUm7HPTMGMZMqPM4NbPr5BCp72rLejhRVT4VbJWnBY",
+      "explorerUrl": "https://explorer.solana.com/tx/5gaLZQJLZfVMdgqhrvg5BsMBnGK8mskoXwVUXvvHCNhjnUhUm7HPTMGMZMqPM4NbPr5BCp72rLejhRVT4VbJWnBY?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 55326
+      "computeUnits": 59878
     },
     {
       "step": "9900038-1 검증 승인",
@@ -482,10 +493,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "56PH82FSkGpvhy8NCTWXp2NC5RDkLAPn2kwXSXTfA5J4DkmHFSyTrX6AuPZiopSFpviubXPnuwZL9PPZaCGkq4Wv",
-      "explorerUrl": "https://explorer.solana.com/tx/56PH82FSkGpvhy8NCTWXp2NC5RDkLAPn2kwXSXTfA5J4DkmHFSyTrX6AuPZiopSFpviubXPnuwZL9PPZaCGkq4Wv?cluster=devnet",
+      "signature": "66dudRt5B4kkjWTr6pVjgqo3AmhJSEX68aeLNWyUdYPFkPXiMQsz5px81nciktX8sZVB283pmhjSEmN2wB6cjShD",
+      "explorerUrl": "https://explorer.solana.com/tx/66dudRt5B4kkjWTr6pVjgqo3AmhJSEX68aeLNWyUdYPFkPXiMQsz5px81nciktX8sZVB283pmhjSEmN2wB6cjShD?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 47699
+      "computeUnits": 47704
     },
     {
       "step": "9900038-1 정산",
@@ -493,8 +504,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "25oFarAyTxSUirBFoAJFCN9TCnr4QKagA7c7GCLD62icp6CHNLpGH5b711RVtHz4bSN86GRgVuBqo2qH1FKtRtYj",
-      "explorerUrl": "https://explorer.solana.com/tx/25oFarAyTxSUirBFoAJFCN9TCnr4QKagA7c7GCLD62icp6CHNLpGH5b711RVtHz4bSN86GRgVuBqo2qH1FKtRtYj?cluster=devnet",
+      "signature": "8KMnoW4U383L7fQ7WRgc9LKGHCTaApiRDoToiNx2JR9EDqonoaq2mbUvXRjwnUqHFCb1KYWwUhNPQLnPV24wVg7",
+      "explorerUrl": "https://explorer.solana.com/tx/8KMnoW4U383L7fQ7WRgc9LKGHCTaApiRDoToiNx2JR9EDqonoaq2mbUvXRjwnUqHFCb1KYWwUhNPQLnPV24wVg7?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 88322
     },
@@ -504,10 +515,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "563arEbtcPj8zbrnVhnfSqj7JWQ45fUBidqVwHA1wKyAiaq7puCxjgFXwVAY29hZxdb9qBfnuG9LWadL45oAGYVr",
-      "explorerUrl": "https://explorer.solana.com/tx/563arEbtcPj8zbrnVhnfSqj7JWQ45fUBidqVwHA1wKyAiaq7puCxjgFXwVAY29hZxdb9qBfnuG9LWadL45oAGYVr?cluster=devnet",
+      "signature": "THPtj5yHMrAJqdKZ7GB3VaQRU8VKqChTba85nZJRRTc1cHXFxYJZ4nTRiXJQXtxVqTy18AJtqxfLxL3Pwy3G76L",
+      "explorerUrl": "https://explorer.solana.com/tx/THPtj5yHMrAJqdKZ7GB3VaQRU8VKqChTba85nZJRRTc1cHXFxYJZ4nTRiXJQXtxVqTy18AJtqxfLxL3Pwy3G76L?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 51136
+      "computeUnits": 51178
     },
     {
       "step": "9900038-2 검증 승인",
@@ -515,10 +526,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "2tiu91WSj2vRJQe36USC9pa83Vk5NdNBEDp63nmZuYP8MQ6kmkXND9Pxvduvuin5KnC9yy3cj6JxEPaCjoBpLP6f",
-      "explorerUrl": "https://explorer.solana.com/tx/2tiu91WSj2vRJQe36USC9pa83Vk5NdNBEDp63nmZuYP8MQ6kmkXND9Pxvduvuin5KnC9yy3cj6JxEPaCjoBpLP6f?cluster=devnet",
+      "signature": "3iyAkQrQyyYvXAbEGiFyuemFeGah9kQMqprtcDtyDmJBGupJtNwY4BrYu6En7fgPUjfM3XfPH72cP6uUkJMmcaua",
+      "explorerUrl": "https://explorer.solana.com/tx/3iyAkQrQyyYvXAbEGiFyuemFeGah9kQMqprtcDtyDmJBGupJtNwY4BrYu6En7fgPUjfM3XfPH72cP6uUkJMmcaua?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 43786
+      "computeUnits": 43791
     },
     {
       "step": "9900038-2 정산",
@@ -526,8 +537,8 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "5WLbwUcQ1yQsh49h54FJ9b5TZJ1UFovaUz8KktKow346WANa3Vdox9PyeGRN97LAJ71LMS4sjP6hfvYoXPZRF7gr",
-      "explorerUrl": "https://explorer.solana.com/tx/5WLbwUcQ1yQsh49h54FJ9b5TZJ1UFovaUz8KktKow346WANa3Vdox9PyeGRN97LAJ71LMS4sjP6hfvYoXPZRF7gr?cluster=devnet",
+      "signature": "2U2puTGoz2i5uZq9RTNq9ZHukYZ76TKjjbc2z6YDCnYhR2qwQBn6eWQ1Z4Sz8N3RkPqvyW2NCqaMP6mQh5mgNaPq",
+      "explorerUrl": "https://explorer.solana.com/tx/2U2puTGoz2i5uZq9RTNq9ZHukYZ76TKjjbc2z6YDCnYhR2qwQBn6eWQ1Z4Sz8N3RkPqvyW2NCqaMP6mQh5mgNaPq?cluster=devnet",
       "feeLamports": 10000,
       "computeUnits": 85691
     },
@@ -537,10 +548,10 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "45PZ4ajB6vMs3kknwfrYiS4ndkfQ7F4BC1bajJYzWn1c55BRvPjE3Wv3G6QXxD6xY7MY4cw5D373ffbEuH1DjXx7",
-      "explorerUrl": "https://explorer.solana.com/tx/45PZ4ajB6vMs3kknwfrYiS4ndkfQ7F4BC1bajJYzWn1c55BRvPjE3Wv3G6QXxD6xY7MY4cw5D373ffbEuH1DjXx7?cluster=devnet",
+      "signature": "4MekAHWL4g2NYjQ8tEYieMh4kt9QaxWiibVmCBuoh2SmVeT4H74fYwqW4B78T8snhDmesLZftCVn8mnLr1tsxTQM",
+      "explorerUrl": "https://explorer.solana.com/tx/4MekAHWL4g2NYjQ8tEYieMh4kt9QaxWiibVmCBuoh2SmVeT4H74fYwqW4B78T8snhDmesLZftCVn8mnLr1tsxTQM?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 57501
+      "computeUnits": 53001
     },
     {
       "step": "분배금 청구(2차)",
@@ -548,14 +559,363 @@
       "ok": true,
       "errorName": null,
       "reason": null,
-      "signature": "eA2vPcgwMxVcfBBxE4KWifoZSbv1pLENPquN9G1n5HEh2cyeApqRTMV4ZokyREzB1uSPFb6qZEphroDgXLdQecu",
-      "explorerUrl": "https://explorer.solana.com/tx/eA2vPcgwMxVcfBBxE4KWifoZSbv1pLENPquN9G1n5HEh2cyeApqRTMV4ZokyREzB1uSPFb6qZEphroDgXLdQecu?cluster=devnet",
+      "signature": "3mH6gdC7w8HB8xVDGh38LJCM5HX8gXhcoboz3v9SUQhYGgnjrZuEvTXpgyVJi8YvSrhBmGSYy65DU1kGz85ugCe3",
+      "explorerUrl": "https://explorer.solana.com/tx/3mH6gdC7w8HB8xVDGh38LJCM5HX8gXhcoboz3v9SUQhYGgnjrZuEvTXpgyVJi8YvSrhBmGSYy65DU1kGz85ugCe3?cluster=devnet",
       "feeLamports": 10000,
-      "computeUnits": 24797
+      "computeUnits": 29297
     }
   ],
   "voyageCost": {
     "feeLamports": 20000,
-    "computeUnits": 137382
+    "computeUnits": 137387
+  },
+  "priceSpread": {
+    "poolId": "8093244109380318454",
+    "poolName": "부산 스크러버 리스 1호(모의)",
+    "spreadKrwPerTonne": 258609,
+    "lamports": 18057475,
+    "steps": [
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "create_pool",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "wiLXEyGgWf4aiyZmsd1RiyJW7Bhxy1dTX7Mwyxbhi4qdhYZshpyZ6LkUxdjQqXP7vXoGtck5mkBmDSUFMJJ4cum",
+        "explorerUrl": "https://explorer.solana.com/tx/wiLXEyGgWf4aiyZmsd1RiyJW7Bhxy1dTX7Mwyxbhi4qdhYZshpyZ6LkUxdjQqXP7vXoGtck5mkBmDSUFMJJ4cum?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 99060
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "mint_to",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "3BgTKLMpi6M6a82dBtCefwwh6xR1iQTCn22M3BaL6GLUFpNpK7egLi6QjKXuMbYzZuB9dZ6bjKHbqYVckTe1yY4a",
+        "explorerUrl": "https://explorer.solana.com/tx/3BgTKLMpi6M6a82dBtCefwwh6xR1iQTCn22M3BaL6GLUFpNpK7egLi6QjKXuMbYzZuB9dZ6bjKHbqYVckTe1yY4a?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 40989
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "register_vessel",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "8AUSsUnFcSDFiKBJ9q9b8KuFLf8L77uoYuk1NcSVBay5n8HUxdHjqLC9XK2mcYSXST4WUKDvcNDCsk9nQ3jUDTZ",
+        "explorerUrl": "https://explorer.solana.com/tx/8AUSsUnFcSDFiKBJ9q9b8KuFLf8L77uoYuk1NcSVBay5n8HUxdHjqLC9XK2mcYSXST4WUKDvcNDCsk9nQ3jUDTZ?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 47028
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "approve_investor",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "2fePapnvshSeyFUEB6GnNRCTRE94dPXT1V8wZa1X3MCkHfS5XeHmH8Jfg4RAgT2W6ixJEpTCV1sCzKHo1s1ycTt",
+        "explorerUrl": "https://explorer.solana.com/tx/2fePapnvshSeyFUEB6GnNRCTRE94dPXT1V8wZa1X3MCkHfS5XeHmH8Jfg4RAgT2W6ixJEpTCV1sCzKHo1s1ycTt?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 56005
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "approve_investor",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "XkJ7R4bC76Vtni3Bu6SAjvcjN9PX4vrYwdpt8vJqXVrBViKuEeQcbZK3AgQ7oA3MxzbNLBfJTkNoSXN5zU6ky5R",
+        "explorerUrl": "https://explorer.solana.com/tx/XkJ7R4bC76Vtni3Bu6SAjvcjN9PX4vrYwdpt8vJqXVrBViKuEeQcbZK3AgQ7oA3MxzbNLBfJTkNoSXN5zU6ky5R?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 50008
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "subscribe",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4iCTa5mi1sA6st9UnmJvu6LHnqJf41Y8VKgm2X4BacFgm2gKDa2qm1uui3B8DQD1X81Z77KrXZi1GfedZ4WzH3NF",
+        "explorerUrl": "https://explorer.solana.com/tx/4iCTa5mi1sA6st9UnmJvu6LHnqJf41Y8VKgm2X4BacFgm2gKDa2qm1uui3B8DQD1X81Z77KrXZi1GfedZ4WzH3NF?cluster=devnet",
+        "feeLamports": 15000,
+        "computeUnits": 119873
+      },
+      {
+        "step": "스크러버 풀 생성",
+        "instruction": "subscribe",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "29hrnceSGfkzjt2TrR6KLCaSFa6s8oxDpBHxio7mcJ7M3TUqWe56G1UA4Q1BqYo7qwDYUnPBE3z3nV5FAhDdEqP3",
+        "explorerUrl": "https://explorer.solana.com/tx/29hrnceSGfkzjt2TrR6KLCaSFa6s8oxDpBHxio7mcJ7M3TUqWe56G1UA4Q1BqYo7qwDYUnPBE3z3nV5FAhDdEqP3?cluster=devnet",
+        "feeLamports": 15000,
+        "computeUnits": 103429
+      },
+      {
+        "step": "청약",
+        "instruction": "subscribe",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "3x4YyCHRkn5jzGbL9H4UxgCGqn8cseEY3QR75Sa2nNRqLRVmk9No2RQ41k32vq9i1xJScyWSXJLdC4xXUDZ9mXup",
+        "explorerUrl": "https://explorer.solana.com/tx/3x4YyCHRkn5jzGbL9H4UxgCGqn8cseEY3QR75Sa2nNRqLRVmk9No2RQ41k32vq9i1xJScyWSXJLdC4xXUDZ9mXup?cluster=devnet",
+        "feeLamports": 15000,
+        "computeUnits": 49077
+      },
+      {
+        "step": "풀 활성화",
+        "instruction": "activate_pool",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4M8NvX3ioNeGy9icxamVvUSzb3JPgcFXVpqZQPcA8ZgHFys8ozuuVbbr8t79KdiC3V5LCADYM5bhgpn1sUDjp6ct",
+        "explorerUrl": "https://explorer.solana.com/tx/4M8NvX3ioNeGy9icxamVvUSzb3JPgcFXVpqZQPcA8ZgHFys8ozuuVbbr8t79KdiC3V5LCADYM5bhgpn1sUDjp6ct?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 20423
+      },
+      {
+        "step": "9900041-1 운항보고 제출",
+        "instruction": "submit_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "5aqqdCjvwHfTrcCVAYi5JavKZRGNuLsvda2w48tFRUJBUf8Trb8gvSxRbM3gB9VNett6g5Hc9pfkr769yJScgSZM",
+        "explorerUrl": "https://explorer.solana.com/tx/5aqqdCjvwHfTrcCVAYi5JavKZRGNuLsvda2w48tFRUJBUf8Trb8gvSxRbM3gB9VNett6g5Hc9pfkr769yJScgSZM?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 47693
+      },
+      {
+        "step": "9900041-1 검증 승인",
+        "instruction": "verify_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4",
+        "explorerUrl": "https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 38179
+      },
+      {
+        "step": "9900041-1 정산",
+        "instruction": "settle_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k",
+        "explorerUrl": "https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 83601
+      },
+      {
+        "step": "9900041-2 운항보고 제출",
+        "instruction": "submit_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4cdF8kjkXE2S5g1NcxjpZvVXCg7cD7DZ17d6SpsqzkGma47BjfLKpBbXiZDt1JFe6JxWN5sWEW57q6MyPTf61Tfy",
+        "explorerUrl": "https://explorer.solana.com/tx/4cdF8kjkXE2S5g1NcxjpZvVXCg7cD7DZ17d6SpsqzkGma47BjfLKpBbXiZDt1JFe6JxWN5sWEW57q6MyPTf61Tfy?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 51889
+      },
+      {
+        "step": "9900041-2 검증 승인",
+        "instruction": "verify_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo",
+        "explorerUrl": "https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 40883
+      },
+      {
+        "step": "9900041-2 정산",
+        "instruction": "settle_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G",
+        "explorerUrl": "https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 86230
+      },
+      {
+        "step": "9900041-3 운항보고 제출",
+        "instruction": "submit_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "5HJCsn52iPA4W3EJTigwLEC4Vn1Ay7aaXZYqiAKuDV9fh8KT5v6k847G1ZjqRYeS6rgGLAtQVLi8TjzDwPecbEPU",
+        "explorerUrl": "https://explorer.solana.com/tx/5HJCsn52iPA4W3EJTigwLEC4Vn1Ay7aaXZYqiAKuDV9fh8KT5v6k847G1ZjqRYeS6rgGLAtQVLi8TjzDwPecbEPU?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 55127
+      },
+      {
+        "step": "9900041-3 검증 승인",
+        "instruction": "verify_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh",
+        "explorerUrl": "https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 41620
+      },
+      {
+        "step": "9900041-3 정산",
+        "instruction": "settle_voyage",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz",
+        "explorerUrl": "https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 75660
+      },
+      {
+        "step": "분배금 청구",
+        "instruction": "claim",
+        "ok": true,
+        "errorName": null,
+        "reason": null,
+        "signature": "4euqfwaAmSn21NPecHhbm4DB9gghSNXCkJWT69PjnYSXy3rFYgqQXShShWo2U2eVSKzKmG6bFvQ5u97v75C3mmzC",
+        "explorerUrl": "https://explorer.solana.com/tx/4euqfwaAmSn21NPecHhbm4DB9gghSNXCkJWT69PjnYSXy3rFYgqQXShShWo2U2eVSKzKmG6bFvQ5u97v75C3mmzC?cluster=devnet",
+        "feeLamports": 10000,
+        "computeUnits": 29301
+      }
+    ],
+    "voyages": [
+      {
+        "key": "9900041-1",
+        "imo": 9900041,
+        "voyageNo": 1,
+        "eligibleFuelKg": 525330,
+        "creditableFuelKg": 520076,
+        "savingKrw": 111292766,
+        "payableKrw": 55646383,
+        "submit": {
+          "step": "9900041-1 운항보고 제출",
+          "instruction": "submit_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "5aqqdCjvwHfTrcCVAYi5JavKZRGNuLsvda2w48tFRUJBUf8Trb8gvSxRbM3gB9VNett6g5Hc9pfkr769yJScgSZM",
+          "explorerUrl": "https://explorer.solana.com/tx/5aqqdCjvwHfTrcCVAYi5JavKZRGNuLsvda2w48tFRUJBUf8Trb8gvSxRbM3gB9VNett6g5Hc9pfkr769yJScgSZM?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 47693
+        },
+        "verify": {
+          "step": "9900041-1 검증 승인",
+          "instruction": "verify_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4",
+          "explorerUrl": "https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 38179
+        },
+        "settle": {
+          "step": "9900041-1 정산",
+          "instruction": "settle_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k",
+          "explorerUrl": "https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 83601
+        }
+      },
+      {
+        "key": "9900041-2",
+        "imo": 9900041,
+        "voyageNo": 2,
+        "eligibleFuelKg": 512620,
+        "creditableFuelKg": 507493,
+        "savingKrw": 108600115,
+        "payableKrw": 54300057,
+        "submit": {
+          "step": "9900041-2 운항보고 제출",
+          "instruction": "submit_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "4cdF8kjkXE2S5g1NcxjpZvVXCg7cD7DZ17d6SpsqzkGma47BjfLKpBbXiZDt1JFe6JxWN5sWEW57q6MyPTf61Tfy",
+          "explorerUrl": "https://explorer.solana.com/tx/4cdF8kjkXE2S5g1NcxjpZvVXCg7cD7DZ17d6SpsqzkGma47BjfLKpBbXiZDt1JFe6JxWN5sWEW57q6MyPTf61Tfy?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 51889
+        },
+        "verify": {
+          "step": "9900041-2 검증 승인",
+          "instruction": "verify_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo",
+          "explorerUrl": "https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 40883
+        },
+        "settle": {
+          "step": "9900041-2 정산",
+          "instruction": "settle_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G",
+          "explorerUrl": "https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 86230
+        }
+      },
+      {
+        "key": "9900041-3",
+        "imo": 9900041,
+        "voyageNo": 3,
+        "eligibleFuelKg": 0,
+        "creditableFuelKg": 0,
+        "savingKrw": 0,
+        "payableKrw": 0,
+        "submit": {
+          "step": "9900041-3 운항보고 제출",
+          "instruction": "submit_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "5HJCsn52iPA4W3EJTigwLEC4Vn1Ay7aaXZYqiAKuDV9fh8KT5v6k847G1ZjqRYeS6rgGLAtQVLi8TjzDwPecbEPU",
+          "explorerUrl": "https://explorer.solana.com/tx/5HJCsn52iPA4W3EJTigwLEC4Vn1Ay7aaXZYqiAKuDV9fh8KT5v6k847G1ZjqRYeS6rgGLAtQVLi8TjzDwPecbEPU?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 55127
+        },
+        "verify": {
+          "step": "9900041-3 검증 승인",
+          "instruction": "verify_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh",
+          "explorerUrl": "https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 41620
+        },
+        "settle": {
+          "step": "9900041-3 정산",
+          "instruction": "settle_voyage",
+          "ok": true,
+          "errorName": null,
+          "reason": null,
+          "signature": "PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz",
+          "explorerUrl": "https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet",
+          "feeLamports": 10000,
+          "computeUnits": 75660
+        }
+      }
+    ],
+    "voyageCost": {
+      "feeLamports": 20000,
+      "computeUnits": 121780
+    }
   }
 }

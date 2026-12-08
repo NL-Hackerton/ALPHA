@@ -2,13 +2,17 @@
 into data/mrv-public.json.
 
 Usage:
-    uv run --with openpyxl python scripts/mrv-aggregate.py <path-to-xlsx> [--out <json>]
+    uv run --with openpyxl python scripts/mrv-aggregate.py <path-to-xlsx> [--out <json>] [--figures <json>]
 
 The input workbook is not kept in the repository. Download it from
 https://mrv.emsa.europa.eu/api/public-emission-report/reporting-period-document/binary/2025/106
 and pass its location as the first argument. The script refuses any file whose
 SHA-256 differs from the pinned one, because EMSA regenerates the workbook and
 the figures change between versions.
+
+The pool inclusion threshold in "daily_fuel_at_sea" is solved from the cash-flow
+premises that deck/calc.mjs writes to deck/data/figures.json (--figures), with the
+same formulas as deck/calc.mjs. The premises used are copied into the output.
 """
 
 import argparse
@@ -52,6 +56,7 @@ COLUMNS = {
     "fuel": (23, "Total fuel consumption [m tonnes]"),
     "co2": (28, "Total CO₂ emissions [m tonnes]"),
     "co2_berth": (32, "CO₂ emissions which occurred within ports under a MS jurisdiction at berth [m tonnes]"),
+    "co2_ports": (33, "CO₂ emissions which occurred within ports under a MS jurisdiction [m tonnes]"),
     "ets_co2": (37, "CO2 emissions to be reported under Directive 2003/87/EC [m tonnes]"),
     "co2eq": (58, "Total CO₂eq emissions [m tonnes]"),
     "ets_co2eq": (67, "CO₂eq emissions to be reported under Directive 2003/87/EC [m tonnes]"),
@@ -72,6 +77,21 @@ BULK = "Bulk carrier"
 SPEED_MIN_KN = 6
 SPEED_MAX_KN = 18
 SAMPLE_SIZE = 5
+
+# Daily consumption at sea: reports with less than one day at sea are left out,
+# because a few hours in the denominator make the rate meaningless.
+MIN_TIME_AT_SEA_H = 24
+DAILY_THRESHOLDS_T = (20, 30, 40)
+# Sea days per year used to turn the minimum annual fuel into a daily rate
+# (the two vessel profiles of the deck).
+SEA_DAYS_PER_YEAR = (300, 250)
+INCLUSION_SAVING_RATE = 0.08
+PREMISE_KEYS = (
+    "pool_ships", "capex_usd", "maturity_years", "required_irr", "bau", "uncertainty",
+    "valid_day_ratio", "ef", "eu_voyage_share", "eu_coverage", "fuel_price_krw",
+    "eua_price_krw", "charterer_share", "fee_rate", "reserve_rate", "investor_share",
+    "reserve_target_ratio",
+)
 
 
 def num(value):
@@ -248,11 +268,160 @@ def sample_ships(kr_bulk):
     }
 
 
+def irr(flows):
+    """Same bisection as irr() in deck/calc.mjs."""
+    def npv(rate):
+        return sum(cash / (1 + rate) ** year for year, cash in enumerate(flows))
+
+    low, high = -0.99, 1.0
+    if npv(low) < 0:
+        return None
+    for _ in range(200):
+        mid = (low + high) / 2
+        if npv(mid) > 0:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2
+
+
+def pool_irr(annual_fuel_t, p):
+    """Investor IRR of a pool of identical ships under ratio distribution,
+    following creditableRate(), perShip() and investorFlows(..., "ratio") in deck/calc.mjs."""
+    rate = (1 - p["bau"]) * (1 - p["uncertainty"]) - (1 - INCLUSION_SAVING_RATE)
+    credited_fuel = annual_fuel_t * p["valid_day_ratio"] * rate
+    fuel_saving = credited_fuel * p["fuel_price_krw"]
+    ets_saving = credited_fuel * p["ef"] * p["eu_voyage_share"] * p["eu_coverage"] * p["eua_price_krw"]
+    pool_payable = (fuel_saving + ets_saving) * p["charterer_share"] * p["pool_ships"]
+    issue = p["pool_ships"] * p["capex_usd"] * p["usd_krw"]
+    reserve_target = issue * p["reserve_target_ratio"]
+    reserve = 0
+    flows = [-issue]
+    for _ in range(p["maturity_years"]):
+        net = pool_payable * (1 - p["fee_rate"])
+        to_reserve = min(net * p["reserve_rate"], reserve_target - reserve)
+        reserve += to_reserve
+        flows.append((net - to_reserve) * p["investor_share"])
+    flows[-1] += reserve
+    return irr(flows)
+
+
+def min_annual_fuel(p):
+    """Smallest annual fuel (t) at which the pool IRR reaches the required IRR."""
+    low, high = 0.0, 100000.0
+    for _ in range(100):
+        mid = (low + high) / 2
+        value = pool_irr(mid, p)
+        if value is not None and value >= p["required_irr"]:
+            high = mid
+        else:
+            low = mid
+    return high
+
+
+def daily_rates(row):
+    """Return (reported EU fuel, t/day on total fuel, t/day on the at-sea estimate) or a reason to skip.
+
+    Fuel is published as one total, so the at-sea part is estimated with the CO2 split:
+    fuel * (total CO2 - CO2 within ports) / total CO2.
+    """
+    fuel = row[C["fuel"]]
+    hours = num(row[C["time_at_sea"]])
+    co2 = row[C["co2"]]
+    if not fuel or not hours or not co2:
+        return "zero_or_missing"
+    if hours < MIN_TIME_AT_SEA_H:
+        return "time_at_sea_lt_24h"
+    days = hours / 24
+    return fuel, fuel / days, fuel * (co2 - row[C["co2_ports"]]) / co2 / days
+
+
+def at_or_above(items, index, threshold):
+    hits = [item for item in items if item[index] >= threshold]
+    return {"t_per_day": round(threshold, 2), "ships": len(hits), "eu_fuel_t": round(sum(item[0] for item in hits), 2)}
+
+
+def daily_distribution(rows, min_annual, candidate_thresholds):
+    rated = [(row, daily_rates(row)) for row in rows]
+    items = [(row[C["ship_type"]],) + rates for row, rates in rated if not isinstance(rates, str)]
+    # items: (ship type, reported EU fuel, t/day total, t/day at sea); shift indexes by one below.
+    values = [item[1:] for item in items]
+    by_type = {}
+    for ship_type, count in collections.Counter(item[0] for item in items).most_common():
+        subset = [item[1:] for item in items if item[0] == ship_type]
+        by_type[ship_type] = {
+            "ships": count,
+            "median_t_per_day": round(statistics.median(item[2] for item in subset), 2),
+            **{f"ge_{t}": sum(1 for item in subset if item[2] >= t) for t in DAILY_THRESHOLDS_T},
+            **{
+                f"candidates_at_{days}_sea_days": sum(1 for item in subset if item[2] >= threshold)
+                for days, threshold in candidate_thresholds.items()
+            },
+        }
+    return {
+        "ships": len(rows),
+        "excluded": dict(collections.Counter(rates for _, rates in rated if isinstance(rates, str))),
+        "included": len(values),
+        "included_eu_fuel_t": round(sum(item[0] for item in values), 2),
+        "port_share_of_co2_median": round(statistics.median(1 - item[2] / item[1] for item in values), 4),
+        "at_sea_estimate": {
+            "t_per_day": quartiles([item[2] for item in values]),
+            "at_or_above": [at_or_above(values, 2, t) for t in DAILY_THRESHOLDS_T],
+            "candidates": {
+                f"at_{days}_sea_days": at_or_above(values, 2, threshold)
+                for days, threshold in candidate_thresholds.items()
+            },
+        },
+        "total_fuel_basis": {
+            "t_per_day": quartiles([item[1] for item in values]),
+            "at_or_above": [at_or_above(values, 1, t) for t in DAILY_THRESHOLDS_T],
+            "candidates": {
+                f"at_{days}_sea_days": at_or_above(values, 1, threshold)
+                for days, threshold in candidate_thresholds.items()
+            },
+        },
+        "ships_reported_eu_fuel_ge_min_annual": sum(1 for row in rows if row[C["fuel"]] >= min_annual),
+        "by_ship_type_at_sea_estimate": by_type,
+    }
+
+
+def daily_fuel_at_sea(full, kr_rows, figures_path):
+    figures = json.loads(figures_path.read_text(encoding="utf-8"))
+    premises = {key: figures["cashflow"]["premises"][key] for key in PREMISE_KEYS}
+    premises["usd_krw"] = figures["prices"]["usd_krw"]
+    min_annual = min_annual_fuel(premises)
+    candidate_thresholds = {days: min_annual / days for days in SEA_DAYS_PER_YEAR}
+    return {
+        "sheet": FULL_SHEET,
+        "columns": {key: COLUMNS[key][1] for key in ("fuel", "time_at_sea", "co2", "co2_ports")},
+        "formulas": {
+            "total_fuel_basis_t_per_day": "fuel / (time_at_sea / 24)",
+            "at_sea_estimate_t_per_day": "fuel * (co2 - co2_ports) / co2 / (time_at_sea / 24)",
+        },
+        "min_time_at_sea_h": MIN_TIME_AT_SEA_H,
+        "notes": [
+            "연료는 총량 한 열뿐이라 항해분은 CO2의 항만 내 비중으로 나눈 추정값이다.",
+            "EU 관련 항차만 보고된 자료라 선박의 연간 전체 소모량과 연 해상일은 알 수 없다. candidates는 해상 일평균 소모량 기준 후보 수다.",
+            "eu_fuel_t는 해당 선박들의 Total fuel consumption [m tonnes] 합이다.",
+        ],
+        "inclusion_criterion": {
+            "basis": "deck/calc.mjs의 비율 분배 식(creditableRate, perShip, investorFlows)으로 풀 IRR이 required_irr 이상이 되는 최소 연간 연료 소모량을 이분법으로 구함",
+            "actual_saving_rate": INCLUSION_SAVING_RATE,
+            "premises": premises,
+            "min_annual_fuel_t": round(min_annual, 2),
+            "min_t_per_day_by_sea_days": {str(days): round(value, 2) for days, value in candidate_thresholds.items()},
+        },
+        "korean_register": daily_distribution(kr_rows, min_annual, candidate_thresholds),
+        "all_verifiers": daily_distribution(full, min_annual, candidate_thresholds),
+    }
+
+
 def main():
     repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("xlsx", type=Path, help="downloaded THETIS-MRV 2025 v106 workbook")
     parser.add_argument("--out", type=Path, default=repo_root / "data" / "mrv-public.json")
+    parser.add_argument("--figures", type=Path, default=repo_root / "deck" / "data" / "figures.json")
     args = parser.parse_args()
 
     content = args.xlsx.read_bytes()
@@ -287,6 +456,7 @@ def main():
         "korean_register_verified": kr_summary,
         "bulk_carriers": bulk_summary,
         "sample_ships": sample_ships(kr_bulk),
+        "daily_fuel_at_sea": daily_fuel_at_sea(full, kr_rows, args.figures),
     }
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote {args.out}")

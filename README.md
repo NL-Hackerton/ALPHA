@@ -275,41 +275,50 @@ CO2 감축량        = floor(인정 절감량 × 배출계수 / 1000)
 |---|---|
 | 클러스터 | Solana devnet |
 | 프로그램 ID | `AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen` ([Solana Explorer](https://explorer.solana.com/address/AZqaZWK4qHdZume7GsxDLTVqXMCr2VbCqyPJoa2Tjfen?cluster=devnet)) |
-| 기록 생성 시각(UTC) | 2026-12-08T00:52:18.451Z |
-| 트랜잭션 | 50건(성공 40건, 거절 10건) |
+| 기록 생성 시각(UTC) | 2026-12-08T04:29:03.579Z |
+| 트랜잭션 | 51건(성공 40건, 거절 11건) |
 
 항차 한 건(IMO 9900014의 1항차)의 제출, 검증, 정산, 청구는 다음과 같다.
 
 | 단계 | 명령 | 수수료(lamports) | 연산량(CU) | 서명 |
 |---|---|---|---|---|
-| 운항보고 제출 | `submit_voyage` | 10,000 | 56,334 | [`4YVL96Ad…XWyc`](https://explorer.solana.com/tx/4YVL96Ad5n1yWL8BkD4i6deJKa48NKNb6Yyf3ct6biBUguxxPHyfBcguemVKsUZ9zUGX3xdRzfUKPVYrVUFYXWyc?cluster=devnet) |
-| 검증 승인 | `verify_voyage` | 10,000 | 48,534 | [`4rGGmpuE…3wPc`](https://explorer.solana.com/tx/4rGGmpuEmqNjQzkK4jaeBDrvWBwg7mQ7EwxuHyKomtmSMX7iiyfUAR7LWRAo3abJWf6qC6emNshiLaCEJuGs3wPc?cluster=devnet) |
-| 정산 | `settle_voyage` | 10,000 | 88,848 | [`5xwzbPG3…e2ko`](https://explorer.solana.com/tx/5xwzbPG3e8gtnVSj4zLnNWCkEtgmVp99jbmDwhPTZ1DceZ19SspfN3FQEFJXF2ytjXiyvZKd1RmKpDGEMDte2ko?cluster=devnet) |
-| 분배금 청구 | `claim` | 10,000 | 24,797 | [`3Re9KiSz…FUwf`](https://explorer.solana.com/tx/3Re9KiSzts5rBC6twhudHwtx1YSePjWsKENjJHet5SR8Tf8PbdJNWDAepJwLEE36bK7ZiJ2tqZ9uPrmXvfSaFUwf?cluster=devnet) |
-| 검증과 정산의 합 | | 20,000 | 137,382 | |
+| 운항보고 제출 | `submit_voyage` | 10,000 | 63,888 | [`beZxb2hn…xMsy`](https://explorer.solana.com/tx/beZxb2hnRHxa4PjRdfc7aAPozDMJKSAXnC8Du375CgkCu98cMBrgzuhGxrdjrx7qsK6FhgV5q94pDdhMFCUxMsy?cluster=devnet) |
+| 검증 승인 | `verify_voyage` | 10,000 | 48,539 | [`8KLDSi9F…KWqE`](https://explorer.solana.com/tx/8KLDSi9F2LbYqh3nJi9U93ntS2FEMW1ZWXsbqBYzrMuKAh569VNW8wjD7PbX7jedN9xNfrkUkggW6KmQ9GNKWqE?cluster=devnet) |
+| 정산 | `settle_voyage` | 10,000 | 88,848 | [`5LvNBkkD…dChm`](https://explorer.solana.com/tx/5LvNBkkDy1Gefh2AwQ1Lpk8rbYy6w1ZZQwAQyEGdDHJEbUbtG3R2DBe9pY2AziqWa9rXTr784iw6xT6ewjfPdChm?cluster=devnet) |
+| 분배금 청구 | `claim` | 10,000 | 29,297 | [`3dRQA4VT…S199`](https://explorer.solana.com/tx/3dRQA4VTFQrqGjbfk1uzCniSe8Fuwa1PHPU9KjkJm3CogQvTEPW2pUzZD32vtF4S7B64n7xjDKddcNw6q1YXS199?cluster=devnet) |
+| 검증과 정산의 합 | | 20,000 | 137,387 | |
+
+가격차 방식(스크러버) 풀 부산 스크러버 리스 1호(모의)의 항차는 다음과 같다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이고, 산정에 쓴 가격차는 258,609원/t이다.
+
+| 항차 | 인정량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |
+|---|---|---|---|---|---|---|
+| 9900041-1 | 520,076 | 55,646,383 | 38,179 | 83,601 | [`52rHKDLt…Kvf4`](https://explorer.solana.com/tx/52rHKDLtZTX51FJp15qao36QksrKPhZJkZQY1P7uajKHBfZG1kAC714RNS5UWjhEr5fEY3fwiCuVSSigvrDXKvf4?cluster=devnet) | [`Ygy7qHAZ…5f1k`](https://explorer.solana.com/tx/Ygy7qHAZV7jys9Ur9qDFDy4g8AwB7qWrnDiuACXM4T5gfAoqjtLSRzNJUA98sf24RNX2aeFGv2z2M9znsFb5f1k?cluster=devnet) |
+| 9900041-2 | 507,493 | 54,300,057 | 40,883 | 86,230 | [`4mEhNA3K…Tpuo`](https://explorer.solana.com/tx/4mEhNA3KEKX3h4XEb2yPFUVxTV8pmctGQFEeF3uhJTZuF3nwuDQ64T9a59TLsnxEFrN82Akwj4zqnb9aWEKwTpuo?cluster=devnet) | [`4RybV2Jh…pm4G`](https://explorer.solana.com/tx/4RybV2JhGLw3qeE2AZUGhtvv6Gw7mrrKZcdqCStazZRNewYNha1zUM1jRT6WAdWb8TAdGDpKeAMYoh5VnjMupm4G?cluster=devnet) |
+| 9900041-3 | 0 | 0 | 41,620 | 75,660 | [`3e5nnUtP…VsGh`](https://explorer.solana.com/tx/3e5nnUtPFfJTYdjUyNLWfvm2WtPQvRWCP8YTfwEt5hwUAEpyFHKcxRV3RQndzoZgFHn9QRbAhDDcX9AXYoGCVsGh?cluster=devnet) | [`PWha8uLW…jKGz`](https://explorer.solana.com/tx/PWha8uLWeeEBP9ze3SHydXn5HDp2uYmmYVS5W2gbBjz46x6ttDxHrpU2DgTHXzAZCfvZhHxCBhCNf5ycZHnjKGz?cluster=devnet) |
 
 프로그램이 거절한 트랜잭션은 다음과 같다. 사전 시뮬레이션 없이 보내 서명이 체인에 남는다.
 
 | 상황 | 명령 | 오류 | 사유 | 서명 |
 |---|---|---|---|---|
-| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | [`4raCwir8…p2ZN`](https://explorer.solana.com/tx/4raCwir8SYh4hsDnRWWw8GUxnuSESBtnkZAtj1ubgQBVksrwvajWZn2Mmat5eA4oDAGGe3m3hwvViCDCt69Qp2ZN?cluster=devnet) |
-| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | [`K9oMDcXL…L2no`](https://explorer.solana.com/tx/K9oMDcXLrqvdsef6TuCCkroEQfaCKrmd48ubuatGuSJmWkWcvraNcNpnHe9w3R2bA8aRZT2q4MTZPjQnA9WL2no?cluster=devnet) |
-| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | [`2k48LEFe…23mn`](https://explorer.solana.com/tx/2k48LEFe9LovbQAVdGZd9FjNtHQ1GhaMqyHEXrFoLkTXk3SC3mMMrhSqhUGYAK4fKoav9ULGzNs2iJSEfqcS23mn?cluster=devnet) |
-| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | [`5KtBCmuz…mq4p`](https://explorer.solana.com/tx/5KtBCmuzttdmejtoFh29xvdm4ANRWTqkrcC6HW1u8gMBVgD2BHqWiBALgdo6RfV9odkKz4i6u2WhcsM5tYhNmq4p?cluster=devnet) |
-| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | [`Ax8rsopa…UDPL`](https://explorer.solana.com/tx/Ax8rsopaBtGsuvyJkU9PwC99NxeSi3UjFBHQd5DcuXUF3ByjWMDLs9LwW5uUnbkZqmHVnRK2LHS1Hj24aZvUDPL?cluster=devnet) |
-| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`5gx7tq4J…KTqd`](https://explorer.solana.com/tx/5gx7tq4J3UZhgpFdX3Doo4TNkqtniqQ1gEMUtd5i2UFDFQAUxtX7qCiUe9ja4SotHXduXLyn2JNZNFYgugXJKTqd?cluster=devnet) |
-| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | [`61YNGHY9…tQsX`](https://explorer.solana.com/tx/61YNGHY91VHf9dS6uDwWf3RcFSZHVEMZ1yZxqcRBWkBDu7RUYvZBX6z72HDU4DyJCKUgqhgCBwbFgmN148n1tQsX?cluster=devnet) |
-| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | [`5UdnxHQ6…tmbq`](https://explorer.solana.com/tx/5UdnxHQ6v5DkBMN2GMLxNSy4gafEpAdrJrH2E8F4wSb6eMLx47bzE1uShM3dxQ8rtNsso7Jh95fwSD6r5csHtmbq?cluster=devnet) |
-| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`5LqsmfZp…aXSK`](https://explorer.solana.com/tx/5LqsmfZps8aW11bySx2sFcAeHmdJeLP9naccLhqVcy4mxFqk9aMbYdmR9E761WmtUVkaW41arCdDDfP12NwgaXSK?cluster=devnet) |
-| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | [`4NBwPXrz…PdzE`](https://explorer.solana.com/tx/4NBwPXrzVr5CqDxmfyBBTMtncn12fhE55Jbjh7dqd7CFADBCzV1oY6C3QPcUbJcumnoyf2zZZrfSBHjeMnetPdzE?cluster=devnet) |
+| 한도 초과 청약 | `subscribe` | `InvestorCapExceeded` | 1인 한도 30,000,000원 초과 | [`5hDCQYGP…Vg6y`](https://explorer.solana.com/tx/5hDCQYGPtcDUHE7Zui99ttDeD3DaK9DD73hkuMgsx2HnMKSF57a4mbKtY64PkhXGB7ghqUz8XX6B63FyhpNpVg6y?cluster=devnet) |
+| 기준선 선박의 운항보고에 스크러버 미가동 표시 | `submit_voyage` | `InvalidBeaufort` | 보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시) | [`5fVkCNH5…iBKA`](https://explorer.solana.com/tx/5fVkCNH5JckHcpdHnQT44y3c89CCqnCSSfAU6GecFKss2mXgt89PV7oHqcYAMnBgJjGqfxwG5eTeUANutE4hiBKA?cluster=devnet) |
+| 순서가 어긋난 운항보고 제출 | `submit_voyage` | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함) | [`3GKyDLAH…vGjf`](https://explorer.solana.com/tx/3GKyDLAHTkR2YbJ11BfxuL9KtMbSb8yzYUTnup8RbeHJJR4b4qsYM44mt5v4zAwGFBwFz6oHMmfGjo5C8tzsvGjf?cluster=devnet) |
+| 미검증 항차 정산 | `settle_voyage` | `VoyageNotVerified` | 검증되지 않은 항차 | [`5JGf6r61…BLQp`](https://explorer.solana.com/tx/5JGf6r61KJzBfc5ujKwbfQDJPFhaVNXH8ndvV1nF3byiw1H4PgC6pTFn86umr9EEAeVKWjWFjpMfsWzsAYCdBLQp?cluster=devnet) |
+| 청구액 없는 청구 | `claim` | `NothingToClaim` | 청구할 분배금이 없음 | [`5AcCyhgY…oSZa`](https://explorer.solana.com/tx/5AcCyhgYXQBA2NVg5wn9FEs3goAumJNbCKZD87JzmAH3iRsAP96jaQRgPxXjZsutyiW9aVEyUHVraBaJ78ZcoSZa?cluster=devnet) |
+| 받는 쪽 한도 초과 이전 | `transfer_units` | `InvestorCapExceeded` | 받는 지갑의 1인 한도 30,000,000원 초과 | [`b1YCpWMQ…HRRR`](https://explorer.solana.com/tx/b1YCpWMQfwMdThCKWEAgjtD8WPccYnP2B6L3Z5fgQ8zE7sRL9VZUVB6tnBxK241ewZbYM6eyWPXCZJV6HxDHRRR?cluster=devnet) |
+| 미적격 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`4ncTnXh9…Qkjy`](https://explorer.solana.com/tx/4ncTnXh9zziJCxaARt1BiVPmeDNoDyu6MCb6mCsJfgmsGzCjNMduSTLWShJXq8TJveNno6ccZBp8vEToL4BbQkjy?cluster=devnet) |
+| 승인된 적 없는 지갑 이전 | `transfer_units` | `AccountNotInitialized` | 적격 승인을 받지 않은 지갑 | [`5BM8NHyJ…VMSh`](https://explorer.solana.com/tx/5BM8NHyJu8K8GZ5Ve3oarBccyyfaEUacUkASiSfexDf1WL5fhVN6rcZaKeFdKZZtuivn4vM9nnq7wgACUE7yVMSh?cluster=devnet) |
+| 자기 자신에게 이전 | `transfer_units` | `SelfTransfer` | 보내는 지갑과 받는 지갑이 같음 | [`5DDiCZE2…MXvc`](https://explorer.solana.com/tx/5DDiCZE2cCbvVbsnWpC3MzfB4We5ELjdke6Z2d34xe2pa7XhUcmnRgCgxe4BSWbPv8LzW4pwCADH9im18CLgMXvc?cluster=devnet) |
+| 적격 해제된 지갑 이전 | `transfer_units` | `NotEligible` | 받는 지갑이 적격 투자자가 아님 | [`7Qu7MbBo…5YPA`](https://explorer.solana.com/tx/7Qu7MbBowiMfzWrsrekXt5418qNP5B98VBggh6RqtvJaA8dD8c2kw75Crb19zviofamu4jqUepAj88jESC75YPA?cluster=devnet) |
+| 지갑 직접 전송 | `transfer_checked` | `AccountFrozen` | 동결된 계정에서는 직접 이전할 수 없음 | [`3paEBD9w…32sJ`](https://explorer.solana.com/tx/3paEBD9wfTTccorh21R3r6GC6VxXjj7H3Y4XrkB3BVDado4ftogGhtWXxJZKS5ThA1xu4TimoWo9P4LULJW632sJ?cluster=devnet) |
 
 릴레이어가 부담한 비용(수수료와 계정 임대료)은 다음과 같다.
 
 | 범위 | 비용 |
 |---|---|
-| 세션 생성(트랜잭션 9건, 9.6초) | 0.015156 SOL |
-| 항차 한 건의 흐름(세션 생성과 거절 사례 포함) | 0.017317 SOL |
-| 세션 완주(모든 항차의 제출·검증·정산 포함, 트랜잭션 50건) | 0.030394 SOL |
+| 세션 생성(트랜잭션 9건, 9.3초) | 0.015156 SOL |
+| 항차 한 건의 흐름(세션 생성과 거절 사례 포함) | 0.017327 SOL |
+| 세션 완주(모든 항차의 제출·검증·정산 포함, 트랜잭션 51건) | 0.030404 SOL |
 <!-- END:ONCHAIN -->
 
 연산량은 계정 주소를 찾는 연산 때문에 실행마다 수천 CU 범위에서 달라질 수 있다. 수수료 10,000 lamports는 서명 2개(릴레이어와 역할 키)의 기본 수수료다.
@@ -354,7 +363,7 @@ pnpm install                 # 루트 스크립트의 의존성
 pnpm --dir web install       # 웹 앱의 의존성
 
 pnpm build:program           # SBPFv3 빌드: target/deploy/alpha.so, target/idl/alpha.json, target/types/alpha.ts
-cargo test -p alpha          # 프로그램 테스트 52건(LiteSVM이 alpha.so를 읽는다)
+cargo test -p alpha          # 프로그램 테스트 63건(LiteSVM이 alpha.so를 읽는다)
 pnpm check:data              # 모의 데이터와 참조 구현 검산
 pnpm sync:data --check       # 웹 쪽 사본이 최신인지 확인
 pnpm --dir web test          # 웹 테스트 14건
@@ -367,13 +376,15 @@ pnpm typecheck               # 루트 스크립트의 형 검사
 
 | 테스트 | 건수 | 내용 |
 |---|---|---|
-| `programs/alpha/src/` 단위 테스트 | 17 | 산정식과 분배식의 손 계산 대조, 경계값 |
+| `programs/alpha/src/` 단위 테스트 | 21 | 산정식(기준선 방식, 가격차 방식)과 분배식의 손 계산 대조, 경계값 |
 | `tests/data_crosscheck.rs` | 1 | 모의 항차 7건의 온체인 산정값과 참조 구현 기대값의 일치 |
 | `tests/flow.rs` | 10 | 청약부터 청구, 이전, 대사까지의 흐름과 금액 |
 | `tests/rejections.rs` | 24 | 거절 경로와 입력 검증 |
+| `tests/price_spread.rs` | 6 | 가격차 방식(스크러버) 항차의 산정, 참조 구현 대조, 정산과 청구 |
+| `tests/upgrade.rs` | 1 | 이전 빌드로 만든 계정이 프로그램 교체 뒤에도 그대로 동작하는지 |
 | `web`(`node --test`) | 14 | 표시 형식, 풀 ID 검증, 세션 토큰, 호출 한도와 세션 한도, 요청 출처 검사 |
 
-<p>표 8. 테스트. `cargo test -p alpha`는 52건, `pnpm --dir web test`는 14건이 통과한다</p>
+<p>표 8. 테스트. `cargo test -p alpha`는 63건, `pnpm --dir web test`는 14건이 통과한다</p>
 
 ### 로컬 검증자와 웹 앱
 

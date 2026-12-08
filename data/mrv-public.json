@@ -312,5 +312,479 @@
         "reason": "연료·거리·시간 값이 0이거나 비어 있음"
       }
     ]
+  },
+  "daily_fuel_at_sea": {
+    "sheet": "2025 Full ERs",
+    "columns": {
+      "fuel": "Total fuel consumption [m tonnes]",
+      "time_at_sea": "Time spent at sea [hours]",
+      "co2": "Total CO₂ emissions [m tonnes]",
+      "co2_ports": "CO₂ emissions which occurred within ports under a MS jurisdiction [m tonnes]"
+    },
+    "formulas": {
+      "total_fuel_basis_t_per_day": "fuel / (time_at_sea / 24)",
+      "at_sea_estimate_t_per_day": "fuel * (co2 - co2_ports) / co2 / (time_at_sea / 24)"
+    },
+    "min_time_at_sea_h": 24,
+    "notes": [
+      "연료는 총량 한 열뿐이라 항해분은 CO2의 항만 내 비중으로 나눈 추정값이다.",
+      "EU 관련 항차만 보고된 자료라 선박의 연간 전체 소모량과 연 해상일은 알 수 없다. candidates는 해상 일평균 소모량 기준 후보 수다.",
+      "eu_fuel_t는 해당 선박들의 Total fuel consumption [m tonnes] 합이다."
+    ],
+    "inclusion_criterion": {
+      "basis": "deck/calc.mjs의 비율 분배 식(creditableRate, perShip, investorFlows)으로 풀 IRR이 required_irr 이상이 되는 최소 연간 연료 소모량을 이분법으로 구함",
+      "actual_saving_rate": 0.08,
+      "premises": {
+        "pool_ships": 5,
+        "capex_usd": 2000000,
+        "maturity_years": 10,
+        "required_irr": 0.06,
+        "bau": 0.01,
+        "uncertainty": 0.0166,
+        "valid_day_ratio": 0.753731343283582,
+        "ef": 3.151,
+        "eu_voyage_share": 0.4,
+        "eu_coverage": 0.5,
+        "fuel_price_krw": 1062286,
+        "eua_price_krw": 119780,
+        "charterer_share": 0.9,
+        "fee_rate": 0.02,
+        "reserve_rate": 0.05,
+        "investor_share": 0.85,
+        "reserve_target_ratio": 0.010615711252653927,
+        "usd_krw": 1326.2
+      },
+      "min_annual_fuel_t": 10490.05,
+      "min_t_per_day_by_sea_days": {
+        "300": 34.97,
+        "250": 41.96
+      }
+    },
+    "korean_register": {
+      "ships": 369,
+      "excluded": {
+        "zero_or_missing": 8,
+        "time_at_sea_lt_24h": 2
+      },
+      "included": 359,
+      "included_eu_fuel_t": 1012011.3,
+      "port_share_of_co2_median": 0.0338,
+      "at_sea_estimate": {
+        "t_per_day": {
+          "n": 359,
+          "q1": 16.88,
+          "median": 24.05,
+          "q3": 40.14
+        },
+        "at_or_above": [
+          {
+            "t_per_day": 20,
+            "ships": 229,
+            "eu_fuel_t": 826373.9
+          },
+          {
+            "t_per_day": 30,
+            "ships": 139,
+            "eu_fuel_t": 653833.64
+          },
+          {
+            "t_per_day": 40,
+            "ships": 90,
+            "eu_fuel_t": 549458.32
+          }
+        ],
+        "candidates": {
+          "at_300_sea_days": {
+            "t_per_day": 34.97,
+            "ships": 120,
+            "eu_fuel_t": 621080.3
+          },
+          "at_250_sea_days": {
+            "t_per_day": 41.96,
+            "ships": 83,
+            "eu_fuel_t": 519293.45
+          }
+        }
+      },
+      "total_fuel_basis": {
+        "t_per_day": {
+          "n": 359,
+          "q1": 17.74,
+          "median": 25.71,
+          "q3": 41.6
+        },
+        "at_or_above": [
+          {
+            "t_per_day": 20,
+            "ships": 249,
+            "eu_fuel_t": 864214.05
+          },
+          {
+            "t_per_day": 30,
+            "ships": 145,
+            "eu_fuel_t": 667050.29
+          },
+          {
+            "t_per_day": 40,
+            "ships": 97,
+            "eu_fuel_t": 563983.26
+          }
+        ],
+        "candidates": {
+          "at_300_sea_days": {
+            "t_per_day": 34.97,
+            "ships": 131,
+            "eu_fuel_t": 640195.56
+          },
+          "at_250_sea_days": {
+            "t_per_day": 41.96,
+            "ships": 86,
+            "eu_fuel_t": 525673.35
+          }
+        }
+      },
+      "ships_reported_eu_fuel_ge_min_annual": 14,
+      "by_ship_type_at_sea_estimate": {
+        "General cargo ship": {
+          "ships": 93,
+          "median_t_per_day": 15.98,
+          "ge_20": 29,
+          "ge_30": 0,
+          "ge_40": 0,
+          "candidates_at_300_sea_days": 0,
+          "candidates_at_250_sea_days": 0
+        },
+        "Bulk carrier": {
+          "ships": 53,
+          "median_t_per_day": 20.69,
+          "ge_20": 28,
+          "ge_30": 6,
+          "ge_40": 3,
+          "candidates_at_300_sea_days": 4,
+          "candidates_at_250_sea_days": 2
+        },
+        "Container ship": {
+          "ships": 48,
+          "median_t_per_day": 59.37,
+          "ge_20": 45,
+          "ge_30": 43,
+          "ge_40": 41,
+          "candidates_at_300_sea_days": 42,
+          "candidates_at_250_sea_days": 40
+        },
+        "Vehicle carrier": {
+          "ships": 48,
+          "median_t_per_day": 36.9,
+          "ge_20": 48,
+          "ge_30": 41,
+          "ge_40": 10,
+          "candidates_at_300_sea_days": 32,
+          "candidates_at_250_sea_days": 6
+        },
+        "Chemical tanker": {
+          "ships": 33,
+          "median_t_per_day": 19.45,
+          "ge_20": 15,
+          "ge_30": 3,
+          "ge_40": 1,
+          "candidates_at_300_sea_days": 1,
+          "candidates_at_250_sea_days": 1
+        },
+        "Oil tanker": {
+          "ships": 33,
+          "median_t_per_day": 28.8,
+          "ge_20": 25,
+          "ge_30": 15,
+          "ge_40": 8,
+          "candidates_at_300_sea_days": 12,
+          "candidates_at_250_sea_days": 7
+        },
+        "LNG carrier": {
+          "ships": 26,
+          "median_t_per_day": 55.51,
+          "ge_20": 24,
+          "ge_30": 24,
+          "ge_40": 24,
+          "candidates_at_300_sea_days": 24,
+          "candidates_at_250_sea_days": 24
+        },
+        "Gas carrier": {
+          "ships": 10,
+          "median_t_per_day": 31.44,
+          "ge_20": 9,
+          "ge_30": 5,
+          "ge_40": 2,
+          "candidates_at_300_sea_days": 4,
+          "candidates_at_250_sea_days": 2
+        },
+        "Other ship types": {
+          "ships": 9,
+          "median_t_per_day": 19.42,
+          "ge_20": 3,
+          "ge_30": 0,
+          "ge_40": 0,
+          "candidates_at_300_sea_days": 0,
+          "candidates_at_250_sea_days": 0
+        },
+        "Ro-ro ship": {
+          "ships": 3,
+          "median_t_per_day": 33.18,
+          "ge_20": 3,
+          "ge_30": 2,
+          "ge_40": 1,
+          "candidates_at_300_sea_days": 1,
+          "candidates_at_250_sea_days": 1
+        },
+        "Refrigerated cargo carrier": {
+          "ships": 3,
+          "median_t_per_day": 18.68,
+          "ge_20": 0,
+          "ge_30": 0,
+          "ge_40": 0,
+          "candidates_at_300_sea_days": 0,
+          "candidates_at_250_sea_days": 0
+        }
+      }
+    },
+    "all_verifiers": {
+      "ships": 17528,
+      "excluded": {
+        "zero_or_missing": 2115,
+        "time_at_sea_lt_24h": 46
+      },
+      "included": 15367,
+      "included_eu_fuel_t": 49081642.44,
+      "port_share_of_co2_median": 0.0461,
+      "at_sea_estimate": {
+        "t_per_day": {
+          "n": 15367,
+          "q1": 13.9,
+          "median": 21.22,
+          "q3": 32.72
+        },
+        "at_or_above": [
+          {
+            "t_per_day": 20,
+            "ships": 8406,
+            "eu_fuel_t": 40644716.85
+          },
+          {
+            "t_per_day": 30,
+            "ships": 4344,
+            "eu_fuel_t": 31892177.33
+          },
+          {
+            "t_per_day": 40,
+            "ships": 2803,
+            "eu_fuel_t": 26451254.91
+          }
+        ],
+        "candidates": {
+          "at_300_sea_days": {
+            "t_per_day": 34.97,
+            "ships": 3480,
+            "eu_fuel_t": 28983012.68
+          },
+          "at_250_sea_days": {
+            "t_per_day": 41.96,
+            "ships": 2600,
+            "eu_fuel_t": 25566486.31
+          }
+        }
+      },
+      "total_fuel_basis": {
+        "t_per_day": {
+          "n": 15367,
+          "q1": 15.03,
+          "median": 22.55,
+          "q3": 35.18
+        },
+        "at_or_above": [
+          {
+            "t_per_day": 20,
+            "ships": 9078,
+            "eu_fuel_t": 41857732.19
+          },
+          {
+            "t_per_day": 30,
+            "ships": 4842,
+            "eu_fuel_t": 33384783.61
+          },
+          {
+            "t_per_day": 40,
+            "ships": 3117,
+            "eu_fuel_t": 27649274.53
+          }
+        ],
+        "candidates": {
+          "at_300_sea_days": {
+            "t_per_day": 34.97,
+            "ships": 3882,
+            "eu_fuel_t": 30300019.81
+          },
+          "at_250_sea_days": {
+            "t_per_day": 41.96,
+            "ships": 2882,
+            "eu_fuel_t": 26709714.69
+          }
+        }
+      },
+      "ships_reported_eu_fuel_ge_min_annual": 1091,
+      "by_ship_type_at_sea_estimate": {
+        "Bulk carrier": {
+          "ships": 3723,
+          "median_t_per_day": 20.01,
+          "ge_20": 1868,
+          "ge_30": 280,
+          "ge_40": 60,
+          "candidates_at_300_sea_days": 159,
+          "candidates_at_250_sea_days": 39
+        },
+        "General cargo ship": {
+          "ships": 2918,
+          "median_t_per_day": 6.71,
+          "ge_20": 296,
+          "ge_30": 31,
+          "ge_40": 7,
+          "candidates_at_300_sea_days": 11,
+          "candidates_at_250_sea_days": 7
+        },
+        "Container ship": {
+          "ships": 2236,
+          "median_t_per_day": 52.15,
+          "ge_20": 1933,
+          "ge_30": 1537,
+          "ge_40": 1362,
+          "candidates_at_300_sea_days": 1465,
+          "candidates_at_250_sea_days": 1308
+        },
+        "Oil tanker": {
+          "ships": 1709,
+          "median_t_per_day": 28.98,
+          "ge_20": 1396,
+          "ge_30": 783,
+          "ge_40": 240,
+          "candidates_at_300_sea_days": 456,
+          "candidates_at_250_sea_days": 199
+        },
+        "Chemical tanker": {
+          "ships": 1494,
+          "median_t_per_day": 19.44,
+          "ge_20": 700,
+          "ge_30": 49,
+          "ge_40": 7,
+          "candidates_at_300_sea_days": 12,
+          "candidates_at_250_sea_days": 5
+        },
+        "Other ship types (Offshore)": {
+          "ships": 584,
+          "median_t_per_day": 7.54,
+          "ge_20": 88,
+          "ge_30": 49,
+          "ge_40": 35,
+          "candidates_at_300_sea_days": 43,
+          "candidates_at_250_sea_days": 34
+        },
+        "Vehicle carrier": {
+          "ships": 512,
+          "median_t_per_day": 32.72,
+          "ge_20": 483,
+          "ge_30": 335,
+          "ge_40": 72,
+          "candidates_at_300_sea_days": 193,
+          "candidates_at_250_sea_days": 38
+        },
+        "Ro-pax ship": {
+          "ships": 419,
+          "median_t_per_day": 53.02,
+          "ge_20": 365,
+          "ge_30": 312,
+          "ge_40": 281,
+          "candidates_at_300_sea_days": 298,
+          "candidates_at_250_sea_days": 269
+        },
+        "LNG carrier": {
+          "ships": 393,
+          "median_t_per_day": 65.0,
+          "ge_20": 381,
+          "ge_30": 374,
+          "ge_40": 370,
+          "candidates_at_300_sea_days": 373,
+          "candidates_at_250_sea_days": 366
+        },
+        "Gas carrier": {
+          "ships": 365,
+          "median_t_per_day": 23.11,
+          "ge_20": 235,
+          "ge_30": 105,
+          "ge_40": 40,
+          "candidates_at_300_sea_days": 76,
+          "candidates_at_250_sea_days": 28
+        },
+        "Other ship types": {
+          "ships": 361,
+          "median_t_per_day": 16.56,
+          "ge_20": 134,
+          "ge_30": 58,
+          "ge_40": 24,
+          "candidates_at_300_sea_days": 38,
+          "candidates_at_250_sea_days": 21
+        },
+        "Ro-ro ship": {
+          "ships": 239,
+          "median_t_per_day": 33.61,
+          "ge_20": 198,
+          "ge_30": 147,
+          "ge_40": 91,
+          "candidates_at_300_sea_days": 112,
+          "candidates_at_250_sea_days": 82
+        },
+        "Passenger ship (Cruise Passenger ship)": {
+          "ships": 205,
+          "median_t_per_day": 69.53,
+          "ge_20": 185,
+          "ge_30": 171,
+          "ge_40": 158,
+          "candidates_at_300_sea_days": 167,
+          "candidates_at_250_sea_days": 156
+        },
+        "Refrigerated cargo carrier": {
+          "ships": 111,
+          "median_t_per_day": 28.33,
+          "ge_20": 75,
+          "ge_30": 52,
+          "ge_40": 13,
+          "candidates_at_300_sea_days": 23,
+          "candidates_at_250_sea_days": 11
+        },
+        "Container/ro-ro cargo ship": {
+          "ships": 60,
+          "median_t_per_day": 43.06,
+          "ge_20": 56,
+          "ge_30": 54,
+          "ge_40": 39,
+          "candidates_at_300_sea_days": 49,
+          "candidates_at_250_sea_days": 34
+        },
+        "Passenger ship": {
+          "ships": 33,
+          "median_t_per_day": 14.97,
+          "ge_20": 9,
+          "ge_30": 7,
+          "ge_40": 4,
+          "candidates_at_300_sea_days": 5,
+          "candidates_at_250_sea_days": 3
+        },
+        "Combination carrier": {
+          "ships": 5,
+          "median_t_per_day": 23.53,
+          "ge_20": 4,
+          "ge_30": 0,
+          "ge_40": 0,
+          "candidates_at_300_sea_days": 0,
+          "candidates_at_250_sea_days": 0
+        }
+      }
+    }
   }
 }

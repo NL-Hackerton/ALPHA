@@ -41,6 +41,21 @@ interface OnchainRecord {
   generatedAt: string;
   steps: OnchainStep[];
   voyageCost: { feeLamports: number; computeUnits: number };
+  /** Scrubber pool (price-spread method); absent in records made before it existed. */
+  priceSpread?: {
+    poolId: string;
+    poolName: string;
+    spreadKrwPerTonne: number;
+    voyages: {
+      key: string;
+      eligibleFuelKg: number;
+      creditableFuelKg: number;
+      savingKrw: number;
+      payableKrw: number;
+      verify: OnchainStep;
+      settle: OnchainStep;
+    }[];
+  };
 }
 
 type Costs = Pick<E2eReport, "sessionCreateMs" | "sessionLamports" | "totalLamports" | "fullSessionLamports" | "voyage">;
@@ -122,6 +137,23 @@ function deployRegion(record: OnchainRecord, links: Record<string, string>): str
   ];
 }
 
+/** Table of the scrubber voyages, with a trailing blank line; nothing when the record has none. */
+function priceSpreadLines(record: OnchainRecord): string[] {
+  const spread = record.priceSpread;
+  if (spread === undefined) return [];
+  return [
+    `가격차 방식(스크러버) 풀 ${spread.poolName}의 항차는 다음과 같다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이고, 산정에 쓴 가격차는 ${integer(spread.spreadKrwPerTonne)}원/t이다.`,
+    "",
+    "| 항차 | 인정량(kg) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 서명 | 정산 서명 |",
+    "|---|---|---|---|---|---|---|",
+    ...spread.voyages.map(
+      (voyage) =>
+        `| ${voyage.key} | ${integer(voyage.creditableFuelKg)} | ${integer(voyage.payableKrw)} | ${integer(voyage.verify.computeUnits)} | ${integer(voyage.settle.computeUnits)} | ${signature(voyage.verify)} | ${signature(voyage.settle)} |`,
+    ),
+    "",
+  ];
+}
+
 function onchainRegion(record: OnchainRecord, costs: Costs | null): string[] {
   const step = (name: string): OnchainStep => {
     const found = record.steps.find((entry) => entry.step === name);
@@ -156,6 +188,7 @@ function onchainRegion(record: OnchainRecord, costs: Costs | null): string[] {
     ),
     `| 검증과 정산의 합 | | ${integer(record.voyageCost.feeLamports)} | ${integer(record.voyageCost.computeUnits)} | |`,
     "",
+    ...priceSpreadLines(record),
     "프로그램이 거절한 트랜잭션은 다음과 같다. 사전 시뮬레이션 없이 보내 서명이 체인에 남는다.",
     "",
     "| 상황 | 명령 | 오류 | 사유 | 서명 |",

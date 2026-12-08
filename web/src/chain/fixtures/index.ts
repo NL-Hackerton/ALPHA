@@ -13,6 +13,12 @@ import v9900038_1 from "./voyages/9900038-1.json" with { type: "json" };
 import v9900038_1_rows from "./voyages/9900038-1.rows.json" with { type: "json" };
 import v9900038_2 from "./voyages/9900038-2.json" with { type: "json" };
 import v9900038_2_rows from "./voyages/9900038-2.rows.json" with { type: "json" };
+import v9900041_1 from "./voyages/9900041-1.json" with { type: "json" };
+import v9900041_1_rows from "./voyages/9900041-1.rows.json" with { type: "json" };
+import v9900041_2 from "./voyages/9900041-2.json" with { type: "json" };
+import v9900041_2_rows from "./voyages/9900041-2.rows.json" with { type: "json" };
+import v9900041_3 from "./voyages/9900041-3.json" with { type: "json" };
+import v9900041_3_rows from "./voyages/9900041-3.rows.json" with { type: "json" };
 import expected from "./expected.json" with { type: "json" };
 import prices from "./prices.json" with { type: "json" };
 import vessels from "./vessels.json" with { type: "json" };
@@ -28,4 +34,7 @@ export const rawVoyages = {
   "9900026-3": { summary: v9900026_3, rows: v9900026_3_rows },
   "9900038-1": { summary: v9900038_1, rows: v9900038_1_rows },
   "9900038-2": { summary: v9900038_2, rows: v9900038_2_rows },
+  "9900041-1": { summary: v9900041_1, rows: v9900041_1_rows },
+  "9900041-2": { summary: v9900041_2, rows: v9900041_2_rows },
+  "9900041-3": { summary: v9900041_3, rows: v9900041_3_rows },
 };

@@ -13,6 +13,8 @@ import {
   HeaderMenuItem,
   HeaderName,
   HeaderNavigation,
+  MenuButton,
+  MenuItem,
   Modal,
   ProgressIndicator,
   ProgressStep,
@@ -28,9 +30,11 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode, type RefObject } from "react";
 import type { TxResult } from "@/chain/contract";
 import { count, shortAddress } from "@/lib/format";
-import { NAV_ITEMS } from "@/lib/labels";
+import { usePool } from "@/lib/data";
+import { METHOD_LABELS, NAV_ITEMS } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 import { carbonText, Progress } from "./basics";
+import { poolIsSpread } from "./voyage";
 import styles from "./ui.module.scss";
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -89,8 +93,10 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
     status,
     session,
     sessionExpired,
-    view,
     setView,
+    referencePools,
+    referencePool,
+    showReference,
     isReference,
     poolId,
     creating,
@@ -105,10 +111,21 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
   // Without a usable session nothing can be changed; starting one is then
   // the main action of every screen.
   const usable = session !== null && !sessionExpired;
+  const { pool } = usePool();
+  // Saving method of the pool on screen: known at once for a reference pool,
+  // from its vessels for a session pool.
+  const method = isReference
+    ? (referencePool?.method ?? null)
+    : pool
+      ? poolIsSpread(pool)
+        ? "priceSpread"
+        : "baseline"
+      : null;
   return (
     <Grid>
       <Column lg={16} md={8} sm={4}>
         <div className={styles.poolBar}>
+          <div className={styles.poolBarLead}>
           {/* Which pool is shown is unknown until the status answer arrives. */}
           {status ? (
             <Tag
@@ -131,16 +148,28 @@ function PoolBar({ launcher }: { launcher: RefObject<HTMLButtonElement | null> }
               {sessionExpired ? "세션 만료" : "세션 없음"}
             </Tag>
           ) : null}
-          {session && status?.referencePoolId ? (
-            <Button
-              kind="ghost"
-              size="sm"
-              onClick={() => setView(view === "mine" ? "reference" : "mine")}
-            >
-              {view === "mine" ? "기준 풀 보기" : "내 풀 보기"}
+          {method ? (
+            <Tag type="outline" size="md" className={styles.smHide}>
+              {METHOD_LABELS[method]}
+            </Tag>
+          ) : null}
+          {referencePools.length > (isReference ? 1 : 0) ? (
+            <MenuButton label="기준 풀 보기" kind="ghost" size="sm" menuAlignment="bottom-start">
+              {referencePools.map((pool) => (
+                <MenuItem
+                  key={pool.id}
+                  label={`${pool.name} · ${METHOD_LABELS[pool.method]}`}
+                  onClick={() => showReference(pool.id)}
+                />
+              ))}
+            </MenuButton>
+          ) : null}
+          {session && isReference ? (
+            <Button kind="ghost" size="sm" onClick={() => setView("mine")}>
+              내 풀 보기
             </Button>
           ) : null}
-          <span className={styles.poolBarSpacer} />
+          </div>
           {closed ? (
             <Tag type="red" size="md">
               {closed === "rpc_unavailable" ? "RPC 응답 없음" : "릴레이어 잔액 부족"}

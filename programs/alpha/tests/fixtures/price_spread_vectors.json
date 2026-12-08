@@ -1,0 +1,648 @@
+{
+  "note": "Inputs and the results of computePriceSpreadSavings (scripts/lib/savings.ts). tests/price_spread.rs requires the on-chain results to equal `expected`.",
+  "cases": [
+    {
+      "name": "normal",
+      "vessel": {
+        "min_hours_x10": 230,
+        "bau_bps": 500,
+        "uncertainty_bps": 100,
+        "charterer_share_bps": 8000
+      },
+      "vlsfo_price_krw_per_tonne": 1062286,
+      "hsfo_price_krw_per_tonne": 803677,
+      "noon_reports": [
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 3000,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2900,
+          "beaufort": 9
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 120,
+          "fuel_10kg": 1500,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2800,
+          "beaufort": 131
+        },
+        {
+          "speed_centikn": 0,
+          "hours_x10": 235,
+          "fuel_10kg": 3100,
+          "beaufort": 1
+        }
+      ],
+      "expected": {
+        "valid_days": 3,
+        "excluded_days": 2,
+        "excluded_reasons": {
+          "short_hours": 1,
+          "scrubber_off": 1
+        },
+        "day_status": [
+          "valid",
+          "valid",
+          "short_hours",
+          "scrubber_off",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 90000,
+        "creditable_saving_kg": 89100,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 18309577,
+        "ets_saving_krw": 0,
+        "payable_krw": 14647661,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 90825453,
+        "actual_cost_krw": 72330930
+      }
+    },
+    {
+      "name": "forty_segments_partly_off",
+      "vessel": {
+        "min_hours_x10": 230,
+        "bau_bps": 475,
+        "uncertainty_bps": 137,
+        "charterer_share_bps": 6500
+      },
+      "vlsfo_price_krw_per_tonne": 1062286,
+      "hsfo_price_krw_per_tonne": 803677,
+      "noon_reports": [
+        {
+          "speed_centikn": 1278,
+          "hours_x10": 239,
+          "fuel_10kg": 2631,
+          "beaufort": 7
+        },
+        {
+          "speed_centikn": 1316,
+          "hours_x10": 208,
+          "fuel_10kg": 3553,
+          "beaufort": 9
+        },
+        {
+          "speed_centikn": 1121,
+          "hours_x10": 244,
+          "fuel_10kg": 2485,
+          "beaufort": 11
+        },
+        {
+          "speed_centikn": 1279,
+          "hours_x10": 242,
+          "fuel_10kg": 3517,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1286,
+          "hours_x10": 237,
+          "fuel_10kg": 3598,
+          "beaufort": 6
+        },
+        {
+          "speed_centikn": 1161,
+          "hours_x10": 238,
+          "fuel_10kg": 2940,
+          "beaufort": 128
+        },
+        {
+          "speed_centikn": 1327,
+          "hours_x10": 245,
+          "fuel_10kg": 2478,
+          "beaufort": 8
+        },
+        {
+          "speed_centikn": 1478,
+          "hours_x10": 240,
+          "fuel_10kg": 2636,
+          "beaufort": 10
+        },
+        {
+          "speed_centikn": 1517,
+          "hours_x10": 241,
+          "fuel_10kg": 2585,
+          "beaufort": 0
+        },
+        {
+          "speed_centikn": 1186,
+          "hours_x10": 239,
+          "fuel_10kg": 2497,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1510,
+          "hours_x10": 246,
+          "fuel_10kg": 2783,
+          "beaufort": 8
+        },
+        {
+          "speed_centikn": 1267,
+          "hours_x10": 231,
+          "fuel_10kg": 3229,
+          "beaufort": 138
+        },
+        {
+          "speed_centikn": 1453,
+          "hours_x10": 156,
+          "fuel_10kg": 2881,
+          "beaufort": 11
+        },
+        {
+          "speed_centikn": 1290,
+          "hours_x10": 241,
+          "fuel_10kg": 3185,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1230,
+          "hours_x10": 237,
+          "fuel_10kg": 3099,
+          "beaufort": 129
+        },
+        {
+          "speed_centikn": 1501,
+          "hours_x10": 172,
+          "fuel_10kg": 3469,
+          "beaufort": 6
+        },
+        {
+          "speed_centikn": 1340,
+          "hours_x10": 248,
+          "fuel_10kg": 3477,
+          "beaufort": 7
+        },
+        {
+          "speed_centikn": 1419,
+          "hours_x10": 239,
+          "fuel_10kg": 3400,
+          "beaufort": 10
+        },
+        {
+          "speed_centikn": 1253,
+          "hours_x10": 107,
+          "fuel_10kg": 2895,
+          "beaufort": 137
+        },
+        {
+          "speed_centikn": 1207,
+          "hours_x10": 241,
+          "fuel_10kg": 3309,
+          "beaufort": 129
+        },
+        {
+          "speed_centikn": 1137,
+          "hours_x10": 241,
+          "fuel_10kg": 2425,
+          "beaufort": 7
+        },
+        {
+          "speed_centikn": 1126,
+          "hours_x10": 242,
+          "fuel_10kg": 3235,
+          "beaufort": 5
+        },
+        {
+          "speed_centikn": 1422,
+          "hours_x10": 237,
+          "fuel_10kg": 2971,
+          "beaufort": 3
+        },
+        {
+          "speed_centikn": 1217,
+          "hours_x10": 231,
+          "fuel_10kg": 2777,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1577,
+          "hours_x10": 240,
+          "fuel_10kg": 2427,
+          "beaufort": 6
+        },
+        {
+          "speed_centikn": 1309,
+          "hours_x10": 240,
+          "fuel_10kg": 2534,
+          "beaufort": 10
+        },
+        {
+          "speed_centikn": 1162,
+          "hours_x10": 247,
+          "fuel_10kg": 3412,
+          "beaufort": 130
+        },
+        {
+          "speed_centikn": 1553,
+          "hours_x10": 81,
+          "fuel_10kg": 2860,
+          "beaufort": 7
+        },
+        {
+          "speed_centikn": 1126,
+          "hours_x10": 248,
+          "fuel_10kg": 3538,
+          "beaufort": 12
+        },
+        {
+          "speed_centikn": 1188,
+          "hours_x10": 139,
+          "fuel_10kg": 2478,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1202,
+          "hours_x10": 247,
+          "fuel_10kg": 3578,
+          "beaufort": 3
+        },
+        {
+          "speed_centikn": 1230,
+          "hours_x10": 249,
+          "fuel_10kg": 2619,
+          "beaufort": 3
+        },
+        {
+          "speed_centikn": 1260,
+          "hours_x10": 233,
+          "fuel_10kg": 2647,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1336,
+          "hours_x10": 239,
+          "fuel_10kg": 2743,
+          "beaufort": 133
+        },
+        {
+          "speed_centikn": 1425,
+          "hours_x10": 242,
+          "fuel_10kg": 2932,
+          "beaufort": 4
+        },
+        {
+          "speed_centikn": 1114,
+          "hours_x10": 232,
+          "fuel_10kg": 3532,
+          "beaufort": 6
+        },
+        {
+          "speed_centikn": 1202,
+          "hours_x10": 247,
+          "fuel_10kg": 2630,
+          "beaufort": 1
+        },
+        {
+          "speed_centikn": 1480,
+          "hours_x10": 245,
+          "fuel_10kg": 3480,
+          "beaufort": 134
+        },
+        {
+          "speed_centikn": 1530,
+          "hours_x10": 202,
+          "fuel_10kg": 3190,
+          "beaufort": 8
+        },
+        {
+          "speed_centikn": 1148,
+          "hours_x10": 244,
+          "fuel_10kg": 3057,
+          "beaufort": 4
+        }
+      ],
+      "expected": {
+        "valid_days": 26,
+        "excluded_days": 14,
+        "excluded_reasons": {
+          "short_hours": 7,
+          "scrubber_off": 7
+        },
+        "day_status": [
+          "valid",
+          "short_hours",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "short_hours",
+          "valid",
+          "scrubber_off",
+          "short_hours",
+          "valid",
+          "valid",
+          "short_hours",
+          "scrubber_off",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "short_hours",
+          "valid",
+          "short_hours",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "valid",
+          "valid",
+          "valid",
+          "scrubber_off",
+          "short_hours",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 761740,
+        "creditable_saving_kg": 751304,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 156384273,
+        "ets_saving_krw": 0,
+        "payable_krw": 101649777,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 770749415,
+        "actual_cost_krw": 612192917
+      }
+    },
+    {
+      "name": "scrubber_off_throughout",
+      "vessel": {
+        "min_hours_x10": 230,
+        "bau_bps": 500,
+        "uncertainty_bps": 100,
+        "charterer_share_bps": 8000
+      },
+      "vlsfo_price_krw_per_tonne": 1062286,
+      "hsfo_price_krw_per_tonne": 803677,
+      "noon_reports": [
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 3000,
+          "beaufort": 130
+        },
+        {
+          "speed_centikn": 1280,
+          "hours_x10": 240,
+          "fuel_10kg": 2950,
+          "beaufort": 128
+        },
+        {
+          "speed_centikn": 1310,
+          "hours_x10": 236,
+          "fuel_10kg": 2990,
+          "beaufort": 140
+        }
+      ],
+      "expected": {
+        "valid_days": 0,
+        "excluded_days": 3,
+        "excluded_reasons": {
+          "short_hours": 0,
+          "scrubber_off": 3
+        },
+        "day_status": [
+          "scrubber_off",
+          "scrubber_off",
+          "scrubber_off"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 0,
+        "creditable_saving_kg": 0,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 0,
+        "ets_saving_krw": 0,
+        "payable_krw": 0,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 803677,
+        "substitute_cost_krw": 0,
+        "actual_cost_krw": 0
+      }
+    },
+    {
+      "name": "inverted_spread",
+      "vessel": {
+        "min_hours_x10": 230,
+        "bau_bps": 500,
+        "uncertainty_bps": 100,
+        "charterer_share_bps": 8000
+      },
+      "vlsfo_price_krw_per_tonne": 803677,
+      "hsfo_price_krw_per_tonne": 1062286,
+      "noon_reports": [
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 3000,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2900,
+          "beaufort": 9
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 120,
+          "fuel_10kg": 1500,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2800,
+          "beaufort": 131
+        },
+        {
+          "speed_centikn": 0,
+          "hours_x10": 235,
+          "fuel_10kg": 3100,
+          "beaufort": 1
+        }
+      ],
+      "expected": {
+        "valid_days": 3,
+        "excluded_days": 2,
+        "excluded_reasons": {
+          "short_hours": 1,
+          "scrubber_off": 1
+        },
+        "day_status": [
+          "valid",
+          "valid",
+          "short_hours",
+          "scrubber_off",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 90000,
+        "creditable_saving_kg": 89100,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 0,
+        "ets_saving_krw": 0,
+        "payable_krw": 0,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 803677,
+        "eua_price_krw_per_tonne": 1062286,
+        "substitute_cost_krw": 68714383,
+        "actual_cost_krw": 95605740
+      }
+    },
+    {
+      "name": "break_even_edge",
+      "vessel": {
+        "min_hours_x10": 230,
+        "bau_bps": 500,
+        "uncertainty_bps": 100,
+        "charterer_share_bps": 8000
+      },
+      "vlsfo_price_krw_per_tonne": 1062286,
+      "hsfo_price_krw_per_tonne": 1009171,
+      "noon_reports": [
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 3000,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2900,
+          "beaufort": 9
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 120,
+          "fuel_10kg": 1500,
+          "beaufort": 2
+        },
+        {
+          "speed_centikn": 1300,
+          "hours_x10": 240,
+          "fuel_10kg": 2800,
+          "beaufort": 131
+        },
+        {
+          "speed_centikn": 0,
+          "hours_x10": 235,
+          "fuel_10kg": 3100,
+          "beaufort": 1
+        }
+      ],
+      "expected": {
+        "valid_days": 3,
+        "excluded_days": 2,
+        "excluded_reasons": {
+          "short_hours": 1,
+          "scrubber_off": 1
+        },
+        "day_status": [
+          "valid",
+          "valid",
+          "short_hours",
+          "scrubber_off",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 90000,
+        "creditable_saving_kg": 89100,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 62,
+        "ets_saving_krw": 0,
+        "payable_krw": 49,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 1062286,
+        "eua_price_krw_per_tonne": 1009171,
+        "substitute_cost_krw": 90825453,
+        "actual_cost_krw": 90825390
+      }
+    },
+    {
+      "name": "rounding_small_amounts",
+      "vessel": {
+        "min_hours_x10": 0,
+        "bau_bps": 1,
+        "uncertainty_bps": 9999,
+        "charterer_share_bps": 3333
+      },
+      "vlsfo_price_krw_per_tonne": 999983,
+      "hsfo_price_krw_per_tonne": 7,
+      "noon_reports": [
+        {
+          "speed_centikn": 1,
+          "hours_x10": 1,
+          "fuel_10kg": 1,
+          "beaufort": 0
+        },
+        {
+          "speed_centikn": 1,
+          "hours_x10": 255,
+          "fuel_10kg": 65535,
+          "beaufort": 12
+        },
+        {
+          "speed_centikn": 1,
+          "hours_x10": 0,
+          "fuel_10kg": 7,
+          "beaufort": 5
+        }
+      ],
+      "expected": {
+        "valid_days": 3,
+        "excluded_days": 0,
+        "excluded_reasons": {
+          "short_hours": 0,
+          "scrubber_off": 0
+        },
+        "day_status": [
+          "valid",
+          "valid",
+          "valid"
+        ],
+        "baseline_fuel_kg": 0,
+        "adjusted_baseline_kg": 0,
+        "actual_fuel_kg": 655430,
+        "creditable_saving_kg": 65,
+        "avoided_co2_kg": 0,
+        "fuel_saving_krw": 65534,
+        "ets_saving_krw": 0,
+        "payable_krw": 21842,
+        "emission_factor_x1000": 0,
+        "fuel_price_krw_per_tonne": 999983,
+        "eua_price_krw_per_tonne": 7,
+        "substitute_cost_krw": 655353315,
+        "actual_cost_krw": 4588
+      }
+    }
+  ]
+}

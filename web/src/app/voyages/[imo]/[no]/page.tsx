@@ -8,7 +8,6 @@ import {
   BlockHead,
   Cell,
   NoteTag,
-  PendingTag,
   TAB_SCROLL,
   ui,
   VoyageTag,
@@ -16,10 +15,10 @@ import {
 import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/gate";
 import { PublicCompare } from "@/components/mrv";
 import {
-  BaselineChart,
-  BaselineFacts,
+  factsTitle,
+  MethodFacts,
   NoonTable,
-  noSaving,
+  NoSavingTag,
   PlainList,
   SavingsResult,
   vesselOf,
@@ -64,7 +63,7 @@ function Body({ pool, imo, no }: { pool: PoolView; imo: number; no: number }) {
         <Tabs>
           <TabList aria-label="항차 자료" {...TAB_SCROLL}>
             <Tab>운항보고</Tab>
-            <Tab>기준선 계수</Tab>
+            <Tab>{factsTitle(voyage)}</Tab>
             <Tab>공개값 대조</Tab>
             <Tab>서명 기록</Tab>
           </TabList>
@@ -74,10 +73,7 @@ function Body({ pool, imo, no }: { pool: PoolView; imo: number; no: number }) {
             </TabPanel>
             <TabPanel>
               <Tile>
-                <div className={ui.stack}>
-                  <BaselineChart vessel={vessel} voyage={voyage} />
-                  <BaselineFacts vessel={vessel} voyage={voyage} />
-                </div>
+                <MethodFacts vessel={vessel} voyage={voyage} />
               </Tile>
             </TabPanel>
             <TabPanel>
@@ -134,7 +130,7 @@ export default function VoyagePage() {
           <>
             <NoteTag>모의 데이터</NoteTag>
             <VoyageTag status={voyage.status} />
-            {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+            <NoSavingTag voyage={voyage} />
           </>
         ) : null;
       }}

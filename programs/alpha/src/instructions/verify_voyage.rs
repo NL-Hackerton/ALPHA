@@ -57,32 +57,50 @@ pub fn handle_verify_voyage(
         return Ok(());
     }
 
-    require!(fuel_price_krw_per_tonne > 0, AlphaError::InvalidPrice);
-
     let baseline = vessel.baseline[voyage.loading_condition as usize];
-    let totals = math::voyage_totals(
-        &baseline,
-        &DayFilter {
-            max_beaufort: vessel.max_beaufort,
-            min_hours_x10: vessel.min_hours_x10,
-        },
-        &voyage.noon_reports,
-    )
-    .ok_or(AlphaError::MathOverflow)?;
-    let result = math::compute_saving(
-        totals.baseline_fuel_kg,
-        totals.actual_fuel_kg,
-        &SavingParams {
-            bau_bps: vessel.bau_bps,
-            uncertainty_bps: vessel.uncertainty_bps,
-            charterer_share_bps: vessel.charterer_share_bps,
-            fuel_grade: voyage.fuel_grade,
-            eu_coverage_bps: voyage.eu_coverage_bps,
+    let (totals, result) = if vessel.uses_price_spread() {
+        // Here `fuel_price_krw_per_tonne` is the low-sulphur (VLSFO) price
+        // and `eua_price_krw_per_tonne` the high-sulphur (HSFO) price. Any
+        // pair is accepted: a closed or inverted spread yields zero.
+        let totals = math::price_spread_totals(vessel.min_hours_x10, &voyage.noon_reports)
+            .ok_or(AlphaError::MathOverflow)?;
+        let result = math::compute_price_spread_saving(
+            totals.actual_fuel_kg,
+            vessel.bau_bps,
+            vessel.uncertainty_bps,
+            vessel.charterer_share_bps,
             fuel_price_krw_per_tonne,
             eua_price_krw_per_tonne,
-        },
-    )
-    .ok_or(AlphaError::MathOverflow)?;
+        )
+        .ok_or(AlphaError::MathOverflow)?;
+        (totals, result)
+    } else {
+        require!(fuel_price_krw_per_tonne > 0, AlphaError::InvalidPrice);
+        let totals = math::voyage_totals(
+            &baseline,
+            &DayFilter {
+                max_beaufort: vessel.max_beaufort,
+                min_hours_x10: vessel.min_hours_x10,
+            },
+            &voyage.noon_reports,
+        )
+        .ok_or(AlphaError::MathOverflow)?;
+        let result = math::compute_saving(
+            totals.baseline_fuel_kg,
+            totals.actual_fuel_kg,
+            &SavingParams {
+                bau_bps: vessel.bau_bps,
+                uncertainty_bps: vessel.uncertainty_bps,
+                charterer_share_bps: vessel.charterer_share_bps,
+                fuel_grade: voyage.fuel_grade,
+                eu_coverage_bps: voyage.eu_coverage_bps,
+                fuel_price_krw_per_tonne,
+                eua_price_krw_per_tonne,
+            },
+        )
+        .ok_or(AlphaError::MathOverflow)?;
+        (totals, result)
+    };
 
     voyage.status = VoyageStatus::Verified;
     voyage.valid_days = totals.valid_days;
@@ -100,14 +118,18 @@ pub fn handle_verify_voyage(
     voyage.eua_price_krw_per_tonne = eua_price_krw_per_tonne;
     voyage.price_date = price_date;
 
-    vessel.saved_fuel_kg = vessel
-        .saved_fuel_kg
-        .checked_add(result.creditable_saving_kg)
-        .ok_or(AlphaError::MathOverflow)?;
-    vessel.avoided_co2_kg = vessel
-        .avoided_co2_kg
-        .checked_add(result.avoided_co2_kg)
-        .ok_or(AlphaError::MathOverflow)?;
+    // A scrubber saves money, not fuel or CO2: the vessel's saved-fuel and
+    // avoided-CO2 totals count baseline method voyages only.
+    if !vessel.uses_price_spread() {
+        vessel.saved_fuel_kg = vessel
+            .saved_fuel_kg
+            .checked_add(result.creditable_saving_kg)
+            .ok_or(AlphaError::MathOverflow)?;
+        vessel.avoided_co2_kg = vessel
+            .avoided_co2_kg
+            .checked_add(result.avoided_co2_kg)
+            .ok_or(AlphaError::MathOverflow)?;
+    }
 
     emit!(VoyageVerified {
         vessel: vessel.key(),

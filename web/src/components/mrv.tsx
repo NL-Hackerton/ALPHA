@@ -77,7 +77,7 @@ export function PublicCompare({ pool, vessel }: { pool: PoolView; vessel: Vessel
   const bulk = mrv.bulk_carriers;
   const rows: [string, string, { q1: number; median: number; q3: number }, number][] = [
     ["연료 (t)", tonnesCell(fuelKg), bulk.fuel_t, 1],
-    ["CO₂ (tCO₂)", factor === null ? DASH : tonnesCell(fuelKg * factor), bulk.co2_t, 1],
+    ["CO₂ (tCO₂)", factor ? tonnesCell(fuelKg * factor) : DASH, bulk.co2_t, 1],
     ["해상 체류 시간 (h)", fixed(hoursAtSea, 1), bulk.time_at_sea_h, 1],
     [
       "거리당 연료 (kg/NM)",

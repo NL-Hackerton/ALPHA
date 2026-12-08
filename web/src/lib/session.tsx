@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -11,13 +12,16 @@ import {
   type ReactNode,
 } from "react";
 import useSWR, { mutate } from "swr";
-import type { ServiceStatus, SessionInfo, TxResult } from "@/chain/contract";
+import type { ReferencePool, ServiceStatus, SessionInfo, TxResult } from "@/chain/contract";
 import { ApiError, getJson, postJson } from "@/lib/api";
 import { noteConfirmed, refreshAll } from "@/lib/refresh";
 import { newInvestorKeypair, saveInvestorKeypair } from "@/lib/wallet";
 
 const SESSION_STORAGE = "alpha.session";
 const VIEW_STORAGE = "alpha.view";
+const REFERENCE_STORAGE = "alpha.reference";
+// A link may name the reference pool to open: /?pool=<id>.
+const POOL_PARAM = "pool";
 const CHANGE_EVENT = "alpha:storage";
 // Longest delay a timer accepts.
 const MAX_TIMER_MS = 2_147_483_647;
@@ -49,6 +53,11 @@ interface SessionContextValue {
   session: StoredSession | null;
   view: View;
   setView(view: View): void;
+  // Read-only pools every visitor can look at; the chosen one is shown while
+  // the view is "reference".
+  referencePools: ReferencePool[];
+  referencePool: ReferencePool | null;
+  showReference(id: string): void;
   // Pool shown on every screen; null until the status answer arrives or when
   // neither a session nor a reference pool exists.
   poolId: string | null;
@@ -144,7 +153,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [rawSession, status]);
 
-  const referencePoolId = status?.referencePoolId ?? null;
+  const rawReference = useStored(REFERENCE_STORAGE);
+  const referencePools = useMemo(() => status?.referencePools ?? [], [status]);
+  const referencePool =
+    referencePools.find((pool) => pool.id === rawReference) ?? referencePools[0] ?? null;
+  const referencePoolId = referencePool?.id ?? null;
   const view: View =
     session && (rawView !== "reference" || !referencePoolId) ? "mine" : "reference";
   const poolId = view === "mine" && session ? session.poolId : referencePoolId;
@@ -156,6 +169,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     session !== null && grant !== undefined && (grant.poolId !== session.poolId || lapsed);
 
   const setView = useCallback((next: View) => store(VIEW_STORAGE, next), []);
+
+  const showReference = useCallback((id: string) => {
+    store(REFERENCE_STORAGE, id);
+    store(VIEW_STORAGE, "reference");
+  }, []);
+
+  // The address is read once, when the pools are known; after that the
+  // visitor's own choice stands.
+  const addressRead = useRef(false);
+  useEffect(() => {
+    if (addressRead.current || referencePools.length === 0) return;
+    addressRead.current = true;
+    const id = new URLSearchParams(window.location.search).get(POOL_PARAM);
+    if (id && referencePools.some((pool) => pool.id === id)) showReference(id);
+  }, [referencePools, showReference]);
 
   const recheckSession = useCallback(() => {
     if (grantKey) void mutate(grantKey);
@@ -221,6 +249,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       view,
       setView,
+      referencePools,
+      referencePool,
+      showReference,
       poolId,
       isReference,
       sessionExpired,
@@ -248,6 +279,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       view,
       setView,
+      referencePools,
+      referencePool,
+      showReference,
       poolId,
       isReference,
       sessionExpired,

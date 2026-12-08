@@ -1,0 +1,150 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900041-1",
+  "imo": 9900041,
+  "vessel_name": "ALPHA RAON (MOCK)",
+  "voyage_no": 1,
+  "loading_condition": "laden",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "BRPDM",
+      "name": "Ponta da Madeira"
+    },
+    "port_of_arrival": {
+      "locode": "NLRTM",
+      "name": "Rotterdam"
+    },
+    "departure_utc": "2026-08-02T09:00Z",
+    "arrival_utc": "2026-08-16T05:48Z",
+    "distance_travelled_nm": 4140,
+    "time_spent_at_sea_hours": 332.8,
+    "cargo_carried_tonnes": 171000,
+    "cargo_description": "Iron ore in bulk",
+    "transport_work_tonne_nm": 707940000,
+    "fuel_consumed": [
+      {
+        "fuel_type": "HFO",
+        "consumed_tonnes": 557.93,
+        "emission_factor_tco2_per_tonne": 3.114,
+        "scope_ko": "스크러버 가동 구간의 주기관 추진용 고유황유 소모량이다."
+      }
+    ],
+    "co2_emitted_tonnes": 1737.394
+  },
+  "mock_generation": {
+    "scenario": "full_operation",
+    "service_speed_kn": 12.4,
+    "scrubber_off": [],
+    "note_ko": "전 구간에서 스크러버를 가동해 고유황유를 쓴 만선 항차다."
+  },
+  "report_file": "9900041-1.csv",
+  "program_input": {
+    "voyage_no": 1,
+    "loading_condition": 0,
+    "departure_port": "BRPDM",
+    "arrival_port": "NLRTM",
+    "departure_ts": 1785661200,
+    "arrival_ts": 1786859280,
+    "distance_nm_x10": 41400,
+    "hours_at_sea_x10": 3328,
+    "cargo_tonnes": 171000,
+    "fuel_grade": "HFO",
+    "fuel_consumed_kg": 557930,
+    "eu_coverage_bps": 5000,
+    "report_hash": "6eaabb3998503c27e1a11a481ba6e129e78bf0831b61b76ea4f084afcd71fb89",
+    "noon_reports": [
+      {
+        "speed_centikn": 1250,
+        "hours_x10": 30,
+        "fuel_10kg": 495,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1255,
+        "hours_x10": 240,
+        "fuel_10kg": 4104,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1274,
+        "hours_x10": 240,
+        "fuel_10kg": 4398,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1250,
+        "hours_x10": 240,
+        "fuel_10kg": 4150,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1265,
+        "hours_x10": 240,
+        "fuel_10kg": 4241,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1267,
+        "hours_x10": 240,
+        "fuel_10kg": 4177,
+        "beaufort": 5
+      },
+      {
+        "speed_centikn": 1255,
+        "hours_x10": 240,
+        "fuel_10kg": 3972,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1194,
+        "hours_x10": 240,
+        "fuel_10kg": 3357,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1227,
+        "hours_x10": 240,
+        "fuel_10kg": 3855,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1219,
+        "hours_x10": 240,
+        "fuel_10kg": 3882,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1265,
+        "hours_x10": 240,
+        "fuel_10kg": 4246,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1298,
+        "hours_x10": 240,
+        "fuel_10kg": 4642,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1233,
+        "hours_x10": 240,
+        "fuel_10kg": 3873,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1193,
+        "hours_x10": 240,
+        "fuel_10kg": 3636,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1215,
+        "hours_x10": 178,
+        "fuel_10kg": 2765,
+        "beaufort": 2
+      }
+    ]
+  }
+}

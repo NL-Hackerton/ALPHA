@@ -9,7 +9,6 @@ import {
   Field,
   Fields,
   NoteTag,
-  PendingTag,
   ui,
   VoyageTag,
 } from "@/components/basics";
@@ -17,7 +16,7 @@ import { Screen, ScreenLink, TableSkeleton, TileSkeleton } from "@/components/ga
 import { byInstruction, TxTable } from "@/components/TxTable";
 import { TxAction } from "@/components/TxAction";
 import {
-  noSaving,
+  NoSavingTag,
   PlainList,
   SavingsResult,
   vesselOf,
@@ -67,7 +66,7 @@ function Body({ pool }: { pool: PoolView }) {
               <div className={ui.blockHead}>
                 <h2 className={ui.blockTitle}>{voyageTitle(pool, voyage)}</h2>
                 <VoyageTag status={voyage.status} />
-                {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+                <NoSavingTag voyage={voyage} />
               </div>
               <div className={ui.stack}>
                 <Fields>

@@ -16,15 +16,21 @@ import {
   round,
   toCsv,
   toProgramUnits,
+  toScrubberCsv,
+  toScrubberProgramUnits,
   type ReportRow,
+  type ScrubberReportRow,
 } from "./lib/format.ts";
 import { Prng } from "./lib/prng.ts";
 import {
   EMISSION_FACTOR_X1000,
+  DEVICE_KIND_SCRUBBER,
   LOADING_CONDITION_INDEX,
+  computePriceSpreadSavings,
   computeSavings,
   type FuelGrade,
   type LoadingCondition,
+  type PriceSpreadPrices,
   type Prices,
 } from "./lib/savings.ts";
 
@@ -351,6 +357,126 @@ const VESSELS: VesselSpec[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Scrubber vessel (price-spread method)
+// ---------------------------------------------------------------------------
+
+// Equivalence correction between the high-sulphur fuel burnt and the
+// low-sulphur fuel it replaced: 1 − (40.5 / 41.0) × (1 − 0.03) = 4.2%, the
+// lower heating value ratio of HFO to LFO (EU defaults) and the upper end of
+// the extra consumption of driving the scrubber. [assumption, data/README.md 8]
+const SCRUBBER_EQUIVALENCE_BPS = 420;
+/** Metering error of the fuel mass flow meter. [assumption, data/README.md 8] */
+const SCRUBBER_METERING_ERROR_BPS = 100;
+// Share of the price-spread benefit the charterer pays over. There is no
+// standard practice; 50:50 is one of the terms seen. [assumption, data/README.md 8]
+const SCRUBBER_CHARTERER_SHARE_BPS = 5000;
+
+interface ScrubberVoyageSpec {
+  voyage_no: number;
+  loading_condition: LoadingCondition;
+  from: PortRef;
+  to: PortRef;
+  departure_utc: string;
+  distance_nm: number;
+  service_speed_kn: number;
+  cargo_tonnes: number;
+  cargo_description: string;
+  eu_coverage_bps: number;
+  scenario: "full_operation" | "partial_operation" | "scrubber_fault";
+  note_ko: string;
+  /** Day indices (0 = departure day) on which the scrubber did not run, with the reason. */
+  scrubber_off: { from_day: number; to_day: number; reason_ko: string }[];
+  /** Every segment idle (scrubber fault). */
+  all_off: boolean;
+}
+
+const SCRUBBER_PORTS = {
+  BRPDM: { locode: "BRPDM", name: "Ponta da Madeira" },
+  ZASDB: { locode: "ZASDB", name: "Saldanha Bay" },
+} satisfies Record<string, PortRef>;
+
+// The on-chain pool name is limited to 32 bytes, which the "(모의)" mark
+// would exceed; the mark is carried by the display name.
+const SCRUBBER_POOL = { name: "부산 스크러버 리스 1호", display_name_ko: "부산 스크러버 리스 1호(모의)" };
+
+const SCRUBBER_VESSEL = {
+  imo: 9900041,
+  name: "ALPHA RAON (MOCK)",
+  name_ko: "알파 라온(모의)",
+  size_class: "Capesize",
+  dwt: 180_000,
+  built_year: 2016,
+  device_kind: "scrubber",
+  device_ko: "배기가스 세정장치(스크러버)",
+  device_capex_krw: 3_970_000_000,
+  device_capex_note_ko:
+    "[가정] 케이프사이즈 벌크선의 스크러버 개조 설치비를 300만 달러로 잡고 1달러 1,326.20원으로 환산해 천만 원 단위로 내린 값이다. 공개 문헌의 개조 비용이 MR 탱커 약 250만 달러, VLCC 400만~450만 달러이므로 그 사이 크기의 선박에 맞춰 고른 시연용 값이며 실제 리스 계약의 금액이 아니다(research/domain-scrubber.md 표 1).",
+  retrofit_completed: "2026-04-17",
+  fuel_grade: "HFO" as FuelGrade,
+  fuel_grade_note_ko:
+    "[가정] 스크러버 가동 구간에서는 ISO 8217 RMG 380 등급의 고유황유(HSFO)를 쓰고, 미가동 구간에서는 규제 적합유(VLSFO)로 바꾼다. 항차의 연료 등급은 주 연료인 HFO로 적는다.",
+  noise_rel_std: 0.03,
+  truth: {
+    laden: { fuel_t_at_13kn: 46.0, n: 3.0, speed_min_kn: 10.5, speed_max_kn: 14.0 },
+    ballast: { fuel_t_at_13kn: 39.5, n: 2.9, speed_min_kn: 11.0, speed_max_kn: 14.5 },
+  } satisfies Record<LoadingCondition, TrueCurve>,
+  voyages: [
+    {
+      voyage_no: 1,
+      loading_condition: "laden",
+      from: SCRUBBER_PORTS.BRPDM,
+      to: PORTS.NLRTM,
+      departure_utc: "2026-08-02T09:00Z",
+      distance_nm: 4_140,
+      service_speed_kn: 12.4,
+      cargo_tonnes: 171_000,
+      cargo_description: "Iron ore in bulk",
+      eu_coverage_bps: 5000,
+      scenario: "full_operation",
+      note_ko: "전 구간에서 스크러버를 가동해 고유황유를 쓴 만선 항차다.",
+      scrubber_off: [],
+      all_off: false,
+    },
+    {
+      voyage_no: 2,
+      loading_condition: "ballast",
+      from: PORTS.NLRTM,
+      to: SCRUBBER_PORTS.ZASDB,
+      departure_utc: "2026-08-20T14:00Z",
+      distance_nm: 6_180,
+      service_speed_kn: 13.0,
+      cargo_tonnes: 0,
+      cargo_description: "None (ballast passage)",
+      eu_coverage_bps: 5000,
+      scenario: "partial_operation",
+      note_ko:
+        "출항 직후 개방형 세정수 배출이 금지된 항만·연안 구간과 항해 중 세정수 펌프 정비 기간에 스크러버를 세우고 규제 적합유를 쓴 공선 항차다.",
+      scrubber_off: [
+        { from_day: 0, to_day: 2, reason_ko: "개방형 세정수 배출이 금지된 항만·연안 해역 통과 [가정]" },
+        { from_day: 10, to_day: 12, reason_ko: "세정수 펌프 정비 [가정]" },
+      ],
+      all_off: false,
+    },
+    {
+      voyage_no: 3,
+      loading_condition: "laden",
+      from: SCRUBBER_PORTS.ZASDB,
+      to: PORTS.NLRTM,
+      departure_utc: "2026-09-14T07:30Z",
+      distance_nm: 6_180,
+      service_speed_kn: 12.2,
+      cargo_tonnes: 168_500,
+      cargo_description: "Iron ore in bulk",
+      eu_coverage_bps: 5000,
+      scenario: "scrubber_fault",
+      note_ko: "스크러버 고장으로 전 구간에서 규제 적합유를 쓴 항차다. 가격차 이익이 없어 지급액이 0이다.",
+      scrubber_off: [],
+      all_off: true,
+    },
+  ] satisfies ScrubberVoyageSpec[],
+};
+
+// ---------------------------------------------------------------------------
 // Synthesis
 // ---------------------------------------------------------------------------
 
@@ -538,6 +664,68 @@ function generateVoyage(spec: VesselSpec, voyage: VoyageSpec, curve: OnChainCurv
   return { rows, departure_ms: departure, arrival_ms: arrival };
 }
 
+interface GeneratedScrubberVoyage {
+  rows: ScrubberReportRow[];
+  departure_ms: number;
+  arrival_ms: number;
+}
+
+/**
+ * Voyage of the scrubber vessel: noon reports at 12:00 UTC until the route
+ * distance is covered. A scrubber does not change consumption, so daily fuel
+ * follows the speed-fuel law with weather and noise only; what varies is
+ * whether the scrubber ran in the segment.
+ */
+function generateScrubberVoyage(voyage: ScrubberVoyageSpec): GeneratedScrubberVoyage {
+  const spec = SCRUBBER_VESSEL;
+  const rng = new Prng(`${SEED}/scrubber/${spec.imo}/${voyage.voyage_no}`);
+  const truth = spec.truth[voyage.loading_condition];
+  const departure = parseUtc(voyage.departure_utc);
+  const rows: ScrubberReportRow[] = [];
+  let periodStart = departure;
+  let noon = Math.floor(departure / DAY_MS) * DAY_MS + 12 * HOUR_MS;
+  if (noon <= departure) noon += DAY_MS;
+  let remaining = voyage.distance_nm;
+  let beaufort: number | undefined;
+  let arrival = 0;
+
+  for (let day = 0; arrival === 0; day++) {
+    beaufort = nextBeaufort(rng, beaufort, 8);
+    const weatherLoss = beaufort >= 8 ? 1.2 : beaufort === 7 ? 0.6 : 0;
+    const speed = clamp(voyage.service_speed_kn + 0.25 * rng.normal() - weatherLoss, truth.speed_min_kn, truth.speed_max_kn);
+    let hours = round((noon - periodStart) / HOUR_MS, 1);
+    let distance = speed * hours;
+    let reportAt = noon;
+    if (distance >= remaining) {
+      hours = round(remaining / speed, 1);
+      distance = remaining;
+      arrival = periodStart + Math.round(hours * 10) * (HOUR_MS / 10);
+      reportAt = arrival;
+      if (hours < 2 || hours >= MIN_HOURS_X10 / 10) {
+        throw new Error(`voyage ${spec.imo}-${voyage.voyage_no}: arrival day of ${hours} h; adjust the route distance`);
+      }
+    }
+    const fuel =
+      trueFuelTonnesPerDay(truth, speed) * (hours / 24) * weatherFactor(beaufort) * (1 + spec.noise_rel_std * rng.normal());
+    const idle = voyage.all_off || voyage.scrubber_off.some((span) => day >= span.from_day && day <= span.to_day);
+    const row = { ...makeRow(isoMinute(reportAt), speed, hours, beaufort, fuel, distance), scrubber_on: !idle };
+    rows.push(row);
+    remaining -= row.distance_nm;
+    periodStart = noon;
+    noon += DAY_MS;
+  }
+
+  for (const span of voyage.scrubber_off) {
+    if (span.from_day < 0 || span.to_day >= rows.length) {
+      throw new Error(`voyage ${spec.imo}-${voyage.voyage_no}: idle span ${span.from_day}-${span.to_day} is outside the voyage`);
+    }
+  }
+  if (rows.length > MAX_NOON_REPORTS) {
+    throw new Error(`voyage ${spec.imo}-${voyage.voyage_no}: ${rows.length} noon reports exceed ${MAX_NOON_REPORTS}`);
+  }
+  return { rows, departure_ms: departure, arrival_ms: arrival };
+}
+
 // ---------------------------------------------------------------------------
 // Prices
 // ---------------------------------------------------------------------------
@@ -606,6 +794,18 @@ function buildPrices() {
       LFO: toKrw(80100n, usdKrwCents),
       HFO: toKrw(60600n, usdKrwCents),
     },
+    // Low-sulphur minus high-sulphur price, for display. verify_voyage of a
+    // scrubber vessel takes the two prices themselves (LFO as the fuel price,
+    // HFO in the allowance price argument). (801 − 606) USD/t × 1,326.20 KRW/USD.
+    price_spread: {
+      low_sulphur: "LFO",
+      high_sulphur: "HFO",
+      usd_per_tonne: 195,
+      basis_ko: "싱가포르 VLSFO와 HSFO의 2026-12 월중 평균 가격 차이",
+      range_note_ko:
+        "가격차는 고정값이 아니다. 2020년 이후 톤당 67.5달러(2020-11)에서 420.5달러(2022-05) 사이를 움직였다(research/domain-scrubber.md 3절).",
+    },
+    price_spread_krw_per_tonne: toKrw(19500n, usdKrwCents),
   };
 }
 
@@ -625,6 +825,150 @@ function writeJson(relativePath: string, value: unknown): void {
 
 function utf8Length(text: string): number {
   return Buffer.byteLength(text, "utf8");
+}
+
+/** Writes the scrubber vessel's voyage files and returns its vessels.json and expected.json entries. */
+function buildScrubber(spreadPrices: PriceSpreadPrices, priceDate: number): { vessel: unknown; expected: unknown[] } {
+  const spec = SCRUBBER_VESSEL;
+  if (imoChecksumValid(spec.imo)) throw new Error(`IMO ${spec.imo} has a valid check digit; mock numbers must not`);
+  if (utf8Length(spec.name) > 32 || utf8Length(spec.name_ko) > 32) throw new Error(`name of ${spec.imo} exceeds 32 bytes`);
+  if (utf8Length(SCRUBBER_POOL.name) > 32) throw new Error("scrubber pool name exceeds 32 bytes");
+
+  const params = {
+    min_hours_x10: MIN_HOURS_X10,
+    bau_bps: SCRUBBER_EQUIVALENCE_BPS,
+    uncertainty_bps: SCRUBBER_METERING_ERROR_BPS,
+    charterer_share_bps: SCRUBBER_CHARTERER_SHARE_BPS,
+  };
+  const voyageKeys: string[] = [];
+  const expected: unknown[] = [];
+
+  for (const voyage of spec.voyages) {
+    const key = `${spec.imo}-${voyage.voyage_no}`;
+    voyageKeys.push(key);
+    const generated = generateScrubberVoyage(voyage);
+    const csv = toScrubberCsv(generated.rows);
+    writeText(`voyages/${key}.csv`, csv);
+
+    const noonReports = generated.rows.map(toScrubberProgramUnits);
+    const fuelConsumedKg = noonReports.reduce((sum, r) => sum + r.fuel_10kg * 10, 0);
+    const hoursAtSeaX10 = noonReports.reduce((sum, r) => sum + r.hours_x10, 0);
+    const distanceNmX10 = generated.rows.reduce((sum, r) => sum + Math.round(r.distance_nm * 10), 0);
+    if (generated.arrival_ms - generated.departure_ms !== hoursAtSeaX10 * (HOUR_MS / 10)) {
+      throw new Error(`voyage ${key}: hours at sea differ from arrival − departure`);
+    }
+    // High-sulphur fuel is burnt only while the scrubber runs; the rest is compliant fuel.
+    const highSulphurKg = noonReports.reduce((sum, r, i) => sum + (generated.rows[i].scrubber_on ? r.fuel_10kg * 10 : 0), 0);
+    const byGrade: [FuelGrade, number][] = [
+      ["HFO", highSulphurKg],
+      ["LFO", fuelConsumedKg - highSulphurKg],
+    ];
+    const co2Kg = byGrade.reduce((sum, [grade, kg]) => sum + Math.floor((kg * EMISSION_FACTOR_X1000[grade]) / 1000), 0);
+
+    writeJson(`voyages/${key}.json`, {
+      mock: true,
+      mock_notice_ko: "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+      key,
+      imo: spec.imo,
+      vessel_name: spec.name,
+      voyage_no: voyage.voyage_no,
+      loading_condition: voyage.loading_condition,
+      eu_coverage_bps: voyage.eu_coverage_bps,
+      eu_mrv: {
+        port_of_departure: voyage.from,
+        port_of_arrival: voyage.to,
+        departure_utc: isoMinute(generated.departure_ms),
+        arrival_utc: isoMinute(generated.arrival_ms),
+        distance_travelled_nm: distanceNmX10 / 10,
+        time_spent_at_sea_hours: hoursAtSeaX10 / 10,
+        cargo_carried_tonnes: voyage.cargo_tonnes,
+        cargo_description: voyage.cargo_description,
+        transport_work_tonne_nm: Math.round((distanceNmX10 * voyage.cargo_tonnes) / 10),
+        fuel_consumed: byGrade
+          .filter(([, kg]) => kg > 0)
+          .map(([grade, kg]) => ({
+            fuel_type: grade,
+            consumed_tonnes: kg / 1000,
+            emission_factor_tco2_per_tonne: EMISSION_FACTOR_X1000[grade] / 1000,
+            scope_ko:
+              grade === "HFO"
+                ? "스크러버 가동 구간의 주기관 추진용 고유황유 소모량이다."
+                : "스크러버 미가동 구간의 주기관 추진용 규제 적합유 소모량이다.",
+          })),
+        co2_emitted_tonnes: co2Kg / 1000,
+      },
+      mock_generation: {
+        scenario: voyage.scenario,
+        service_speed_kn: voyage.service_speed_kn,
+        scrubber_off: voyage.all_off
+          ? [{ from_day: 0, to_day: generated.rows.length - 1, reason_ko: "스크러버 고장 [가정]" }]
+          : voyage.scrubber_off,
+        note_ko: voyage.note_ko,
+      },
+      report_file: `${key}.csv`,
+      program_input: {
+        voyage_no: voyage.voyage_no,
+        loading_condition: LOADING_CONDITION_INDEX[voyage.loading_condition],
+        departure_port: voyage.from.locode,
+        arrival_port: voyage.to.locode,
+        departure_ts: generated.departure_ms / 1000,
+        arrival_ts: generated.arrival_ms / 1000,
+        distance_nm_x10: distanceNmX10,
+        hours_at_sea_x10: hoursAtSeaX10,
+        cargo_tonnes: voyage.cargo_tonnes,
+        fuel_grade: spec.fuel_grade,
+        fuel_consumed_kg: fuelConsumedKg,
+        eu_coverage_bps: voyage.eu_coverage_bps,
+        report_hash: createHash("sha256").update(csv).digest("hex"),
+        noon_reports: noonReports,
+      },
+    });
+
+    expected.push({
+      key,
+      imo: spec.imo,
+      voyage_no: voyage.voyage_no,
+      loading_condition: voyage.loading_condition,
+      scenario: voyage.scenario,
+      price_date: priceDate,
+      result: computePriceSpreadSavings(params, noonReports, spreadPrices),
+    });
+  }
+
+  return {
+    vessel: {
+      mock: true,
+      imo: spec.imo,
+      name: spec.name,
+      name_ko: spec.name_ko,
+      ship_type: "Bulk carrier",
+      size_class: spec.size_class,
+      dwt: spec.dwt,
+      built_year: spec.built_year,
+      device_kind: spec.device_kind,
+      device_kind_code: DEVICE_KIND_SCRUBBER,
+      device_ko: spec.device_ko,
+      method: "price_spread",
+      device_capex_krw: spec.device_capex_krw,
+      device_capex_note_ko: spec.device_capex_note_ko,
+      retrofit_completed: spec.retrofit_completed,
+      fuel_grade: spec.fuel_grade,
+      fuel_grade_note_ko: spec.fuel_grade_note_ko,
+      roles: ROLES,
+      min_hours_x10: MIN_HOURS_X10,
+      // bau_bps and uncertainty_bps carry the two coefficients of the price-spread method.
+      bau_bps: SCRUBBER_EQUIVALENCE_BPS,
+      bau_note_ko:
+        "[가정] 등가 보정 계수 4.2%. 고유황유와 저유황유의 저위발열량 비(40.5 ÷ 41.0)와 스크러버 구동에 드는 추가 소모(상단 3%)를 합친 값이다.",
+      uncertainty_bps: SCRUBBER_METERING_ERROR_BPS,
+      uncertainty_note_ko: "[가정] 연료 유량계의 계량 오차 계수 1%.",
+      charterer_share_bps: SCRUBBER_CHARTERER_SHARE_BPS,
+      charterer_share_note_ko:
+        "[가정] 가격차 이익 가운데 용선자가 지급하는 비율 50%. 표준 관행은 없고 50:50은 공개 발언으로 확인되는 조건 가운데 하나다.",
+      voyages: voyageKeys,
+    },
+    expected,
+  };
 }
 
 function main(): void {
@@ -829,6 +1173,14 @@ function main(): void {
     });
   }
 
+  const scrubber = buildScrubber(
+    {
+      vlsfo_price_krw_per_tonne: prices.fuel_price_krw_per_tonne.LFO,
+      hsfo_price_krw_per_tonne: prices.fuel_price_krw_per_tonne.HFO,
+    },
+    prices.price_date,
+  );
+
   writeJson("vessels.json", {
     mock: true,
     mock_notice_ko: "모의 데이터다. 선명과 IMO 번호는 실제 선박과 겹치지 않게 만든 값이며 IMO 번호는 체크 디지트가 맞지 않는다.",
@@ -838,6 +1190,13 @@ function main(): void {
     },
     loading_conditions: CONDITIONS,
     vessels: vesselsOut,
+    // The scrubber pool is kept apart from `pool` and `vessels`: it is a
+    // second pool with its own vessel, settled by the price-spread method.
+    price_spread_pool: {
+      ...SCRUBBER_POOL,
+      device_capex_total_krw: SCRUBBER_VESSEL.device_capex_krw,
+      vessels: [scrubber.vessel],
+    },
   });
   writeJson("prices.json", prices);
   writeJson("expected.json", {
@@ -845,9 +1204,15 @@ function main(): void {
     note_ko: "scripts/lib/savings.ts의 computeSavings가 각 항차에 대해 낸 결과다. 프로그램의 verify_voyage 결과와 같아야 한다.",
     price_date: prices.price_date,
     voyages: expectedOut,
+    price_spread_note_ko:
+      "scripts/lib/savings.ts의 computePriceSpreadSavings가 스크러버 선박의 각 항차에 대해 낸 결과다. 가격 인자는 prices.json의 fuel_price_krw_per_tonne.LFO(저유황유)와 HFO(고유황유)다.",
+    price_spread_voyages: scrubber.expected,
   });
 
-  console.log(`wrote ${vesselsOut.length} vessels and ${expectedOut.length} voyages to ${DATA_DIR}`);
+  console.log(
+    `wrote ${vesselsOut.length} vessels and ${expectedOut.length} voyages, ` +
+      `1 scrubber vessel and ${scrubber.expected.length} voyages to ${DATA_DIR}`,
+  );
 }
 
 main();

@@ -1,0 +1,182 @@
+[
+  {
+    "date_utc": "2026-08-21T12:00Z",
+    "distance_nm": 282,
+    "hours": 22,
+    "speed_kn": 12.82,
+    "beaufort": 3,
+    "me_fuel_t": 35.67,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-08-22T12:00Z",
+    "distance_nm": 324.5,
+    "hours": 24,
+    "speed_kn": 13.52,
+    "beaufort": 4,
+    "me_fuel_t": 44.94,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-08-23T12:00Z",
+    "distance_nm": 311.8,
+    "hours": 24,
+    "speed_kn": 12.99,
+    "beaufort": 4,
+    "me_fuel_t": 38.76,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-08-24T12:00Z",
+    "distance_nm": 315.5,
+    "hours": 24,
+    "speed_kn": 13.15,
+    "beaufort": 4,
+    "me_fuel_t": 40.68,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-25T12:00Z",
+    "distance_nm": 313.5,
+    "hours": 24,
+    "speed_kn": 13.06,
+    "beaufort": 4,
+    "me_fuel_t": 40.66,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-26T12:00Z",
+    "distance_nm": 300.8,
+    "hours": 24,
+    "speed_kn": 12.53,
+    "beaufort": 3,
+    "me_fuel_t": 36.89,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-27T12:00Z",
+    "distance_nm": 309.8,
+    "hours": 24,
+    "speed_kn": 12.91,
+    "beaufort": 3,
+    "me_fuel_t": 39.37,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-28T12:00Z",
+    "distance_nm": 307.8,
+    "hours": 24,
+    "speed_kn": 12.83,
+    "beaufort": 2,
+    "me_fuel_t": 38.16,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-29T12:00Z",
+    "distance_nm": 307.3,
+    "hours": 24,
+    "speed_kn": 12.8,
+    "beaufort": 2,
+    "me_fuel_t": 35.18,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-30T12:00Z",
+    "distance_nm": 304,
+    "hours": 24,
+    "speed_kn": 12.67,
+    "beaufort": 2,
+    "me_fuel_t": 33.9,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-08-31T12:00Z",
+    "distance_nm": 320.4,
+    "hours": 24,
+    "speed_kn": 13.35,
+    "beaufort": 2,
+    "me_fuel_t": 42.17,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-09-01T12:00Z",
+    "distance_nm": 320.5,
+    "hours": 24,
+    "speed_kn": 13.35,
+    "beaufort": 3,
+    "me_fuel_t": 41.66,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-09-02T12:00Z",
+    "distance_nm": 309.8,
+    "hours": 24,
+    "speed_kn": 12.91,
+    "beaufort": 3,
+    "me_fuel_t": 39.85,
+    "scrubber_on": false
+  },
+  {
+    "date_utc": "2026-09-03T12:00Z",
+    "distance_nm": 315.2,
+    "hours": 24,
+    "speed_kn": 13.13,
+    "beaufort": 2,
+    "me_fuel_t": 41.92,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-04T12:00Z",
+    "distance_nm": 318.5,
+    "hours": 24,
+    "speed_kn": 13.27,
+    "beaufort": 2,
+    "me_fuel_t": 40.97,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-05T12:00Z",
+    "distance_nm": 321.8,
+    "hours": 24,
+    "speed_kn": 13.41,
+    "beaufort": 2,
+    "me_fuel_t": 44.02,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-06T12:00Z",
+    "distance_nm": 314,
+    "hours": 24,
+    "speed_kn": 13.08,
+    "beaufort": 2,
+    "me_fuel_t": 38.93,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-07T12:00Z",
+    "distance_nm": 307.5,
+    "hours": 24,
+    "speed_kn": 12.81,
+    "beaufort": 2,
+    "me_fuel_t": 38.2,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-08T12:00Z",
+    "distance_nm": 321,
+    "hours": 24,
+    "speed_kn": 13.38,
+    "beaufort": 2,
+    "me_fuel_t": 43.74,
+    "scrubber_on": true
+  },
+  {
+    "date_utc": "2026-09-09T07:06Z",
+    "distance_nm": 254.3,
+    "hours": 19.1,
+    "speed_kn": 13.31,
+    "beaufort": 2,
+    "me_fuel_t": 34.9,
+    "scrubber_on": true
+  }
+]

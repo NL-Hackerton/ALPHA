@@ -125,7 +125,7 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 | `pool` | `pubkey` | 32 |  |
 | `imo` | `u32` | 4 |  |
 | `name` | `string` | 36 | 길이 4바이트 + 최대 32바이트 |
-| `device_kind` | `u8` | 1 | 설비 분류 코드(프로그램은 해석하지 않는다) |
+| `device_kind` | `u8` | 1 | 설비 분류 코드. 3 = 스크러버이고 이 값이면 가격차 방식으로 산정한다(4.2절). 그 밖의 값은 기준선 방식이며 프로그램이 뜻을 해석하지 않는다 |
 | `owner` | `pubkey` | 32 |  |
 | `charterer` | `pubkey` | 32 |  |
 | `data_provider` | `pubkey` | 32 |  |
@@ -133,13 +133,13 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 | `baseline` | `[BaselineCurve; 2]` | 164 | [0] 만선, [1] 공선 |
 | `max_beaufort` | `u8` | 1 |  |
 | `min_hours_x10` | `u8` | 1 |  |
-| `bau_bps` | `u16` | 2 |  |
-| `uncertainty_bps` | `u16` | 2 |  |
+| `bau_bps` | `u16` | 2 | 기준선 방식: 개조가 없어도 일어났을 개선분. 가격차 방식: 등가 보정 계수(발열량 차이와 스크러버 구동 소모) |
+| `uncertainty_bps` | `u16` | 2 | 기준선 방식: 기준선 불확도 보수 계수. 가격차 방식: 계량 오차 보수 계수 |
 | `protocol_hash` | `[u8; 32]` | 32 | Schedule II 문서 SHA-256 |
 | `charterer_share_bps` | `u16` | 2 |  |
 | `voyage_count` | `u32` | 4 |  |
-| `saved_fuel_kg` | `u64` | 8 | 검증된 `creditable_saving_kg` 누계 |
-| `avoided_co2_kg` | `u64` | 8 |  |
+| `saved_fuel_kg` | `u64` | 8 | 검증된 `creditable_saving_kg` 누계. 가격차 방식 항차는 더하지 않는다 |
+| `avoided_co2_kg` | `u64` | 8 | 가격차 방식 항차는 더하지 않는다 |
 | `settled_krw` | `u64` | 8 | 정산된 `payable_krw` 누계 |
 | `bump` | `u8` | 1 |  |
 
@@ -168,8 +168,8 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 | `excluded_days` | `u8` | 1 |  |
 | `baseline_fuel_kg` | `u64` | 8 |  |
 | `adjusted_baseline_kg` | `u64` | 8 |  |
-| `actual_fuel_kg` | `u64` | 8 | 필터를 통과한 날의 소모량 합 |
-| `creditable_saving_kg` | `u64` | 8 |  |
+| `actual_fuel_kg` | `u64` | 8 | 필터를 통과한 날의 소모량 합. 가격차 방식: 대상 소모량 Q(스크러버가 가동된 유효 구간의 고유황유 소모량 합) |
+| `creditable_saving_kg` | `u64` | 8 | 기준선 방식: 인정 절감 연료량. 가격차 방식: 계량 오차를 뺀 인정 대상 소모량(절감 연료가 아니다. 화면은 방식에 따라 라벨을 바꿔 읽는다) |
 | `avoided_co2_kg` | `u64` | 8 |  |
 | `fuel_saving_krw` | `u64` | 8 |  |
 | `ets_saving_krw` | `u64` | 8 |  |
@@ -208,7 +208,7 @@ Anchor 계정이며 앞 8바이트가 판별자다. 필드는 표의 순서대�
 ### 보조 형
 
 - `BaselineCurve`(struct, 82바이트): `min_speed_centikn: u16`, `step_centikn: u16`, `fuel_kg_per_day: [u32; 16]`, `fit_a_micro: u64`, `fit_n_milli: u16`, `fit_r2_bps: u16`, `baseline_days: u16`
-- `NoonReport`(struct, 6바이트): `speed_centikn: u16`, `hours_x10: u8`, `fuel_10kg: u16`, `beaufort: u8`
+- `NoonReport`(struct, 6바이트): `speed_centikn: u16`, `hours_x10: u8`, `fuel_10kg: u16`, `beaufort: u8`. `beaufort`의 최상위 비트(0x80)는 "스크러버 미가동" 표시다. 스크러버 선박(`device_kind = 3`)의 운항보고에만 쓸 수 있고 아래 7비트가 보퍼트 값(0~12)이다
 - `PoolStatus`(enum, 1바이트): Subscribing = 0, Active = 1, Closed = 2
 - `VoyageStatus`(enum, 1바이트): Submitted = 0, Verified = 1, Settled = 2, Rejected = 3
 - `FuelGrade`(enum, 1바이트): Hfo = 0, Lfo = 1, MdoMgo = 2, Lng = 3
@@ -265,7 +265,7 @@ Pool, 분배 명부 민트, 금고 세 개를 만든다. 분배 명부 민트는
 
 ### 3.3 `register_vessel`
 
-선박, 설비, 기준선 곡선 두 벌(`baseline[0]` = 만선, `baseline[1]` = 공선), 필터, 역할 키를 등록한다. 풀이 Subscribing이 아니면 `PoolNotOpen`. 곡선마다 `step_centikn > 0`, 마지막 격자 속력이 u16 범위 이내, `fuel_kg_per_day`가 순증가(같은 값도 거절)가 아니면 `InvalidBaselineCurve`, `fit_r2_bps ≤ 8000`이면 `BaselineFitTooWeak`. `max_beaufort > 12`, bps 값이 10000 초과면 `InvalidParameter`. `device_kind`는 프로그램이 해석하지 않는 분류 코드다. 이벤트 `VesselRegistered`.
+선박, 설비, 기준선 곡선 두 벌(`baseline[0]` = 만선, `baseline[1]` = 공선), 필터, 역할 키를 등록한다. 풀이 Subscribing이 아니면 `PoolNotOpen`. 곡선마다 `step_centikn > 0`, 마지막 격자 속력이 u16 범위 이내, `fuel_kg_per_day`가 순증가(같은 값도 거절)가 아니면 `InvalidBaselineCurve`, `fit_r2_bps ≤ 8000`이면 `BaselineFitTooWeak`. `max_beaufort > 12`, bps 값이 10000 초과면 `InvalidParameter`. `device_kind`는 프로그램이 해석하지 않는 분류 코드다. 이벤트 `VesselRegistered`. `device_kind = 3`(스크러버)이면 가격차 방식 선박으로 등록된다. 이때 `baseline` 두 벌은 인자 자리만 채우며(0으로 채운다) 곡선 검사와 `fit_r2_bps` 검사를 하지 않는다. `max_beaufort`도 쓰이지 않고, `min_hours_x10`, `bau_bps`(등가 보정 계수), `uncertainty_bps`(계량 오차 계수), `charterer_share_bps`만 산정에 쓰인다.
 
 - 인자: `args: RegisterVesselArgs`
 
@@ -338,7 +338,7 @@ Investor 계정과 명부 단위 ATA를 만든다(둘 다 이미 있으면 `elig
 
 ### 3.7 `submit_voyage`
 
-항차 요약과 noon report를 기록한다. 검사: 서명자 = `vessel.data_provider`(`UnauthorizedProvider`), `voyage_no = vessel.voyage_count + 1`(`InvalidVoyageNumber`), noon report 1~40개(`InvalidReportCount`), `arrival_ts > departure_ts`(`InvalidTimeRange`), `eu_coverage_bps ∈ {0, 5000, 10000}`(`InvalidCoverage`), `beaufort ≤ 12`(`InvalidBeaufort`), `|Σ fuel_10kg × 10 − fuel_consumed_kg| × 100 ≤ fuel_consumed_kg` 그리고 `|Σ hours_x10 − hours_at_sea_x10| × 100 ≤ hours_at_sea_x10`(`ReportMismatch`). `report_hash`는 원본 운항보고 파일의 SHA-256이다. `departure_port`, `arrival_port`는 UN/LOCODE 5글자 ASCII다. 이벤트 `VoyageSubmitted`.
+항차 요약과 noon report를 기록한다. 검사: 서명자 = `vessel.data_provider`(`UnauthorizedProvider`), `voyage_no = vessel.voyage_count + 1`(`InvalidVoyageNumber`), noon report 1~40개(`InvalidReportCount`), `arrival_ts > departure_ts`(`InvalidTimeRange`), `eu_coverage_bps ∈ {0, 5000, 10000}`(`InvalidCoverage`), `beaufort ≤ 12`(`InvalidBeaufort`), `|Σ fuel_10kg × 10 − fuel_consumed_kg| × 100 ≤ fuel_consumed_kg` 그리고 `|Σ hours_x10 − hours_at_sea_x10| × 100 ≤ hours_at_sea_x10`(`ReportMismatch`). `report_hash`는 원본 운항보고 파일의 SHA-256이다. `departure_port`, `arrival_port`는 UN/LOCODE 5글자 ASCII다. 이벤트 `VoyageSubmitted`. 스크러버 선박은 구간별로 `beaufort`에 0x80을 더해 "스크러버 미가동"을 표시할 수 있고 보퍼트 검사는 아래 7비트에 적용한다. 기준선 방식 선박의 운항보고에 이 비트가 있으면 값이 12를 넘으므로 `InvalidBeaufort`로 거절된다. 합계 검증에는 미가동 구간의 연료와 시간도 포함된다.
 
 - 인자: `args: SubmitVoyageArgs`
 
@@ -352,7 +352,7 @@ Investor 계정과 명부 단위 ATA를 만든다(둘 다 이미 있으면 `elig
 
 ### 3.8 `verify_voyage`
 
-서명자 = `vessel.verifier`(`UnauthorizedVerifier`), 항차 상태 Submitted(`InvalidVoyageStatus`). `approve = false`면 Rejected와 `reason_code`를 저장하고 `VoyageRejected`를 낸다(가격 인자는 쓰지 않는다). `approve = true`면 4절의 식으로 산정해 Voyage에 저장하고 Verified로 바꾸며 `vessel.saved_fuel_kg`, `vessel.avoided_co2_kg` 누계를 올리고 `VoyageVerified`를 낸다. `fuel_price_krw_per_tonne`가 0이면 `InvalidPrice`. `price_date`는 가격 기준일 `YYYYMMDD` 정수이며 프로그램은 저장만 한다. `reason_code`는 승인 때도 저장된다(보통 0).
+서명자 = `vessel.verifier`(`UnauthorizedVerifier`), 항차 상태 Submitted(`InvalidVoyageStatus`). `approve = false`면 Rejected와 `reason_code`를 저장하고 `VoyageRejected`를 낸다(가격 인자는 쓰지 않는다). `approve = true`면 4절의 식으로 산정해 Voyage에 저장하고 Verified로 바꾸며 `vessel.saved_fuel_kg`, `vessel.avoided_co2_kg` 누계를 올리고 `VoyageVerified`를 낸다. `fuel_price_krw_per_tonne`가 0이면 `InvalidPrice`. `price_date`는 가격 기준일 `YYYYMMDD` 정수이며 프로그램은 저장만 한다. `reason_code`는 승인 때도 저장된다(보통 0). 스크러버 선박의 항차는 4.2절의 가격차 방식으로 산정한다. 이때 `fuel_price_krw_per_tonne` 인자는 저유황유(VLSFO) 가격, `eua_price_krw_per_tonne` 인자는 고유황유(HSFO) 가격으로 해석하고 둘 다 항차에 기록한다. 값에 제한이 없으며 가격차가 없거나 뒤집히면 지급액이 0이다. 인자의 개수와 형은 방식과 무관하게 같다.
 
 - 인자: `approve: bool`, `reason_code: u16`, `fuel_price_krw_per_tonne: u64`, `eua_price_krw_per_tonne: u64`, `price_date: u32`
 
@@ -498,6 +498,75 @@ payable_krw          = floor( (fuel_saving_krw + ets_saving_krw) × charterer_sh
 
 테스트 `programs/alpha/tests/data_crosscheck.rs`가 `data/vessels.json`의 선박을 모두 등록하고 `data/voyages/*.json`의 `program_input`을 그대로 `submit_voyage`에 넣은 뒤 `data/expected.json`의 가격으로 `verify_voyage`를 호출해, Voyage 계정의 `valid_days`, `excluded_days`, `baseline_fuel_kg`, `adjusted_baseline_kg`, `actual_fuel_kg`, `creditable_saving_kg`, `avoided_co2_kg`, `fuel_saving_krw`, `ets_saving_krw`, `payable_krw`, `emission_factor_x1000`이 기대값과 같은지 항차마다 비교한다. 데이터 파일을 바꾸면 이 테스트가 참조 구현(`scripts/lib/savings.ts`)과 프로그램의 차이를 잡는다. 항차를 더하려면 `vessels.json`의 `voyages` 목록, `voyages/<키>.json`, `expected.json`에 같은 키로 넣으면 된다.
 
+### 4.2 가격차 방식(스크러버)
+
+`vessel.device_kind = 3`인 선박의 항차에 적용한다. 스크러버는 연료를 줄이지 않고 값싼 고유황유(HSFO)를 쓸 수 있게 하는 설비다. 절감액은 같은 일을 저유황유(VLSFO)로 했을 때의 연료비(대체 연료비)에서 스크러버 가동 중 실제로 쓴 고유황유의 연료비(실제 연료비)를 뺀 값이다. 소모량에 가격차를 그대로 곱하면 발열량 차이와 스크러버 구동 소모만큼 과대 계상되므로, 대체 연료비 쪽에 등가 보정 계수를 적용한다. 구현은 `math.rs`의 `price_spread_totals`, `compute_price_spread_saving`이고 참조 구현은 `scripts/lib/savings.ts`의 `computePriceSpreadSavings`다. 방식 구분에 새 계정 필드나 새 인자를 쓰지 않으므로 계정 레이아웃, 명령의 계정 순서와 인자, IDL의 형은 기준선 방식과 같다.
+
+`verify_voyage` 인자의 해석: `fuel_price_krw_per_tonne` = VLSFO 가격, `eua_price_krw_per_tonne` = HSFO 가격(둘 다 원/t). 두 값 모두 같은 이름의 Voyage 필드에 기록된다. 어떤 값이든 받으며(0 포함) 가격차가 없거나 뒤집히면 절감액이 0이다.
+
+운항보고 구간(noon report)마다 다음 순서로 제외 여부를 정한다. 풍력 필터와 속력 범위 필터는 적용하지 않는다.
+
+```
+hours_x10 < vessel.min_hours_x10        항해 시간 부족
+beaufort & 0x80 ≠ 0                     스크러버 미가동(규제 적합유를 태운 구간이라 가격차 이익이 없다)
+```
+
+통과한 구간 k와 그 뒤 식. 모든 중간값은 `u128`, 나눗셈은 내림이고 각 줄은 한 번만 내림한다. 곱셈을 모두 한 뒤 나눈다.
+
+```
+Q (actual_fuel_kg)   = Σ_k fuel_10kg_k × 10
+대체 연료비(원)        = floor( Q × fuel_price_krw_per_tonne × (10000 − bau_bps) / 10_000_000 )
+실제 연료비(원)        = floor( Q × eua_price_krw_per_tonne / 1000 )
+fuel_saving_krw      = floor( max(0, 대체 연료비 − 실제 연료비) × (10000 − uncertainty_bps) / 10000 )
+payable_krw          = floor( fuel_saving_krw × charterer_share_bps / 10000 )
+creditable_saving_kg = floor( Q × (10000 − uncertainty_bps) / 10000 )
+```
+
+- `bau_bps`는 이 방식에서 등가 보정 계수다. 같은 일을 하는 데 필요한 저유황유가 고유황유보다 적다는 점(발열량 차이)과 스크러버 구동에 드는 추가 소모를 합친 몫이다. `uncertainty_bps`는 계량 오차 보수 계수다.
+- 대체 연료비와 실제 연료비는 계정에 저장하지 않는다. `Voyage.actual_fuel_kg`(Q), `Voyage.fuel_price_krw_per_tonne`(VLSFO), `Voyage.eua_price_krw_per_tonne`(HSFO), `Vessel.bau_bps`로 위 두 줄을 그대로 다시 계산하면 되고, 거기에 `Vessel.uncertainty_bps`를 적용한 값이 저장된 `fuel_saving_krw`와 같다. 참조 구현은 두 값을 `substitute_cost_krw`, `actual_cost_krw`로 함께 돌려준다.
+- `creditable_saving_kg`는 계량 오차를 뺀 인정 대상 소모량이며 금액 식에는 들어가지 않는다(표시용).
+
+| 항목 | 기준선 방식 | 가격차 방식 |
+|---|---|---|
+| `Vessel.bau_bps` | 개조 없이도 일어났을 개선분 | 등가 보정 계수(발열량 차이 + 스크러버 구동 소모) |
+| `Vessel.uncertainty_bps` | 기준선 불확도 보수 계수 | 계량 오차 보수 계수 |
+| `Vessel.baseline`, `max_beaufort` | 사용 | 사용하지 않음 |
+| `verify_voyage`의 `fuel_price_krw_per_tonne` | 연료 가격(0 불가) | VLSFO 가격(제한 없음) |
+| `verify_voyage`의 `eua_price_krw_per_tonne` | 배출권 가격 | HSFO 가격 |
+| `NoonReport.beaufort` | 0~12 | 아래 7비트 0~12, 0x80 = 스크러버 미가동 |
+| `Voyage.valid_days` / `excluded_days` | 필터 통과 / 제외 일수 | 가동·유효 구간 수 / 제외 구간 수 |
+| `Voyage.baseline_fuel_kg`, `adjusted_baseline_kg` | 기준선, 조정 기준선 | 0 |
+| `Voyage.actual_fuel_kg` | 통과한 날의 소모량 | 대상 소모량 Q(가동 유효 구간의 고유황유) |
+| `Voyage.creditable_saving_kg` | 인정 절감 연료량 | 계량 오차를 뺀 인정 대상 소모량 |
+| `Voyage.avoided_co2_kg`, `ets_saving_krw`, `emission_factor_x1000` | 산정값 | 0(스크러버는 CO₂를 줄이지 않는다) |
+| `Voyage.fuel_saving_krw` | 연료 절감액 | 가격차 절감액 |
+| `Voyage.fuel_price_krw_per_tonne` | 연료 가격 | VLSFO 가격 |
+| `Voyage.eua_price_krw_per_tonne` | 배출권 가격 | HSFO 가격 |
+| `Vessel.saved_fuel_kg`, `avoided_co2_kg` 누계 | 검증 때 증가 | 증가하지 않음 |
+| `Vessel.settled_krw`, 정산·분배·청구·명부 | 같음 | 같음 |
+
+<p>표 4-2. 필드와 인자의 방식별 해석</p>
+
+- 전 구간이 미가동이면 `valid_days`, `actual_fuel_kg`, `creditable_saving_kg`, `payable_krw`가 모두 0이고 항차는 Verified가 된다. `settle_voyage`는 0원 항차를 그대로 닫는다.
+- `VoyageVerified` 이벤트의 형은 같다. 가격차 방식에서는 `baseline`에 등록된(쓰이지 않는) 곡선이 실리고, `eua_price_krw_per_tonne`에 HSFO 가격이 실리며, CO₂·배출권 결과 필드가 0이다.
+- 검산 예(테스트 `scrubber_voyage_verifies_settles_and_distributes`): VLSFO 1,062,286원/t, HSFO 803,677원/t(606달러/t × 1,326.2원), `bau_bps 500`, `uncertainty_bps 100`, `charterer_share_bps 8000`, `min_hours_x10 230`. 구간 5개 가운데 유효 3개(30,000 + 29,000 + 31,000 kg), 시간 부족 1개, 미가동 1개.
+
+```
+Q                    = 90,000 kg
+대체 연료비            = 90000 × 1062286 × 9500 / 10_000_000 = 90,825,453원
+실제 연료비            = 90000 × 803677 / 1000               = 72,330,930원
+fuel_saving_krw      = (90825453 − 72330930) × 9900 / 10000 = 18309577.77 → 18,309,577원
+payable_krw          = 18309577 × 8000 / 10000              = 14647661.6  → 14,647,661원
+creditable_saving_kg = 90000 × 9900 / 10000                 = 89,100 kg
+```
+
+  보정 없이 `Q × (VLSFO − HSFO)`로 계산하면 23,274,810원이 되어 위 대체·실제 연료비의 차 18,494,523원보다 약 26% 크다.
+- 참조 구현 대조: `programs/alpha/tests/fixtures/price_spread_vectors.json`에 입력 6건(정상, 40구간 일부 미가동, 전 구간 미가동, 가격차 역전, 손익분기 경계, 소액 반올림)과 `computePriceSpreadSavings`가 낸 결과가 있고, 테스트 `price_spread.rs`의 `on_chain_results_equal_reference_vectors`가 온체인 결과와 필드별로 비교한다.
+
+### 4.3 업그레이드 호환
+
+가격차 방식은 배포된 프로그램의 업그레이드로 더해졌다. Config, Pool, Vessel, Voyage, Investor의 레이아웃과 크기, 명령의 계정 순서와 인자, 오류 번호는 바뀌지 않았다. 테스트 `programs/alpha/tests/upgrade.rs`가 이전 빌드(`tests/fixtures/alpha-v1.so`)로 풀·선박·항차를 만들고 일부만 검증·정산한 뒤 프로그램 코드를 현재 빌드로 바꿔, 상태 계정이 바이트 단위로 그대로이고 남은 항차의 검증·정산·청구 값이 이전 기대값과 같은지 확인한다. 이전 빌드에서 `device_kind = 3`은 뜻 없는 분류 코드였으므로, 그 값으로 등록된 선박이 있었다면 업그레이드 뒤 가격차 방식으로 바뀐다(배포본의 선박은 0~2만 쓴다).
+
 ## 5. 분배(`settle_voyage`, `claim`, `transfer_units`)
 
 구현은 `math.rs`의 `split_payable`과 `state.rs`의 `Investor::checkpoint`, `Investor::set_units`다.
@@ -564,11 +633,11 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 | 6016 | 0x1780 | `InvalidReportCount` | noon report 개수가 1~40이 아니다 |
 | 6017 | 0x1781 | `InvalidTimeRange` | 도착 시각이 출발 시각보다 늦지 않다 |
 | 6018 | 0x1782 | `InvalidCoverage` | `eu_coverage_bps`가 0·5000·10000이 아니다 |
-| 6019 | 0x1783 | `InvalidBeaufort` | 보퍼트 값이 12를 넘는다 |
+| 6019 | 0x1783 | `InvalidBeaufort` | 보퍼트 값이 12를 넘는다. 스크러버가 아닌 선박의 운항보고에 미가동 비트(0x80)가 있을 때도 이 오류다 |
 | 6020 | 0x1784 | `InvalidVoyageNumber` | 항차 번호가 다음 순번이 아니다 |
 | 6021 | 0x1785 | `InvalidAmount` | 수량·금액이 0 |
 | 6022 | 0x1786 | `InvalidParameter` | 인자가 허용 범위 밖 |
-| 6023 | 0x1787 | `InvalidPrice` | 연료 가격이 0 |
+| 6023 | 0x1787 | `InvalidPrice` | 연료 가격이 0(기준선 방식만. 가격차 방식은 두 가격에 제한이 없다) |
 | 6024 | 0x1788 | `NameTooLong` | 이름이 32바이트 초과 |
 | 6025 | 0x1789 | `InsufficientUnits` | 보유 수량 부족 |
 | 6026 | 0x178a | `NothingSold` | 판매된 수량이 없다 |
@@ -625,6 +694,8 @@ acc_per_unit += floor( to_investors × 1e12 / sold_units )
 - 준비금 금고에서 꺼내는 명령과 풀을 `Closed`로 바꾸는 명령이 없다. 활성화되지 않은 풀의 청약 환불 명령도 없다.
 - 강제이전, 전송 훅, 외부 가격 오라클 연동은 없다. `verify_voyage`의 가격은 검증기관이 넣은 값을 그대로 쓴다.
 - noon report의 진위는 온체인에서 확인하지 않는다. `report_hash`로 원본 파일과 대조할 수 있을 뿐이다.
+- 가격차 방식의 두 연료 가격(VLSFO, HSFO)은 검증기관이 `verify_voyage`에 넣은 값을 그대로 쓰고 기록한다. 등가 보정 계수(`bau_bps`)는 선박 등록 때 정한 고정값이며 항차별 실측 발열량이나 스크러버 전력을 반영하지 않는다. 스크러버 가동 여부와 유종 구분(`fuel_grade`, 구간별 소모 연료가 고유황유인지)은 운항보고의 신고값이며 프로그램이 확인하지 않는다. `fuel_grade`는 가격차 방식의 산정에 쓰이지 않는다.
+- 산정 방식은 `device_kind` 한 값으로 정해지고 등록 뒤 바꿀 수 없다. 스크러버 선박은 기준선 방식으로 산정할 수 없다.
 - 정산 민트의 확장 검사는 `initialize_config` 시점에 한 번 한다. Token-2022 확장은 민트 생성 뒤에 더할 수 없는 것이 대부분이지만, 민트 권한자의 추가 발행은 프로그램이 막지 못한다(tKRW는 시험용 토큰이다).
 - 분배 금고에는 내림 잔액(정산 한 번에 수 원 이하)이 남고 이를 회수하는 명령은 없다.
 - 적격이 철회된 투자자도 보유분의 `claim`과 `transfer_units`(보내는 쪽)는 할 수 있다. 받는 쪽만 적격을 검사한다.

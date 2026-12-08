@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ROOT, clusterFromArgs } from "./lib/cluster-env.ts";
-import type { E2eReport } from "./e2e.ts";
+import type { E2eReport, E2eStep } from "./e2e.ts";
 
 const cluster = clusterFromArgs(process.argv);
 const reportFile = join(ROOT, ".private", `e2e-${cluster}.json`);
@@ -23,13 +23,44 @@ function sol(lamports: number): string {
   return `${(lamports / LAMPORTS_PER_SOL).toFixed(6)} SOL`;
 }
 
-const rows = report.steps.map(({ step, expected, tx }, index) => {
-  const outcome = tx.ok ? "성공" : "거절";
-  const reason = tx.error === null ? "" : `${tx.error.reason} (${tx.error.name}, ${tx.error.code ?? "코드 없음"})`;
-  const short = `${tx.signature.slice(0, 8)}…${tx.signature.slice(-4)}`;
-  if (outcome !== expected) throw new Error(`step ${index + 1} (${step}) was expected to be ${expected}`);
-  return `| ${index + 1} | ${step} | \`${tx.instruction}\` | ${outcome} | ${reason} | ${integer(tx.feeLamports)} | ${integer(tx.computeUnits)} | [${short}](${tx.explorerUrl}) |`;
+function stepRows(steps: E2eStep[]): string[] {
+  return steps.map(({ step, expected, tx }, index) => {
+    const outcome = tx.ok ? "성공" : "거절";
+    const reason = tx.error === null ? "" : `${tx.error.reason} (${tx.error.name}, ${tx.error.code ?? "코드 없음"})`;
+    const short = `${tx.signature.slice(0, 8)}…${tx.signature.slice(-4)}`;
+    if (outcome !== expected) throw new Error(`step ${index + 1} (${step}) was expected to be ${expected}`);
+    return `| ${index + 1} | ${step} | \`${tx.instruction}\` | ${outcome} | ${reason} | ${integer(tx.feeLamports)} | ${integer(tx.computeUnits)} | [${short}](${tx.explorerUrl}) |`;
+  });
+}
+
+const rows = stepRows(report.steps);
+
+function onchainStep({ step, tx }: E2eStep) {
+  return {
+    step,
+    instruction: tx.instruction,
+    ok: tx.ok,
+    errorName: tx.error?.name ?? null,
+    reason: tx.error?.reason ?? null,
+    signature: tx.signature,
+    explorerUrl: tx.explorerUrl,
+    feeLamports: tx.feeLamports,
+    computeUnits: tx.computeUnits,
+  };
+}
+
+// Scrubber pool: verification and settlement of each voyage, by step name.
+const spread = report.priceSpread;
+const spreadVoyages = spread.voyages.map((voyage) => {
+  const find = (suffix: string) => {
+    const found = spread.steps.find((entry) => entry.step === `${voyage.key} ${suffix}`);
+    if (found === undefined) throw new Error(`the e2e report has no step named ${voyage.key} ${suffix}`);
+    return onchainStep(found);
+  };
+  return { ...voyage, submit: find("운항보고 제출"), verify: find("검증 승인"), settle: find("정산") };
 });
+const spreadFee = (spreadVoyages[0].verify.feeLamports ?? 0) + (spreadVoyages[0].settle.feeLamports ?? 0);
+const spreadUnits = (spreadVoyages[0].verify.computeUnits ?? 0) + (spreadVoyages[0].settle.computeUnits ?? 0);
 
 function singleStep(name: string): E2eReport["steps"][number]["tx"] {
   const found = report.steps.find((entry) => entry.step === name);
@@ -89,6 +120,25 @@ const lines = [
   "",
   "<p>표 3. 산정과 정산의 수수료 합</p>",
   "",
+  "## 3. 가격차 방식(스크러버) 풀",
+  "",
+  `풀은 [${spread.poolName} ${spread.poolId}](${spread.poolAddressUrl})이고 선박은 스크러버 1척이다. 절감액은 스크러버 가동 구간의 고유황유 소모량을 저유황유로 대체했을 때의 연료비(등가 보정 적용)에서 실제 고유황유 연료비를 뺀 값이다. 산정에 쓴 가격차는 ${integer(spread.spreadKrwPerTonne)}원/t이다. 이 풀의 생성부터 청구까지 릴레이어가 낸 비용은 ${sol(spread.lamports)}이다.`,
+  "",
+  "| 항차 | 대상 소모량(kg) | 인정량(kg) | 절감액(원) | 지급액(원) | 검증 연산량(CU) | 정산 연산량(CU) | 검증 | 정산 |",
+  "|---|---|---|---|---|---|---|---|---|",
+  ...spreadVoyages.map(
+    (voyage) =>
+      `| ${voyage.key} | ${integer(voyage.eligibleFuelKg)} | ${integer(voyage.creditableFuelKg)} | ${integer(voyage.savingKrw)} | ${integer(voyage.payableKrw)} | ${integer(voyage.verify.computeUnits)} | ${integer(voyage.settle.computeUnits)} | [링크](${voyage.verify.explorerUrl}) | [링크](${voyage.settle.explorerUrl}) |`,
+  ),
+  "",
+  "<p>표 4. 스크러버 항차의 산정 결과와 연산량. 지급액 0은 스크러버 고장으로 전 구간 미가동인 항차다</p>",
+  "",
+  "| # | 단계 | 명령 | 결과 | 오류 사유 | 수수료 | 연산량 | 탐색기 |",
+  "|---|---|---|---|---|---|---|---|",
+  ...stepRows(spread.steps),
+  "",
+  "<p>표 5. 스크러버 풀의 단계별 트랜잭션</p>",
+  "",
   `운항보고 제출(\`submit_voyage\`)은 수수료 ${integer(submit.feeLamports)} lamports, 연산량 ${integer(submit.computeUnits)} CU이고 항차 계정의 임대료가 따로 든다.`,
   "",
 ];
@@ -98,18 +148,18 @@ const onchain = {
   cluster: report.cluster,
   programId: report.programId,
   generatedAt: new Date().toISOString(),
-  steps: report.steps.map(({ step, tx }) => ({
-    step,
-    instruction: tx.instruction,
-    ok: tx.ok,
-    errorName: tx.error?.name ?? null,
-    reason: tx.error?.reason ?? null,
-    signature: tx.signature,
-    explorerUrl: tx.explorerUrl,
-    feeLamports: tx.feeLamports,
-    computeUnits: tx.computeUnits,
-  })),
+  steps: report.steps.map(onchainStep),
   voyageCost: { feeLamports: voyageFee, computeUnits: voyageUnits },
+  // Scrubber pool, settled by the price-spread method.
+  priceSpread: {
+    poolId: spread.poolId,
+    poolName: spread.poolName,
+    spreadKrwPerTonne: spread.spreadKrwPerTonne,
+    lamports: spread.lamports,
+    steps: spread.steps.map(onchainStep),
+    voyages: spreadVoyages,
+    voyageCost: { feeLamports: spreadFee, computeUnits: spreadUnits },
+  },
 };
 const onchainFile = join(ROOT, ".private", `onchain-${cluster}.json`);
 writeFileSync(onchainFile, JSON.stringify(onchain, null, 2) + "\n");

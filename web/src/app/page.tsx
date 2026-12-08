@@ -30,7 +30,8 @@ import { ScreenLink, Screen, TableSkeleton, TileSkeleton } from "@/components/ga
 import { MrvSamples, MrvSummary } from "@/components/mrv";
 import {
   lastChange,
-  noSaving,
+  NoSavingTag,
+  poolIsSpread,
   PlainList,
   vesselOf,
   VoyageSteps,
@@ -70,8 +71,20 @@ function latestVoyage(pool: PoolView): VoyageView | undefined {
   return onChain.reduce((a, b) => (lastChange(b) > lastChange(a) ? b : a));
 }
 
+/** Verified totals of a price-spread pool: fuel burnt with the scrubber running and the saving. */
+function spreadTotals(voyages: VoyageView[]): { eligibleFuelKg: number; savingKrw: number } {
+  return voyages.reduce(
+    (sum, voyage) => ({
+      eligibleFuelKg: sum.eligibleFuelKg + (voyage.priceSpread?.eligibleFuelKg ?? 0),
+      savingKrw: sum.savingKrw + (voyage.priceSpread?.savingKrw ?? 0),
+    }),
+    { eligibleFuelKg: 0, savingKrw: 0 },
+  );
+}
+
 function Kpis({ pool }: { pool: PoolView }) {
   const reconciled = pool.reconciledAt > 0;
+  const spread = poolIsSpread(pool) ? spreadTotals(pool.voyages) : null;
   return (
     <>
       <Cell lg={4} md={4}>
@@ -96,11 +109,18 @@ function Kpis({ pool }: { pool: PoolView }) {
       </Cell>
       <Cell lg={4} md={4}>
         <Tile className={ui.tile}>
-          <BlockHead title="검증 절감 누계" />
+          {/* A scrubber saves money, not fuel or CO₂; its totals are named for what they are. */}
+          <BlockHead title={spread ? "대상 소모량 누계" : "검증 절감 누계"} />
           <div className={ui.stack}>
-            <p className={ui.big}>{tonnes(pool.totals.savedFuelKg)}</p>
+            <p className={ui.big}>
+              {tonnes(spread ? spread.eligibleFuelKg : pool.totals.savedFuelKg)}
+            </p>
             <Fields>
-              <Field label="CO₂ 감축량">{co2Tonnes(pool.totals.avoidedCo2Kg)}</Field>
+              {spread ? (
+                <Field label="절감액 누계">{krw(spread.savingKrw)}</Field>
+              ) : (
+                <Field label="CO₂ 감축량">{co2Tonnes(pool.totals.avoidedCo2Kg)}</Field>
+              )}
               <Field label="검증 항차">
                 {int(pool.totals.verifiedVoyages)} / {count(pool.voyages.length, "건")}
               </Field>
@@ -164,7 +184,7 @@ function Latest({ pool }: { pool: PoolView }) {
       <BlockHead title={`최근 항차 · ${voyageTitle(pool, voyage)}`}>
         <NoteTag>모의</NoteTag>
         <VoyageTag status={voyage.status} />
-        {noSaving(voyage) ? <PendingTag text="인정 절감 없음" /> : null}
+        <NoSavingTag voyage={voyage} />
         <span className={cx(ui.row, ui.titleEnd)}>
           <ScreenLink href={`/voyages/${voyage.imo}/${voyage.voyageNo}`}>항차 상세</ScreenLink>
           <Button as={NextLink} href={next.href} kind="primary" size="md">
@@ -178,6 +198,7 @@ function Latest({ pool }: { pool: PoolView }) {
 }
 
 function Body({ pool }: { pool: PoolView }) {
+  const spread = poolIsSpread(pool);
   return (
     <>
       <Kpis pool={pool} />
@@ -193,8 +214,12 @@ function Body({ pool }: { pool: PoolView }) {
               <TableHeader className={ui.mdHide}>구간</TableHeader>
               <TableHeader className={ui.smHide}>도착 (KST)</TableHeader>
               <TableHeader>상태</TableHeader>
-              <TableHeader className={cx(ui.numCell, ui.smHide)}>인정 절감량 (t)</TableHeader>
-              <TableHeader className={cx(ui.numCell, ui.smHide)}>CO₂ 감축량 (tCO₂)</TableHeader>
+              <TableHeader className={cx(ui.numCell, ui.smHide)}>
+                {spread ? "대상 소모량 (t)" : "인정 절감량 (t)"}
+              </TableHeader>
+              <TableHeader className={cx(ui.numCell, ui.smHide)}>
+                {spread ? "절감액 (원)" : "CO₂ 감축량 (tCO₂)"}
+              </TableHeader>
               <TableHeader className={ui.numCell}>지급액 (원)</TableHeader>
             </TableRow>
           </TableHead>
@@ -230,10 +255,18 @@ function Body({ pool }: { pool: PoolView }) {
                   <VoyageTag status={voyage.status} />
                 </TableCell>
                 <TableCell className={cx(ui.numCell, ui.smHide)}>
-                  {voyage.savings ? tonnesCell(voyage.savings.creditableSavingKg) : DASH}
+                  {voyage.priceSpread
+                    ? tonnesCell(voyage.priceSpread.eligibleFuelKg)
+                    : voyage.savings && !spread
+                      ? tonnesCell(voyage.savings.creditableSavingKg)
+                      : DASH}
                 </TableCell>
                 <TableCell className={cx(ui.numCell, ui.smHide)}>
-                  {voyage.savings ? tonnesCell(voyage.savings.avoidedCo2Kg) : DASH}
+                  {voyage.priceSpread
+                    ? int(voyage.priceSpread.savingKrw)
+                    : voyage.savings && !spread
+                      ? tonnesCell(voyage.savings.avoidedCo2Kg)
+                      : DASH}
                 </TableCell>
                 <TableCell className={ui.numCell}>
                   {voyage.savings ? int(voyage.savings.payableKrw) : DASH}
@@ -251,32 +284,39 @@ function Body({ pool }: { pool: PoolView }) {
               <TableHeader className={ui.smHide}>IMO</TableHeader>
               <TableHeader>설비</TableHeader>
               <TableHeader className={cx(ui.numCell, ui.smHide)}>항차</TableHeader>
-              <TableHeader className={cx(ui.numCell, ui.smHide)}>연료 절감 누계 (t)</TableHeader>
-              <TableHeader className={cx(ui.numCell, ui.smHide)}>CO₂ 감축 누계 (tCO₂)</TableHeader>
+              <TableHeader className={cx(ui.numCell, ui.smHide)}>
+                {spread ? "대상 소모량 누계 (t)" : "연료 절감 누계 (t)"}
+              </TableHeader>
+              <TableHeader className={cx(ui.numCell, ui.smHide)}>
+                {spread ? "절감액 누계 (원)" : "CO₂ 감축 누계 (tCO₂)"}
+              </TableHeader>
               <TableHeader className={ui.numCell}>정산 누계 (원)</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
-            {pool.vessels.map((vessel) => (
-              <TableRow key={vessel.imo}>
-                <TableCell>
-                  <span className={ui.address}>
-                    {vessel.displayName}
-                    <NoteTag>모의</NoteTag>
-                  </span>
-                </TableCell>
-                <TableCell className={cx(ui.mono, ui.smHide)}>{vessel.imo}</TableCell>
-                <TableCell className={ui.nowrap}>{vessel.deviceKind}</TableCell>
-                <TableCell className={cx(ui.numCell, ui.smHide)}>{vessel.voyageCount}</TableCell>
-                <TableCell className={cx(ui.numCell, ui.smHide)}>
-                  {tonnesCell(vessel.savedFuelKg)}
-                </TableCell>
-                <TableCell className={cx(ui.numCell, ui.smHide)}>
-                  {tonnesCell(vessel.avoidedCo2Kg)}
-                </TableCell>
-                <TableCell className={ui.numCell}>{int(vessel.settledKrw)}</TableCell>
-              </TableRow>
-            ))}
+            {pool.vessels.map((vessel) => {
+              const own = spreadTotals(pool.voyages.filter((voyage) => voyage.imo === vessel.imo));
+              return (
+                <TableRow key={vessel.imo}>
+                  <TableCell>
+                    <span className={ui.address}>
+                      {vessel.displayName}
+                      <NoteTag>모의</NoteTag>
+                    </span>
+                  </TableCell>
+                  <TableCell className={cx(ui.mono, ui.smHide)}>{vessel.imo}</TableCell>
+                  <TableCell className={ui.nowrap}>{vessel.deviceKind}</TableCell>
+                  <TableCell className={cx(ui.numCell, ui.smHide)}>{vessel.voyageCount}</TableCell>
+                  <TableCell className={cx(ui.numCell, ui.smHide)}>
+                    {tonnesCell(spread ? own.eligibleFuelKg : vessel.savedFuelKg)}
+                  </TableCell>
+                  <TableCell className={cx(ui.numCell, ui.smHide)}>
+                    {spread ? int(own.savingKrw) : tonnesCell(vessel.avoidedCo2Kg)}
+                  </TableCell>
+                  <TableCell className={ui.numCell}>{int(vessel.settledKrw)}</TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </DataBlock>
       </Cell>

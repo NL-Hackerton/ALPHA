@@ -32,11 +32,7 @@
       ]
     }
   ],
-  "work": [
-    "EU 공개 자료 17,528척에서 한국선급 검증 369척을 직접 집계",
-    "Solana 프로그램 명령 12개, 테스트 52건, 화면 8개를 구현",
-    "devnet에 배포하고 트랜잭션 50건의 실행 기록 공개"
-  ],
+  "work": [],
   "contact": "",
   "repo_url": "https://github.com/NL-Hackerton/ALPHA",
   "live_url": "https://alpha-rwa.vercel.app"

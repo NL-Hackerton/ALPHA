@@ -1,0 +1,197 @@
+{
+  "mock": true,
+  "mock_notice_ko": "모의 데이터다. 실제 선박의 운항 기록이 아니다.",
+  "key": "9900041-2",
+  "imo": 9900041,
+  "vessel_name": "ALPHA RAON (MOCK)",
+  "voyage_no": 2,
+  "loading_condition": "ballast",
+  "eu_coverage_bps": 5000,
+  "eu_mrv": {
+    "port_of_departure": {
+      "locode": "NLRTM",
+      "name": "Rotterdam"
+    },
+    "port_of_arrival": {
+      "locode": "ZASDB",
+      "name": "Saldanha Bay"
+    },
+    "departure_utc": "2026-08-20T14:00Z",
+    "arrival_utc": "2026-09-09T07:06Z",
+    "distance_travelled_nm": 6180,
+    "time_spent_at_sea_hours": 473.1,
+    "cargo_carried_tonnes": 0,
+    "cargo_description": "None (ballast passage)",
+    "transport_work_tonne_nm": 0,
+    "fuel_consumed": [
+      {
+        "fuel_type": "HFO",
+        "consumed_tonnes": 547.52,
+        "emission_factor_tco2_per_tonne": 3.114,
+        "scope_ko": "스크러버 가동 구간의 주기관 추진용 고유황유 소모량이다."
+      },
+      {
+        "fuel_type": "LFO",
+        "consumed_tonnes": 243.05,
+        "emission_factor_tco2_per_tonne": 3.151,
+        "scope_ko": "스크러버 미가동 구간의 주기관 추진용 규제 적합유 소모량이다."
+      }
+    ],
+    "co2_emitted_tonnes": 2470.827
+  },
+  "mock_generation": {
+    "scenario": "partial_operation",
+    "service_speed_kn": 13,
+    "scrubber_off": [
+      {
+        "from_day": 0,
+        "to_day": 2,
+        "reason_ko": "개방형 세정수 배출이 금지된 항만·연안 해역 통과 [가정]"
+      },
+      {
+        "from_day": 10,
+        "to_day": 12,
+        "reason_ko": "세정수 펌프 정비 [가정]"
+      }
+    ],
+    "note_ko": "출항 직후 개방형 세정수 배출이 금지된 항만·연안 구간과 항해 중 세정수 펌프 정비 기간에 스크러버를 세우고 규제 적합유를 쓴 공선 항차다."
+  },
+  "report_file": "9900041-2.csv",
+  "program_input": {
+    "voyage_no": 2,
+    "loading_condition": 1,
+    "departure_port": "NLRTM",
+    "arrival_port": "ZASDB",
+    "departure_ts": 1787234400,
+    "arrival_ts": 1788937560,
+    "distance_nm_x10": 61800,
+    "hours_at_sea_x10": 4731,
+    "cargo_tonnes": 0,
+    "fuel_grade": "HFO",
+    "fuel_consumed_kg": 790570,
+    "eu_coverage_bps": 5000,
+    "report_hash": "58fcc1bb4302c996956e8e8ddea063ce7d36428a7287b77c01cff0366cadb0a5",
+    "noon_reports": [
+      {
+        "speed_centikn": 1282,
+        "hours_x10": 220,
+        "fuel_10kg": 3567,
+        "beaufort": 131
+      },
+      {
+        "speed_centikn": 1352,
+        "hours_x10": 240,
+        "fuel_10kg": 4494,
+        "beaufort": 132
+      },
+      {
+        "speed_centikn": 1299,
+        "hours_x10": 240,
+        "fuel_10kg": 3876,
+        "beaufort": 132
+      },
+      {
+        "speed_centikn": 1315,
+        "hours_x10": 240,
+        "fuel_10kg": 4068,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1306,
+        "hours_x10": 240,
+        "fuel_10kg": 4066,
+        "beaufort": 4
+      },
+      {
+        "speed_centikn": 1253,
+        "hours_x10": 240,
+        "fuel_10kg": 3689,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1291,
+        "hours_x10": 240,
+        "fuel_10kg": 3937,
+        "beaufort": 3
+      },
+      {
+        "speed_centikn": 1283,
+        "hours_x10": 240,
+        "fuel_10kg": 3816,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1280,
+        "hours_x10": 240,
+        "fuel_10kg": 3518,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1267,
+        "hours_x10": 240,
+        "fuel_10kg": 3390,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1335,
+        "hours_x10": 240,
+        "fuel_10kg": 4217,
+        "beaufort": 130
+      },
+      {
+        "speed_centikn": 1335,
+        "hours_x10": 240,
+        "fuel_10kg": 4166,
+        "beaufort": 131
+      },
+      {
+        "speed_centikn": 1291,
+        "hours_x10": 240,
+        "fuel_10kg": 3985,
+        "beaufort": 131
+      },
+      {
+        "speed_centikn": 1313,
+        "hours_x10": 240,
+        "fuel_10kg": 4192,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1327,
+        "hours_x10": 240,
+        "fuel_10kg": 4097,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1341,
+        "hours_x10": 240,
+        "fuel_10kg": 4402,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1308,
+        "hours_x10": 240,
+        "fuel_10kg": 3893,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1281,
+        "hours_x10": 240,
+        "fuel_10kg": 3820,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1338,
+        "hours_x10": 240,
+        "fuel_10kg": 4374,
+        "beaufort": 2
+      },
+      {
+        "speed_centikn": 1331,
+        "hours_x10": 191,
+        "fuel_10kg": 3490,
+        "beaufort": 2
+      }
+    ]
+  }
+}

@@ -8,14 +8,27 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CURVE_POINTS, MIN_R2, buildCurve, curveFuelKgPerDay, fitBaseline, uncertaintyBps } from "./fit.ts";
-import { BASELINE_COLUMNS, VOYAGE_COLUMNS, imoChecksumValid, parseCsv, toProgramUnits } from "./format.ts";
 import {
+  BASELINE_COLUMNS,
+  VOYAGE_COLUMNS,
+  imoChecksumValid,
+  parseCsv,
+  parseScrubberCsv,
+  toProgramUnits,
+  toScrubberProgramUnits,
+} from "./format.ts";
+import {
+  DEVICE_KIND_SCRUBBER,
   LOADING_CONDITION_INDEX,
+  SCRUBBER_OFF_FLAG,
+  computePriceSpreadSavings,
   computeSavings,
   type BaselineCurve,
   type FuelGrade,
   type LoadingCondition,
   type NoonReport,
+  type PriceSpreadParams,
+  type PriceSpreadResult,
   type Prices,
   type SavingsResult,
   type VesselParams,
@@ -55,6 +68,7 @@ interface VesselFile extends VesselParams {
 interface VesselsFile {
   pool: { name: string };
   vessels: VesselFile[];
+  price_spread_pool: { name: string; display_name_ko: string; device_capex_total_krw: number; vessels: ScrubberVesselFile[] };
 }
 
 interface PricesFile extends Prices {
@@ -62,10 +76,25 @@ interface PricesFile extends Prices {
   eur_krw: { rate: number };
   usd_krw: { rate: number };
   fuel: Record<"LFO" | "HFO", { price_usd_per_tonne: number }>;
+  fuel_price_krw_per_tonne: Record<"LFO" | "HFO", number>;
+  price_spread_krw_per_tonne: number;
 }
 
 interface ExpectedFile {
   voyages: { key: string; result: SavingsResult }[];
+  price_spread_voyages: { key: string; result: PriceSpreadResult }[];
+}
+
+interface ScrubberVesselFile extends PriceSpreadParams {
+  imo: number;
+  name: string;
+  name_ko: string;
+  dwt: number;
+  device_kind_code: number;
+  method: string;
+  device_capex_krw: number;
+  fuel_grade: FuelGrade;
+  voyages: string[];
 }
 
 interface VoyageFile {
@@ -79,7 +108,7 @@ interface VoyageFile {
     cargo_carried_tonnes: number;
     fuel_consumed: { consumed_tonnes: number }[];
   };
-  mock_generation: { scenario: "normal" | "device_fault" };
+  mock_generation: { scenario: "normal" | "device_fault" | "full_operation" | "partial_operation" | "scrubber_fault" };
   program_input: {
     voyage_no: number;
     loading_condition: number;
@@ -274,12 +303,110 @@ for (const vessel of vesselsFile.vessels) {
 
 check(voyageCount >= 6 && expected.voyages.length === voyageCount, "expected.json must cover every voyage, at least 6");
 check(faultVoyages === 1, "exactly one faulty-device voyage expected");
+
+// Scrubber pool: one vessel settled by the price-spread method.
+const scrubberPool = vesselsFile.price_spread_pool;
+const spread = prices.price_spread_krw_per_tonne;
+check(Buffer.byteLength(scrubberPool.name, "utf8") <= 32, "scrubber pool name exceeds 32 bytes");
+check(scrubberPool.display_name_ko.includes("(모의)"), "scrubber pool display name must be marked as mock");
+check(scrubberPool.vessels.length === 1, "expected 1 scrubber vessel");
+check(
+  spread === prices.fuel_price_krw_per_tonne.LFO - prices.fuel_price_krw_per_tonne.HFO &&
+    spread === Math.round((prices.fuel.LFO.price_usd_per_tonne - prices.fuel.HFO.price_usd_per_tonne) * prices.usd_krw.rate),
+  "price spread differs from the VLSFO and HSFO prices",
+);
+check(
+  scrubberPool.device_capex_total_krw === scrubberPool.vessels.reduce((sum, vessel) => sum + vessel.device_capex_krw, 0),
+  "scrubber pool capex differs from its vessels",
+);
+const expectedSpreadByKey = new Map(expected.price_spread_voyages.map((entry) => [entry.key, entry]));
+const scenariosSeen = new Set<string>();
+let scrubberVoyageCount = 0;
+for (const vessel of scrubberPool.vessels) {
+  const tag = `scrubber vessel ${vessel.imo}`;
+  check(String(vessel.imo).length === 7 && !imoChecksumValid(vessel.imo), `${tag}: IMO number must be 7 digits with a wrong check digit`);
+  check(vesselsFile.vessels.every((other) => other.imo !== vessel.imo), `${tag}: IMO number is already used`);
+  check(vessel.name.includes("(MOCK)") && vessel.name_ko.includes("(모의)"), `${tag}: name must be marked as mock`);
+  check(Buffer.byteLength(vessel.name, "utf8") <= 32, `${tag}: name exceeds 32 bytes`);
+  check(vessel.device_kind_code === DEVICE_KIND_SCRUBBER && vessel.method === "price_spread", `${tag}: must be a scrubber vessel`);
+  check(vessel.fuel_grade === "HFO", `${tag}: a scrubber vessel burns high-sulphur fuel`);
+  check(vessel.min_hours_x10 === 230 && vessel.charterer_share_bps === 5000, `${tag}: filter or share constants differ`);
+  check(vessel.bau_bps >= 270 && vessel.bau_bps <= 500 && vessel.uncertainty_bps > 0 && vessel.uncertainty_bps <= 300, `${tag}: coefficient out of range`);
+
+  vessel.voyages.forEach((key, position) => {
+    scrubberVoyageCount++;
+    const voyageTag = `voyage ${key}`;
+    const voyage = readJson<VoyageFile>(`voyages/${key}.json`);
+    const input = voyage.program_input;
+    const csv = readFileSync(join(DATA_DIR, "voyages", `${key}.csv`), "utf8");
+    const rows = parseScrubberCsv(csv);
+    const reports = input.noon_reports;
+    scenariosSeen.add(voyage.mock_generation.scenario);
+
+    check(voyage.imo === vessel.imo && input.voyage_no === position + 1, `${voyageTag}: voyage numbers must run 1, 2, ...`);
+    check(input.report_hash === createHash("sha256").update(csv).digest("hex"), `${voyageTag}: report_hash differs from the CSV`);
+    check(JSON.stringify(rows.map(toScrubberProgramUnits)) === JSON.stringify(reports), `${voyageTag}: noon_reports differ from the CSV`);
+    check(reports.length >= 1 && reports.length <= MAX_NOON_REPORTS, `${voyageTag}: ${reports.length} noon reports`);
+    check(
+      reports.every((r) => (r.beaufort & ~SCRUBBER_OFF_FLAG) <= 12 && r.hours_x10 > 0 && r.hours_x10 <= 255 && r.fuel_10kg <= 65535),
+      `${voyageTag}: noon report field out of range`,
+    );
+    check(input.fuel_grade === vessel.fuel_grade, `${voyageTag}: fuel grade differs from the vessel`);
+    check(voyage.loading_condition !== "ballast" || input.cargo_tonnes === 0, `${voyageTag}: ballast voyage carries cargo`);
+    check(voyage.loading_condition !== "laden" || (input.cargo_tonnes > 0 && input.cargo_tonnes < vessel.dwt), `${voyageTag}: laden cargo out of range`);
+
+    // The program's submit_voyage conditions.
+    const fuelSumKg = reports.reduce((sum, r) => sum + r.fuel_10kg * 10, 0);
+    const hoursSumX10 = reports.reduce((sum, r) => sum + r.hours_x10, 0);
+    check(withinOnePercent(fuelSumKg, input.fuel_consumed_kg), `${voyageTag}: fuel sum not within 1% of the voyage total`);
+    check(withinOnePercent(hoursSumX10, input.hours_at_sea_x10), `${voyageTag}: hours sum not within 1% of time at sea`);
+    check((input.arrival_ts - input.departure_ts) * 10 === input.hours_at_sea_x10 * 3600, `${voyageTag}: time at sea differs from arrival − departure`);
+    check([0, 5000, 10000].includes(input.eu_coverage_bps), `${voyageTag}: invalid EU coverage`);
+    // The EU MRV summary lists high-sulphur and compliant fuel separately; together they are the voyage total.
+    const summaryKg = voyage.eu_mrv.fuel_consumed.reduce((sum, fuel) => sum + Math.round(fuel.consumed_tonnes * 1000), 0);
+    check(summaryKg === input.fuel_consumed_kg, `${voyageTag}: EU MRV fuel summary differs from the program input`);
+
+    const result = computePriceSpreadSavings(vessel, reports, {
+      vlsfo_price_krw_per_tonne: prices.fuel_price_krw_per_tonne.LFO,
+      hsfo_price_krw_per_tonne: prices.fuel_price_krw_per_tonne.HFO,
+    });
+    const entry = expectedSpreadByKey.get(key);
+    check(entry !== undefined && JSON.stringify(entry.result) === JSON.stringify(result), `${voyageTag}: expected.json differs from the reference implementation`);
+    check(result.valid_days + result.excluded_days === reports.length, `${voyageTag}: segment counts do not add up`);
+    check(result.avoided_co2_kg === 0 && result.ets_saving_krw === 0, `${voyageTag}: a scrubber avoids no CO2`);
+    check(
+      result.fuel_price_krw_per_tonne === prices.fuel_price_krw_per_tonne.LFO &&
+        result.eua_price_krw_per_tonne === prices.fuel_price_krw_per_tonne.HFO,
+      `${voyageTag}: prices differ from prices.json`,
+    );
+    const idle = rows.filter((row) => !row.scrubber_on).length;
+    if (voyage.mock_generation.scenario === "full_operation") {
+      check(idle === 0 && result.payable_krw > 0, `${voyageTag}: full operation must have no idle segment and a payable`);
+      // The equivalence correction must cost part of the plain spread, not all of it.
+      const plainSpreadKrw = Math.floor((result.actual_fuel_kg * spread) / 1000);
+      check(result.fuel_saving_krw > 0 && result.fuel_saving_krw < plainSpreadKrw, `${voyageTag}: saving must be below quantity × spread`);
+    } else if (voyage.mock_generation.scenario === "partial_operation") {
+      check(idle > 0 && idle < rows.length && result.excluded_reasons.scrubber_off > 0 && result.payable_krw > 0, `${voyageTag}: partial operation must mix idle and running segments`);
+    } else {
+      check(idle === rows.length && result.creditable_saving_kg === 0 && result.payable_krw === 0, `${voyageTag}: a scrubber fault must credit nothing`);
+    }
+  });
+}
+check(
+  scenariosSeen.has("full_operation") && scenariosSeen.has("partial_operation") && scenariosSeen.has("scrubber_fault"),
+  "scrubber voyages must cover full operation, partial operation and a fault",
+);
+check(expected.price_spread_voyages.length === scrubberVoyageCount, "expected.json must cover every scrubber voyage");
+
 const csvFiles = readdirSync(join(DATA_DIR, "voyages")).filter((name) => name.endsWith(".csv")).length;
-check(csvFiles === voyageCount, "stray voyage files on disk");
+check(csvFiles === voyageCount + scrubberVoyageCount, "stray voyage files on disk");
 
 if (failures.length > 0) {
   console.error(`check:data FAILED (${failures.length} of ${checks} checks)`);
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log(`check:data passed: ${checks} checks, ${vesselsFile.vessels.length} vessels, ${voyageCount} voyages`);
+console.log(
+  `check:data passed: ${checks} checks, ${vesselsFile.vessels.length} vessels, ${voyageCount} voyages, ` +
+    `${scrubberPool.vessels.length} scrubber vessel, ${scrubberVoyageCount} voyages`,
+);

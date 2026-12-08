@@ -15,6 +15,7 @@ const expected = readJson(join(repo, "data/expected.json"));
 const A = readJson(join(here, "data/assumptions.json"));
 const pool = readJson(join(here, "data/pool.json"));
 const lit = readJson(join(here, "data/literature.json"));
+const realNoon = readJson(join(repo, "data/real-noon-summary.json"));
 
 const EOK = 1e8;
 const EF = { HFO: 3.114, LFO: 3.151 };
@@ -167,16 +168,26 @@ const chartererShare = pool.charterer_share_bps / 10000;
 
 // ---- 5. Issuance economics ----
 const I = A.issuance;
+const psVessel = vessels.price_spread_pool.vessels[0];
+const issueRowKrw = (ships, capexKrw) => {
+  const issue = ships * capexKrw;
+  const fee = issue * I.fee_rate;
+  const fixed = I.fixed_cost_pool_krw + I.fixed_cost_per_extra_ship_krw * (ships - 1);
+  return { ships, capex_krw: capexKrw, issue_krw: issue, fee_krw: fee, fixed_krw: fixed, net_krw: fee - fixed };
+};
+const breakevenOf = (capexKrw) => (I.fixed_cost_pool_krw - I.fixed_cost_per_extra_ship_krw) / (capexKrw * I.fee_rate - I.fixed_cost_per_extra_ship_krw);
 const issueRow = (ships, capexUsd) => {
   const issue = ships * capexUsd * usdKrw;
   const fee = issue * I.fee_rate;
   const fixed = I.fixed_cost_pool_krw + I.fixed_cost_per_extra_ship_krw * (ships - 1);
   return { ships, capex_usd: capexUsd, issue_krw: issue, fee_krw: fee, fixed_krw: fixed, net_krw: fee - fixed };
 };
-const issuanceRows = I.pool_sizes.map((n) => issueRow(n, I.capex_usd_base));
-const perShipFee = I.capex_usd_base * usdKrw * I.fee_rate;
-const breakevenExact = (I.fixed_cost_pool_krw - I.fixed_cost_per_extra_ship_krw) / (perShipFee - I.fixed_cost_per_extra_ship_krw);
+const issueCapex = psVessel.device_capex_krw;
+const issuanceRows = I.pool_sizes.map((n) => issueRowKrw(n, issueCapex));
+const perShipFee = issueCapex * I.fee_rate;
+const breakevenExact = breakevenOf(issueCapex);
 const breakevenShips = Math.ceil(breakevenExact);
+const specBreakeven = (I.fixed_cost_pool_krw - I.fixed_cost_per_extra_ship_krw) / (I.capex_usd_base * usdKrw * I.fee_rate - I.fixed_cost_per_extra_ship_krw);
 const C = A.cashflow;
 const rowOf = (n) => issuanceRows.find((r) => r.ships === n);
 const issuance = {
@@ -184,7 +195,10 @@ const issuance = {
   per_ship_fee_krw: perShipFee,
   breakeven_exact: breakevenExact,
   breakeven_ships: breakevenShips,
-  breakeven_row: issueRow(breakevenShips, I.capex_usd_base),
+  capex_krw: issueCapex,
+  capex_alt_krw: A.scrubber.capex_alt_krw,
+  breakeven_alt_exact: breakevenOf(A.scrubber.capex_alt_krw),
+  breakeven_alt_ships: Math.ceil(breakevenOf(A.scrubber.capex_alt_krw) - 1e-9),
   single: rowOf(1),
   pool: rowOf(C.pool_ships),
   largest: issuanceRows[issuanceRows.length - 1],
@@ -212,7 +226,7 @@ const annuity = (principal, r, n) => (principal * r) / (1 - (1 + r) ** -n);
 function investorFlows(issue, poolPayable, mode) {
   const years = C.maturity_years;
   const reserveTarget = issue * livePool.reserve_target_ratio;
-  const floor = mode === "hybrid" ? annuity(issue, C.options.floor_rate, years) : 0;
+  const floor = mode === "hybrid" ? annuity(issue, C.floor_rate, years) : 0;
   const base = mode === "hybrid" ? Math.max(0, poolPayable - floor) : poolPayable;
   const flows = [-issue];
   let reserve = 0;
@@ -266,20 +280,11 @@ function scenario(s, capexUsd, profile, unc = UNC) {
     },
   };
 }
-const O = C.options;
 const profHigh = C.profiles.find((p) => p.key === "high");
 const profLow = C.profiles.find((p) => p.key === "low");
-const optionSet = (profile) => {
-  const base = scenario(O.base_rate, C.capex_usd, profile);
-  const onoff = scenario(O.base_rate, C.capex_usd, profile, O.onoff_uncertainty);
-  return {
-    ratio: base.linked,
-    sequential: base.sequential,
-    onoff: { creditable_rate: onoff.creditable_rate, ...onoff.linked },
-    hybrid: base.hybrid,
-  };
-};
-const recog = creditableRate(O.base_rate) / O.base_rate;
+const baseRate = A.business.base_saving_rate;
+const noiseUnc = realNoon.implications.uncertainty_cases.cover_largest_spurious_saving.uncertainty;
+const recog = creditableRate(baseRate) / baseRate;
 const d1 = 100 * recog;
 const d2 = d1 * mock.valid_day_ratio;
 const d3 = d2 * chartererShare;
@@ -308,7 +313,7 @@ const cashflow = {
   rows: C.profiles.flatMap((p) => C.actual_saving_rates.map((s) => scenario(s, C.capex_usd, p))),
   capex_sensitivity: C.actual_saving_rates.map((s) => scenario(s, C.sensitivity_capex_usd, profHigh)),
   decomposition: {
-    actual_rate: O.base_rate,
+    actual_rate: baseRate,
     recognition_factor: recog,
     valid_day_ratio: mock.valid_day_ratio,
     charterer_share: chartererShare,
@@ -321,50 +326,226 @@ const cashflow = {
     not_recognised: 100 - d2,
     outside_share: d2 - d3,
   },
-  options: { base_rate: O.base_rate, onoff_uncertainty: O.onoff_uncertainty, floor_rate: O.floor_rate, high: optionSet(profHigh), low: optionSet(profLow) },
+  base_rate: baseRate,
+  noise: {
+    uncertainty: noiseUnc,
+    high: scenario(baseRate, C.capex_usd, profHigh, noiseUnc),
+    low: scenario(baseRate, C.capex_usd, profLow, noiseUnc),
+  },
+};
+
+// The candidate count in data/mrv-public.json was derived from this file's ratio formula. Recompute the
+// threshold here so the two cannot drift apart.
+const cand = mrv.daily_fuel_at_sea;
+const irrAtFuel = (fuelT) => scenario(baseRate, C.capex_usd, { key: "x", fuel_t_per_day: fuelT, sea_days_per_year: 1 }).linked.irr ?? -1;
+let fLo = 1000;
+let fHi = 50000;
+for (let i = 0; i < 80; i++) {
+  const mid = (fLo + fHi) / 2;
+  if (irrAtFuel(mid) >= C.required_irr) fHi = mid;
+  else fLo = mid;
+}
+const minAnnualFuel = fHi;
+if (Math.abs(minAnnualFuel - cand.inclusion_criterion.min_annual_fuel_t) > 1)
+  throw new Error(`편입 기준 역산값이 다르다: calc ${minAnnualFuel.toFixed(2)} t, data/mrv-public.json ${cand.inclusion_criterion.min_annual_fuel_t} t. scripts 쪽 집계를 다시 돌린다.`);
+const krc = cand.korean_register;
+const candidates = {
+  min_annual_fuel_t: minAnnualFuel,
+  t_per_day_300: krc.at_sea_estimate.candidates.at_300_sea_days.t_per_day,
+  t_per_day_250: krc.at_sea_estimate.candidates.at_250_sea_days.t_per_day,
+  included: krc.included,
+  excluded: krc.ships - krc.included,
+  median_t_per_day: krc.at_sea_estimate.t_per_day.median,
+  ships_300: krc.at_sea_estimate.candidates.at_300_sea_days.ships,
+  ships_250: krc.at_sea_estimate.candidates.at_250_sea_days.ships,
+  eu_fuel_ge_min_ships: krc.ships_reported_eu_fuel_ge_min_annual,
+  by_ship_type: Object.entries(krc.by_ship_type_at_sea_estimate).map(([k, v]) => ({ type: k, ships: v.ships, median_t_per_day: v.median_t_per_day, c300: v.candidates_at_300_sea_days, c250: v.candidates_at_250_sea_days })),
 };
 
 // ---- 7. Business, consistent with the cash flow above ----
+// ---- 7. Price-spread method: the scrubber lease pool (main scenario) ----
+const SC = A.scrubber;
+const hsfoUsd = prices.fuel.HFO.price_usd_per_tonne;
+const vlsfoKrw = prices.fuel_price_krw_per_tonne.LFO;
+const hsfoKrw = prices.fuel_price_krw_per_tonne.HFO;
+const eqv = psVessel.bau_bps / 10000;
+const meter = psVessel.uncertainty_bps / 10000;
+const psShare = psVessel.charterer_share_bps / 10000;
+const psVoyages = expected.price_spread_voyages.map((v) => {
+  const input = readJson(join(repo, `data/voyages/${v.key}.json`));
+  const r = v.result;
+  return {
+    key: v.key,
+    voyage_no: v.voyage_no,
+    scenario: v.scenario,
+    loading_condition: v.loading_condition,
+    route: `${input.eu_mrv.port_of_departure.name} → ${input.eu_mrv.port_of_arrival.name}`,
+    valid_days: r.valid_days,
+    excluded_days: r.excluded_days,
+    excluded_reasons: r.excluded_reasons,
+    eligible_fuel_kg: r.actual_fuel_kg,
+    substitute_cost_krw: r.substitute_cost_krw,
+    actual_cost_krw: r.actual_cost_krw,
+    saving_krw: r.fuel_saving_krw,
+    payable_krw: r.payable_krw,
+  };
+});
+const opVoy = psVoyages.filter((v) => v.scenario !== "scrubber_fault");
+const opValid = opVoy.reduce((s, v) => s + v.valid_days, 0);
+const opAll = opVoy.reduce((s, v) => s + v.valid_days + v.excluded_days, 0);
+const opQ = opVoy.reduce((s, v) => s + v.eligible_fuel_kg, 0) / 1000;
+const psTPerDay = opQ / opValid;
+const psRatio = opValid / opAll;
+const annualQ = psTPerDay * SC.sea_days_per_year * psRatio;
+const spreadNow = vlsfoUsd - hsfoUsd;
+const savingPerTUsd = (spreadUsd) => Math.max(0, vlsfoUsd * (1 - eqv) - (vlsfoUsd - spreadUsd)) * (1 - meter);
+function psScenario(spreadUsd, capexKrw) {
+  const ships = SC.pool_ships;
+  const issue = ships * capexKrw;
+  const perT = savingPerTUsd(spreadUsd) * usdKrw;
+  const saving = annualQ * perT;
+  const payable = saving * psShare;
+  const poolPayable = payable * ships;
+  const steady = poolPayable * (1 - feeRate) * investorShare;
+  const ratio = investorFlows(issue, poolPayable, "ratio");
+  const hyb = investorFlows(issue, poolPayable, "hybrid");
+  const meets = (x) => x !== null && x >= C.required_irr;
+  return {
+    spread_usd: spreadUsd,
+    hsfo_usd: vlsfoUsd - spreadUsd,
+    capex_krw: capexKrw,
+    issue_krw: issue,
+    saving_per_t_krw: perT,
+    per_ship_saving_krw: saving,
+    per_ship_payable_krw: payable,
+    pool_payable_krw: poolPayable,
+    linked: { investor_annual_krw: steady, payback_years: steady > 0 ? issue / steady : null, irr: ratio.irr, meets_required_irr: meets(ratio.irr) },
+    hybrid: { floor_annual_krw: hyb.floor_annual_krw, addon_annual_krw: Math.max(0, poolPayable - hyb.floor_annual_krw), irr: hyb.irr, meets_required_irr: meets(hyb.irr) },
+  };
+}
+const psCapex = psVessel.device_capex_krw;
+const spreadOf = (sp) => sp.usd ?? spreadNow;
+let sLo = vlsfoUsd * eqv;
+let sHi = 1000;
+for (let i = 0; i < 80; i++) {
+  const mid = (sLo + sHi) / 2;
+  if ((psScenario(mid, psCapex).linked.irr ?? -1) >= C.required_irr) sHi = mid;
+  else sLo = mid;
+}
+const g1 = 100 * psRatio;
+const eqvFactor = (vlsfoUsd * (1 - eqv) - hsfoUsd) / spreadNow;
+const g2 = g1 * eqvFactor;
+const g3 = g2 * (1 - meter);
+const g4 = g3 * psShare;
+const g5 = g4 * (1 - feeRate);
+const g6 = g5 * investorShare;
+const scrubber = {
+  pool_name: vessels.price_spread_pool.display_name_ko,
+  vessel_ko: psVessel.name_ko,
+  size_class: psVessel.size_class,
+  dwt: psVessel.dwt,
+  imo: psVessel.imo,
+  capex_krw: psCapex,
+  equivalence: eqv,
+  metering: meter,
+  charterer_share: psShare,
+  min_hours: psVessel.min_hours_x10 / 10,
+  vlsfo_usd: vlsfoUsd,
+  hsfo_usd: hsfoUsd,
+  vlsfo_krw: vlsfoKrw,
+  hsfo_krw: hsfoKrw,
+  spread_usd: spreadNow,
+  spread_krw: vlsfoKrw - hsfoKrw,
+  price_basis: prices.fuel.HFO.basis_ko,
+  price_date: expected.price_spread_voyages[0].price_date,
+  voyages: psVoyages,
+  premises: {
+    pool_ships: SC.pool_ships,
+    sea_days_per_year: SC.sea_days_per_year,
+    t_per_day: psTPerDay,
+    operating_ratio: psRatio,
+    operating_valid_days: opValid,
+    operating_all_days: opAll,
+    annual_eligible_fuel_t: annualQ,
+    floor_rate: C.floor_rate,
+    maturity_years: C.maturity_years,
+    required_irr: C.required_irr,
+  },
+  rows: SC.spreads.map((sp) => ({ key: sp.key, label: sp.label, basis: sp.basis, ...psScenario(spreadOf(sp), psCapex) })),
+  capex_alt: { capex_krw: SC.capex_alt_krw, rows: SC.spreads.map((sp) => ({ key: sp.key, ...psScenario(spreadOf(sp), SC.capex_alt_krw) })) },
+  zero_spread_usd: vlsfoUsd * eqv,
+  breakeven_spread_usd: sHi,
+  decomposition: {
+    steps: { gross: 100, operating: g1, equivalence: g2, metering: g3, payable: g4, after_fee: g5, investor: g6 },
+    operating_ratio: psRatio,
+    equivalence_factor: eqvFactor,
+    metering_factor: 1 - meter,
+    charterer_share: psShare,
+    after_fee: 1 - feeRate,
+    investor_share: investorShare,
+    owner: g5 - g6,
+    charterer_keeps: 100 - g4,
+  },
+};
+
+// ---- 7b. Unit economics of the verification-and-distribution fee ----
 const B = A.business;
 const baseRow = cashflow.rows.find((r) => r.profile === B.base_profile && r.actual_rate === B.base_saving_rate);
-const lowRow = cashflow.rows.find((r) => r.profile === "low" && r.actual_rate === B.base_saving_rate);
-const population = { kr_verified_ships: scale.ships, bulk_fuel_gt0_ships: scale.bulk_fuel_gt0_ships };
+const psRow = (k) => scrubber.rows.find((r) => r.key === k);
+const esdFee = baseRow.per_ship_payable_krw * feeRate;
 const business = {
   registration_fee_krw: B.registration_fee_krw,
   registration_fee_share_of_gain: B.registration_fee_krw / issuance.pool_gain_krw,
-  base_saving_rate: B.base_saving_rate,
-  base_profile_label: C.profiles.find((p) => p.key === B.base_profile).label,
-  per_ship_payable_krw: baseRow.per_ship_payable_krw,
-  per_ship_fee_krw: baseRow.per_ship_payable_krw * feeRate,
-  per_ship_payable_low_krw: cashflow.rows.find((r) => r.profile === "low" && r.actual_rate === B.base_saving_rate).per_ship_payable_krw,
-  low_profile_label: C.profiles.find((p) => p.key === "low").label,
-  stages: B.stages.map((st) => {
-    const ships = st.ships ?? Math.round(population[st.population_key] * st.penetration);
-    const settled = ships * baseRow.per_ship_payable_krw;
-    const settledLow = ships * lowRow.per_ship_payable_krw;
-    return { key: st.key, ships, penetration: st.penetration ?? null, population: st.population_key ? population[st.population_key] : null, settled_krw: settled, fee_krw: settled * feeRate, settled_low_krw: settledLow, fee_low_krw: settledLow * feeRate };
-  }),
+  fee_rate: feeRate,
+  scrubber: {
+    per_ship_payable_low_krw: psRow("low").per_ship_payable_krw,
+    per_ship_payable_krw: psRow("current").per_ship_payable_krw,
+    per_ship_fee_low_krw: psRow("low").per_ship_payable_krw * feeRate,
+    per_ship_fee_krw: psRow("current").per_ship_payable_krw * feeRate,
+  },
+  esd: {
+    base_saving_rate: B.base_saving_rate,
+    profile_label: C.profiles.find((p) => p.key === B.base_profile).label,
+    per_ship_payable_krw: baseRow.per_ship_payable_krw,
+    per_ship_fee_krw: esdFee,
+    per_ship_payable_noise_krw: cashflow.noise.high.per_ship_payable_krw,
+    per_ship_fee_noise_krw: cashflow.noise.high.per_ship_payable_krw * feeRate,
+    ceiling_fee_250_krw: candidates.ships_250 * esdFee,
+    ceiling_fee_300_krw: candidates.ships_300 * esdFee,
+  },
 };
 
-// ---- 7b. How the same flow attaches to a scrubber lease: price-spread method ----
-const SC = A.scrubber_example;
-const hsfoUsd = prices.fuel.HFO.price_usd_per_tonne;
-const scrubberFuel = SC.fuel_t_per_day * SC.sea_days_per_year;
-const scrubber = {
-  vlsfo_usd: vlsfoUsd,
-  hsfo_usd: hsfoUsd,
-  spread_usd: vlsfoUsd - hsfoUsd,
-  spread_krw: prices.fuel_price_krw_per_tonne.LFO - prices.fuel_price_krw_per_tonne.HFO,
-  price_basis: prices.fuel.HFO.basis_ko,
-  fuel_t_per_day: SC.fuel_t_per_day,
-  sea_days_per_year: SC.sea_days_per_year,
-  annual_fuel_t: scrubberFuel,
-  annual_spread_saving_krw: scrubberFuel * (prices.fuel_price_krw_per_tonne.LFO - prices.fuel_price_krw_per_tonne.HFO),
+// ---- 7c. Public real-ship data put through the baseline method ----
+const sog = realNoon.speed_over_ground;
+const real_noon = {
+  vessel: realNoon.source.vessel,
+  doi: realNoon.source.doi,
+  license: realNoon.source.license,
+  minute_rows: realNoon.minute_rows,
+  days_approx: realNoon.minute_rows / 1440,
+  report_days: realNoon.report_days,
+  valid_days: realNoon.day_status.valid,
+  min_r2: realNoon.rules.min_r2,
+  r2_laden: sog.fit_all_valid_days.laden.r2,
+  r2_ballast: sog.fit_all_valid_days.ballast.r2,
+  fuel_vs_power_r2: realNoon.fuel_vs_shaft_power_r2_valid_days,
+  block_days: realNoon.noise_speed_over_ground.block_days,
+  block_excess_min: Math.min(...Object.values(realNoon.noise_speed_over_ground.block_excess).flat()),
+  block_excess_max: Math.max(...Object.values(realNoon.noise_speed_over_ground.block_excess).flat()),
+  blocks: Object.values(realNoon.noise_speed_over_ground.block_excess).flat().length,
+  largest_spurious_saving: realNoon.implications.largest_spurious_saving,
+  credited_without_device: realNoon.implications.credited_without_device_at_mock_uncertainty,
+  mock_uncertainty: realNoon.implications.uncertainty_cases.mock.uncertainty,
+  cover_uncertainty: noiseUnc,
+  credited_8_mock: creditableRate(baseRate),
+  credited_8_cover: Math.max(0, creditableRate(baseRate, noiseUnc)),
+  mock_r2_range: realNoon.mock_assumptions.r2_range,
 };
 
 // ---- 8. Reproduction of the planning-document tables as written (for the diff report) ----
 const SP = A.spec;
 const specFuel = SP.fuel_t_per_day * SP.sea_days_per_year;
+const specB = { base_saving_rate: A.business.base_saving_rate };
 const specShip = (s) => perShip(s, 1, s - BAU - SP.uncertainty, EF.HFO, specFuel);
 const specPool = SP.per_ship_issue_eok * EOK * C.pool_ships;
 const R = A.example_route;
@@ -381,14 +562,14 @@ const specReproduction = {
     fixed_eok: r.fixed_krw / EOK,
     net_eok: r.net_krw / EOK,
   })),
-  table5_breakeven: breakevenExact,
+  table5_breakeven: specBreakeven,
   table6: C.actual_saving_rates.map((s) => {
     const p = specShip(s).payable_krw;
     const inv = p * C.pool_ships * (1 - feeRate) * investorShare;
     return { actual_rate: s, creditable_rate: s - BAU - SP.uncertainty, per_ship_payable_eok: p / EOK, pool_investor_eok: inv / EOK, payback_years: specPool / inv };
   }),
   table8: [3, 37, 375].map((n) => {
-    const p = specShip(B.base_saving_rate).payable_krw;
+    const p = specShip(specB.base_saving_rate).payable_krw;
     return { ships: n, settled_eok: (n * p) / EOK, fee_eok: (n * p * feeRate) / EOK };
   }),
   example_route: { days: exDays, saved_fuel_t: exSaved, ets_saving_krw: exSaved * R.ef * R.eu_coverage * euaEur * eurKrw, fuel_saving_krw: exSaved * vlsfoUsd * usdKrw },
@@ -434,6 +615,9 @@ const localRun =
 const evidence = {
   sources_domain_esd: countEntries(section(esd, /^## \d+\. 출처.*$/m)),
   sources_mrv_public: countEntries(section(mrvDoc, /^## \d+\. 출처.*$/m)),
+  sources_domain_scrubber: countEntries(section(readText(join(repo, "research/domain-scrubber.md")), /^## \d+\. 출처.*$/m)),
+  program_tests: num(readText(join(repo, "README.md")).match(/프로그램 테스트 (\d+)건/)),
+  program_instructions: num(readText(join(repo, "README.md")).match(/명령 (\d+)개, 계정/)),
   verify_cu_max_reports: num(progDoc.match(/noon report 40개 항차의 `verify_voyage`는 ([\d,]+) CU/)),
   local_run: localRun,
 };
@@ -459,8 +643,10 @@ const figures = {
   live_pool: livePool,
   issuance,
   cashflow,
-  business,
+  candidates,
   scrubber,
+  business,
+  real_noon,
   evidence,
   spec_reproduction: specReproduction,
 };
@@ -479,10 +665,10 @@ if (process.argv.includes("--print")) {
   for (const r of [...cashflow.rows, ...cashflow.capex_sensitivity])
     console.log(`${r.profile} ${r.capex_usd / 1e4}만$ ${r.actual_rate * 100}%: 인정 ${(r.creditable_rate * 100).toFixed(3)}% 척당 ${e(r.per_ship_payable_krw)} 풀 ${e(r.issue_krw)} | 분배 ${e(r.linked.investor_annual_krw)} ${r.linked.payback_years.toFixed(1)}년 IRR ${y(r.linked.irr)} ${r.linked.meets_required_irr ? "충족" : "미달"} | 순차 ${y(r.sequential.irr)} 결합 ${y(r.hybrid.irr)} (최저 ${e(r.hybrid.floor_annual_krw)})`);
   console.log("분해", JSON.stringify(cashflow.decomposition.steps), cashflow.decomposition.charterer_keeps.toFixed(1));
-  for (const k of ["high", "low"]) {
-    const o = cashflow.options[k];
-    console.log(`선택지 ${k}: 비율 ${y(o.ratio.irr)} | 순차 ${y(o.sequential.irr)} | on/off ${(o.onoff.creditable_rate * 100).toFixed(3)}% ${y(o.onoff.irr)} | 결합 ${y(o.hybrid.irr)}`);
-  }
-  console.log("사업", business.stages.map((s) => `${s.ships}척 ${e(s.settled_krw)} / ${e(s.fee_krw)}`).join(" | "), "척당", e(business.per_ship_payable_krw), e(business.per_ship_payable_low_krw));
+  for (const r of scrubber.rows) console.log(`스크러버 ${r.label} ${r.spread_usd}$: 톤당 ${Math.round(r.saving_per_t_krw)}원, 척당 절감 ${e(r.per_ship_saving_krw)} 지급 ${e(r.per_ship_payable_krw)} | 풀 ${e(r.issue_krw)} 분배 ${e(r.linked.investor_annual_krw)} ${r.linked.payback_years?.toFixed(1)}년 IRR ${y(r.linked.irr)} | 결합 ${y(r.hybrid.irr)}`);
+  console.log("스크러버 20억", scrubber.capex_alt.rows.map((r) => `${r.spread_usd}$ ${y(r.linked.irr)}`).join(" | "), "0이 되는 가격차", scrubber.zero_spread_usd.toFixed(1), "IRR 기준 가격차", scrubber.breakeven_spread_usd.toFixed(1), "연 Q", annualQ.toFixed(0), psTPerDay.toFixed(2), psRatio.toFixed(4));
+  console.log("스크러버 분해", JSON.stringify(scrubber.decomposition.steps));
+  console.log("실선 잡음", noiseUnc, "인정", (real_noon.credited_8_cover * 100).toFixed(3) + "%", "IRR", y(cashflow.noise.high.linked.irr), y(cashflow.noise.low.linked.irr), "척당", e(cashflow.noise.high.per_ship_payable_krw));
+  console.log("후보", candidates.ships_250, candidates.ships_300, minAnnualFuel.toFixed(2), "상한 수수료", e(business.esd.ceiling_fee_250_krw), e(business.esd.ceiling_fee_300_krw));
   console.log("근거", JSON.stringify(evidence));
 }

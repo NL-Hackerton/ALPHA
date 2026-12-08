@@ -10,7 +10,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BASELINE_COLUMNS, VOYAGE_COLUMNS, parseCsv } from "./lib/format.ts";
+import {
+  BASELINE_COLUMNS,
+  SCRUBBER_VOYAGE_COLUMNS,
+  VOYAGE_COLUMNS,
+  parseCsv,
+  parseScrubberCsv,
+  type ReportRow,
+} from "./lib/format.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "data");
@@ -57,13 +64,18 @@ const voyageKeys = readdirSync(join(DATA, "voyages"))
   .sort();
 for (const key of voyageKeys) {
   emit(`fixtures/voyages/${key}.json`, json(readJson(join(DATA, "voyages", `${key}.json`))));
-  const rows = parseCsv(readFileSync(join(DATA, "voyages", `${key}.csv`), "utf8"), VOYAGE_COLUMNS).map((row) => ({
+  // A scrubber vessel's voyage file carries one more column than the others.
+  const csv = readFileSync(join(DATA, "voyages", `${key}.csv`), "utf8");
+  const scrubber = csv.startsWith(SCRUBBER_VOYAGE_COLUMNS.join(","));
+  const parsed: (ReportRow & { scrubber_on?: boolean })[] = scrubber ? parseScrubberCsv(csv) : parseCsv(csv, VOYAGE_COLUMNS);
+  const rows = parsed.map((row) => ({
     date_utc: row.date,
     distance_nm: row.distance_nm,
     hours: row.hours,
     speed_kn: row.speed_kn,
     beaufort: row.beaufort,
     me_fuel_t: row.me_fuel_t,
+    ...(row.scrubber_on === undefined ? {} : { scrubber_on: row.scrubber_on }),
   }));
   emit(`fixtures/voyages/${key}.rows.json`, json(rows));
 }

@@ -12,11 +12,12 @@
     "fixed_cost_basis": "법률 자문 등 1억 원 이상 발언에서 풀당 1억 원, 선박 1척 추가마다 1,000만 원 [가정]",
     "pool_sizes": [
       1,
-      3,
+      2,
       5,
       12
     ],
-    "reference_issue_krw": 3000000000
+    "reference_issue_krw": 3000000000,
+    "capex_basis": "스크러버 모의 선박의 설비비(data/vessels.json의 price_spread_pool): 개조 설치비 300만 달러 [가정]"
   },
   "cashflow": {
     "eu_voyage_share": 0.4,
@@ -49,39 +50,19 @@
         "sea_days_per_year": 250
       }
     ],
-    "options": {
-      "base_rate": 0.08,
-      "onoff_uncertainty": 0.005,
-      "onoff_basis": "센서 기반 on/off 시험으로 보수 계수를 0.5%로 줄인다고 둠 [가정]",
-      "floor_rate": 0.04,
-      "floor_basis": "최저 지급액이 원금과 연 4%를 받친다고 둠 [가정]"
-    },
     "uncertainty_vessel_imo": 9900014,
     "uncertainty_basis": "모의 로터세일 선박(data/vessels.json)의 보수 계수와 같은 값 [가정]",
     "required_irr": 0.06,
     "required_irr_basis": "편입 기준으로 둔 요구수익률 [가정]",
     "capex_usd": 2000000,
-    "sensitivity_capex_usd": 3000000
+    "sensitivity_capex_usd": 3000000,
+    "noise_basis": "공개 실선 자료에서 관측한 최대 허위 절감을 덮는 보수 계수(data/real-noon-summary.json의 cover_largest_spurious_saving)",
+    "floor_rate": 0.04,
+    "floor_basis": "최저 지급액이 원금과 연 4%를 받친다고 둠 [가정]"
   },
   "business": {
     "registration_fee_krw": 30000000,
     "base_saving_rate": 0.08,
-    "stages": [
-      {
-        "key": "pilot",
-        "ships": 3
-      },
-      {
-        "key": "domestic",
-        "penetration": 0.1,
-        "population_key": "kr_verified_ships"
-      },
-      {
-        "key": "overseas",
-        "penetration": 0.1,
-        "population_key": "bulk_fuel_gt0_ships"
-      }
-    ],
     "base_profile": "high"
   },
   "example_route": {
@@ -104,9 +85,34 @@
     "fuel_t_per_day": 30,
     "sea_days_per_year": 250
   },
-  "scrubber_example": {
-    "note_ko": "스크러버 가격차 방식의 예시 [가정]: 전 해상일 가동, 소모량 전부 고유황유",
-    "fuel_t_per_day": 30,
-    "sea_days_per_year": 250
+  "scrubber": {
+    "note_ko": "9쪽의 주 시나리오(스크러버 리스 풀, 가격차 방식). 설비비, 등가 보정, 계량 오차, 용선자 적용 비율은 data/vessels.json의 스크러버 모의 선박 값을 그대로 읽는다.",
+    "pool_ships": 5,
+    "sea_days_per_year": 250,
+    "sea_days_basis": "연 해상일 250일 [가정]",
+    "annualisation_basis": "모의 항차 가운데 고장 항차를 뺀 두 건의 가동 유효 구간 일평균 소모량과 가동 유효 구간 비율을 연 해상일에 곱함 [가정]",
+    "spread_method": "VLSFO 가격을 현재 값에 두고 HSFO 가격만 움직여 가격차를 바꿈 [가정]",
+    "spreads": [
+      {
+        "key": "low",
+        "usd": 82,
+        "label": "낮음",
+        "basis": "싱가포르 2026-10 월평균(ENGINE 2026-12-04, VLSFO 926 − HSFO 844)"
+      },
+      {
+        "key": "current",
+        "usd": null,
+        "label": "현재",
+        "basis": "싱가포르 2026-12 월중 평균(data/prices.json)"
+      },
+      {
+        "key": "high",
+        "usd": 240,
+        "label": "높음",
+        "basis": "2022년 평균(Ship & Bunker G20, 보도·발췌 확인)"
+      }
+    ],
+    "capex_alt_krw": 2000000000,
+    "capex_alt_basis": "주최 측 실증 발표의 스크러버 설치비 약 20억 원(CEO스코어데일리 2026-10-22). 선종·방식은 보도에 없음"
   }
 }

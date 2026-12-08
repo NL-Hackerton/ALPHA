@@ -393,5 +393,49 @@
         "9900038-2"
       ]
     }
-  ]
+  ],
+  "price_spread_pool": {
+    "name": "부산 스크러버 리스 1호",
+    "display_name_ko": "부산 스크러버 리스 1호(모의)",
+    "device_capex_total_krw": 3970000000,
+    "vessels": [
+      {
+        "mock": true,
+        "imo": 9900041,
+        "name": "ALPHA RAON (MOCK)",
+        "name_ko": "알파 라온(모의)",
+        "ship_type": "Bulk carrier",
+        "size_class": "Capesize",
+        "dwt": 180000,
+        "built_year": 2016,
+        "device_kind": "scrubber",
+        "device_kind_code": 3,
+        "device_ko": "배기가스 세정장치(스크러버)",
+        "method": "price_spread",
+        "device_capex_krw": 3970000000,
+        "device_capex_note_ko": "[가정] 케이프사이즈 벌크선의 스크러버 개조 설치비를 300만 달러로 잡고 1달러 1,326.20원으로 환산해 천만 원 단위로 내린 값이다. 공개 문헌의 개조 비용이 MR 탱커 약 250만 달러, VLCC 400만~450만 달러이므로 그 사이 크기의 선박에 맞춰 고른 시연용 값이며 실제 리스 계약의 금액이 아니다(research/domain-scrubber.md 표 1).",
+        "retrofit_completed": "2026-04-17",
+        "fuel_grade": "HFO",
+        "fuel_grade_note_ko": "[가정] 스크러버 가동 구간에서는 ISO 8217 RMG 380 등급의 고유황유(HSFO)를 쓰고, 미가동 구간에서는 규제 적합유(VLSFO)로 바꾼다. 항차의 연료 등급은 주 연료인 HFO로 적는다.",
+        "roles": {
+          "owner": "선주 역할(모의)",
+          "charterer": "정기용선자 역할(모의)",
+          "data_provider": "운항 데이터 제공자 역할(모의)",
+          "verifier": "선급 검증기관 역할(모의)"
+        },
+        "min_hours_x10": 230,
+        "bau_bps": 420,
+        "bau_note_ko": "[가정] 등가 보정 계수 4.2%. 고유황유와 저유황유의 저위발열량 비(40.5 ÷ 41.0)와 스크러버 구동에 드는 추가 소모(상단 3%)를 합친 값이다.",
+        "uncertainty_bps": 100,
+        "uncertainty_note_ko": "[가정] 연료 유량계의 계량 오차 계수 1%.",
+        "charterer_share_bps": 5000,
+        "charterer_share_note_ko": "[가정] 가격차 이익 가운데 용선자가 지급하는 비율 50%. 표준 관행은 없고 50:50은 공개 발언으로 확인되는 조건 가운데 하나다.",
+        "voyages": [
+          "9900041-1",
+          "9900041-2",
+          "9900041-3"
+        ]
+      }
+    ]
+  }
 }

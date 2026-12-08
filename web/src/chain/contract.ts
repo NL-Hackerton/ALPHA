@@ -29,6 +29,16 @@
 //   `slot`. getPool, getVoyage and getInvestor take { minSlot } and answer
 //   with ReadMeta (`slot` the node answered at, `stale` when it had not
 //   reached minSlot in time).
+// - Second saving method. SavingMethod ("baseline" | "priceSpread") is on
+//   VesselView and VoyageView; a scrubber vessel is settled by the price
+//   spread between low- and high-sulphur fuel. VoyageView.priceSpread holds
+//   the display values of that method, NoonReportRow gained `scrubberOn` and
+//   `excludedReason`. `excluded` keeps its three codes: a segment excluded
+//   because the scrubber was idle has `excluded: null` and
+//   `excludedReason: "스크러버 미가동"`, so screens should treat a non-null
+//   excludedReason as the exclusion mark.
+// - Several reference pools: ServiceStatus.referencePools lists them all
+//   (`referencePoolId` stays the first). createSession takes { template }.
 // - Session composition: a professional investor and a retail counterparty
 //   subscribe before the visitor. SessionInfo gained `parties` and
 //   `unapprovedWallet`; `ineligibleWallet` now has an Investor account marked
@@ -53,6 +63,11 @@ export type VoyageStatus =
   | "Rejected";
 export type LoadingCondition = "Laden" | "Ballast";
 export type FuelGrade = "Hfo" | "Lfo" | "MdoMgo" | "Lng";
+// How a vessel's saving is computed. "baseline": fuel saved against the
+// pre-retrofit speed-fuel curve. "priceSpread" (scrubber): what the fuel burnt
+// with the scrubber running would have cost as low-sulphur fuel, minus what
+// it did cost as high-sulphur fuel.
+export type SavingMethod = "baseline" | "priceSpread";
 export type RoleName =
   | "admin"
   | "accountManager"
@@ -111,6 +126,11 @@ export interface BaselineCurveView {
 }
 
 export interface VesselView {
+  method: SavingMethod;
+  // Coefficients of the price-spread method (stored on chain in bauBps and
+  // uncertaintyBps); null for a baseline vessel. equivalenceBps corrects for
+  // the heating value difference and the scrubber's own consumption.
+  priceSpread: { equivalenceBps: number; meteringErrorBps: number } | null;
   address: string;
   imo: number;
   name: string; // on-chain name (ASCII)
@@ -123,7 +143,7 @@ export interface VesselView {
   charterer: string;
   dataProvider: string;
   verifier: string;
-  baseline: BaselineCurveView[]; // [Laden, Ballast]
+  baseline: BaselineCurveView[]; // [Laden, Ballast]; all zero for a priceSpread vessel
   maxBeaufort: number;
   minHours: number;
   bauBps: number;
@@ -146,6 +166,11 @@ export interface NoonReportRow {
   // Filled after verification (or by the reference implementation for
   // display of exclusion reasons); null before submission is decoded.
   excluded: null | "Beaufort" | "Hours" | "SpeedRange";
+  // Korean reason whenever the row is excluded, including "스크러버 미가동",
+  // for which `excluded` has no code. null for a counted row.
+  excludedReason: string | null;
+  // Whether the scrubber ran in the segment; null for a baseline vessel.
+  scrubberOn: boolean | null;
 }
 
 export interface VoyageSavings {
@@ -165,6 +190,30 @@ export interface VoyageSavings {
   priceDate: number;
 }
 
+// Display values of a verified priceSpread voyage:
+//   substituteCostKrw = eligibleFuelKg × VLSFO price × (1 − equivalenceBps)
+//   actualCostKrw     = eligibleFuelKg × HSFO price
+//   savingKrw         = max(0, substitute − actual) × (1 − meteringErrorBps)
+//   payableKrw        = savingKrw × the vessel's chartererShareBps
+// The stored values are also in VoyageSavings under their on-chain field
+// names (actualFuelKg, creditableSavingKg, fuelSavingKrw; fuelPriceKrwPerTonne
+// holds the VLSFO price and euaPriceKrwPerTonne the HSFO price).
+export interface PriceSpreadView {
+  eligibleFuelKg: number; // Q: high-sulphur fuel burnt with the scrubber running
+  scrubberOffSegments: number; // report rows excluded because the scrubber was idle
+  shortSegments: number; // report rows excluded for too few hours
+  equivalenceBps: number;
+  meteringErrorBps: number;
+  vlsfoPriceKrwPerTonne: number;
+  hsfoPriceKrwPerTonne: number;
+  spreadKrwPerTonne: number; // VLSFO minus HSFO price
+  substituteCostKrw: number; // what the same work would have cost on VLSFO
+  actualCostKrw: number; // what the HSFO burnt did cost
+  creditableFuelKg: number; // Q less the metering error (display only)
+  savingKrw: number;
+  payableKrw: number;
+}
+
 export interface VoyageDistribution {
   feeKrw: number;
   reserveKrw: number;
@@ -173,6 +222,8 @@ export interface VoyageDistribution {
 }
 
 export interface VoyageView {
+  method: SavingMethod;
+  priceSpread: PriceSpreadView | null; // null for baseline voyages and until Verified
   address: string | null; // null while NotSubmitted
   poolId: string;
   imo: number;
@@ -334,6 +385,20 @@ export interface SessionInfo {
   slot: number;
 }
 
+export interface ReferencePool {
+  id: string;
+  name: string; // display name, marked as mock
+  method: SavingMethod;
+}
+
+// Which demo pool createSession builds. "greenRetrofit" (default): three
+// baseline vessels. "scrubberLease": one scrubber vessel, priceSpread.
+export type PoolTemplateName = "greenRetrofit" | "scrubberLease";
+
+export interface SessionOptions {
+  template?: PoolTemplateName;
+}
+
 export interface ServiceStatus {
   cluster: Cluster;
   programId: string;
@@ -349,6 +414,8 @@ export interface ServiceStatus {
   mutationsOpen: boolean;
   mutationsClosedReason: "relayer_low" | "rpc_unavailable" | null;
   referencePoolId: string | null;
+  // Every read-only reference pool, the one in referencePoolId first.
+  referencePools: ReferencePool[];
   settlementMint: string;
   roles: Record<RoleName, string>; // public keys
 }
@@ -369,7 +436,7 @@ export interface ChainService {
   // fixture vessels), approve_investor for the visitor, the counterparty, the
   // institution and the ineligible wallet, subscriptions of the institution
   // and the counterparty, tKRW funding of the visitor and the charterer.
-  createSession(investor: string): Promise<SessionInfo>;
+  createSession(investor: string, options?: SessionOptions): Promise<SessionInfo>;
 
   getPool(poolId: string, options?: ReadOptions): Promise<PoolView>;
   getVoyage(poolId: string, imo: number, voyageNo: number, options?: ReadOptions): Promise<VoyageView & ReadMeta>;

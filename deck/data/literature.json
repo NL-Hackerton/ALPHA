@@ -158,5 +158,85 @@
     ],
     "tag": "문헌",
     "source": "금융위원회 2026-10-01 입법예고안(계좌관리 1, 내부통제 1, 전산 2)"
+  },
+  "scrubber_fleet_world": {
+    "value": 6912,
+    "unit": "척",
+    "tag": "문헌-요약",
+    "source": "Clarksons Research Green Technology Tracker, 2026-01-01 기준(Hellenic Shipping News 2026-01-06 전재)"
+  },
+  "scrubber_fleet_gt_share_pct": {
+    "value": 30.8,
+    "tag": "문헌-요약",
+    "source": "같은 자료"
+  },
+  "scrubber_fleet_as_of": {
+    "value": "2026-01-01",
+    "tag": "문헌-요약",
+    "source": "같은 자료"
+  },
+  "spread_min_usd": {
+    "value": 67.5,
+    "tag": "문헌-요약",
+    "source": "Ship & Bunker G20, 2020-11"
+  },
+  "spread_min_date": {
+    "value": "2020-11",
+    "tag": "문헌-요약",
+    "source": "Ship & Bunker 2023-01-18"
+  },
+  "spread_max_usd": {
+    "value": 420.5,
+    "tag": "문헌-요약",
+    "source": "Ship & Bunker G20, 2022-05"
+  },
+  "spread_max_date": {
+    "value": "2022-05",
+    "tag": "문헌-요약",
+    "source": "Ship & Bunker 2023-01-18"
+  },
+  "spread_sg_2026_10_usd": {
+    "value": 82,
+    "tag": "문헌",
+    "source": "ENGINE 2026-12-04, 싱가포르 월평균 VLSFO 926 − HSFO 844 [계산]"
+  },
+  "spread_sg_2026_12_04_usd": {
+    "value": 202,
+    "tag": "문헌",
+    "source": "ENGINE 2026-12-04, 싱가포르 Hi5"
+  },
+  "scrubber_capex_kr_eok": {
+    "value": 20,
+    "unit": "억 원",
+    "tag": "문헌",
+    "source": "CEO스코어데일리 2026-10-22"
+  },
+  "scrubber_co2_increase_pct": {
+    "value": [
+      1.5,
+      3
+    ],
+    "tag": "문헌-요약",
+    "source": "CE Delft(ICCT 2020 인용)"
+  },
+  "ospar_open_loop_ban": {
+    "value": "2027-07-01",
+    "tag": "문헌",
+    "source": "NorthStandard 2026-04-15"
+  },
+  "record_keep_years": {
+    "value": 3,
+    "tag": "문헌-요약",
+    "source": "MARPOL 부속서 VI 18규칙, MEPC.340(77) 4.4.9"
+  },
+  "airlub_onoff_saving_pct": {
+    "value": 3.2,
+    "tag": "문헌-요약",
+    "source": "서대원·오정근, 한국항해항만학회지 44(6), 2020"
+  },
+  "airlub_onoff_uncertainty_pct": {
+    "value": 2.7,
+    "tag": "문헌-요약",
+    "source": "같은 논문, 95% 신뢰수준 확장불확도. 단위(퍼센트포인트인지 상대값인지)는 확인 못함"
   }
 }

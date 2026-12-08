@@ -1,4 +1,4 @@
-import type { FuelGrade, LoadingCondition, NoonReportRow, RoleName } from "@/chain/contract";
+import type { FuelGrade, LoadingCondition, RoleName, SavingMethod } from "@/chain/contract";
 
 const INSTRUCTION_ROLES: Record<string, string> = {
   create_pool: "운영자",
@@ -39,6 +39,11 @@ export const ROLE_LABELS: Record<RoleName | "investor", string> = {
   investor: "투자자",
 };
 
+export const METHOD_LABELS: Record<SavingMethod, string> = {
+  baseline: "기준선 방식",
+  priceSpread: "가격차 방식",
+};
+
 export const LOADING_LABELS: Record<LoadingCondition, string> = {
   Laden: "만선",
   Ballast: "공선",
@@ -49,12 +54,6 @@ export const FUEL_LABELS: Record<FuelGrade, string> = {
   Lfo: "LFO",
   MdoMgo: "MDO/MGO",
   Lng: "LNG",
-};
-
-export const EXCLUSION_LABELS: Record<NonNullable<NoonReportRow["excluded"]>, string> = {
-  Beaufort: "보퍼트 6 초과",
-  Hours: "항해 23시간 미만",
-  SpeedRange: "유효 속력 범위 밖",
 };
 
 export const NAV_ITEMS = [

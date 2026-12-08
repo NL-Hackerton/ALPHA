@@ -2,7 +2,7 @@
 //! settlement split. No floating point; every product is widened to
 //! u128 and every division rounds down.
 
-use crate::state::{BaselineCurve, FuelGrade, NoonReport, CURVE_POINTS};
+use crate::state::{BaselineCurve, FuelGrade, NoonReport, CURVE_POINTS, SCRUBBER_OFF_FLAG};
 
 const BPS: u128 = 10_000;
 /// `hours_x10` per day.
@@ -145,6 +145,84 @@ pub fn voyage_totals(
         excluded_days,
         baseline_fuel_kg: u64::try_from(numerator / denominator).ok()?,
         actual_fuel_kg,
+    })
+}
+
+/// Price spread method (scrubber): sums the fuel burnt in segments that
+/// reach `min_hours_x10` and during which the scrubber was operating. The
+/// weather and speed filters do not apply. `baseline_fuel_kg` is zero: the
+/// method has no baseline.
+pub fn price_spread_totals(min_hours_x10: u8, reports: &[NoonReport]) -> Option<VoyageTotals> {
+    let mut eligible_fuel_kg: u64 = 0;
+    let mut valid_days: u8 = 0;
+    let mut excluded_days: u8 = 0;
+    for report in reports {
+        if report.hours_x10 < min_hours_x10 || report.beaufort & SCRUBBER_OFF_FLAG != 0 {
+            excluded_days = excluded_days.checked_add(1)?;
+        } else {
+            eligible_fuel_kg = eligible_fuel_kg
+                .checked_add((report.fuel_10kg as u64).checked_mul(KG_PER_FUEL_UNIT)?)?;
+            valid_days = valid_days.checked_add(1)?;
+        }
+    }
+    Some(VoyageTotals {
+        valid_days,
+        excluded_days,
+        baseline_fuel_kg: 0,
+        actual_fuel_kg: eligible_fuel_kg,
+    })
+}
+
+/// Price spread method (scrubber). `q` is the high-sulphur fuel burnt while
+/// the scrubber operated. Each line floors once:
+///
+/// ```text
+/// substitute_cost = q × vlsfo_price × (10000 − correction_bps) / 10_000_000
+/// actual_cost     = q × hsfo_price / 1000
+/// saving_krw      = max(0, substitute_cost − actual_cost) × (10000 − uncertainty_bps) / 10000
+/// payable         = saving_krw × charterer_share_bps / 10000
+/// creditable      = q × (10000 − uncertainty_bps) / 10000
+/// ```
+///
+/// `correction_bps` covers the lower mass of low-sulphur fuel needed for the
+/// same work (calorific value) and the scrubber's own consumption. An
+/// inverted spread yields zero. A scrubber avoids no CO2, so the CO2,
+/// allowance and emission factor figures are zero, as is the adjusted
+/// baseline. The two costs are not stored; they follow from `q`, the two
+/// prices and `correction_bps`.
+pub fn compute_price_spread_saving(
+    q_kg: u64,
+    correction_bps: u16,
+    uncertainty_bps: u16,
+    charterer_share_bps: u16,
+    vlsfo_price_krw_per_tonne: u64,
+    hsfo_price_krw_per_tonne: u64,
+) -> Option<SavingResult> {
+    let q = q_kg as u128;
+    let correction_keep = BPS.checked_sub(correction_bps as u128)?;
+    let uncertainty_keep = BPS.checked_sub(uncertainty_bps as u128)?;
+
+    let substitute_cost = q
+        .checked_mul(vlsfo_price_krw_per_tonne as u128)?
+        .checked_mul(correction_keep)?
+        / (BPS * KG_PER_TONNE);
+    let actual_cost = q.checked_mul(hsfo_price_krw_per_tonne as u128)? / KG_PER_TONNE;
+    let saving = substitute_cost
+        .saturating_sub(actual_cost)
+        .checked_mul(uncertainty_keep)?
+        / BPS;
+    let fuel_saving_krw = u64::try_from(saving).ok()?;
+    let payable = (fuel_saving_krw as u128).checked_mul(charterer_share_bps as u128)? / BPS;
+    let creditable = q.checked_mul(uncertainty_keep)? / BPS;
+
+    Some(SavingResult {
+        adjusted_baseline_kg: 0,
+        creditable_saving_kg: u64::try_from(creditable).ok()?,
+        avoided_co2_kg: 0,
+        fuel_saving_krw,
+        ets_saving_krw: 0,
+        payable_krw: u64::try_from(payable).ok()?,
+        emission_factor_x1000: 0,
     })
 }
 
@@ -404,6 +482,100 @@ mod tests {
         );
         let result = compute_saving(0, 0, &saving_params()).unwrap();
         assert_eq!(result.payable_krw, 0);
+    }
+
+    /// Five segments on a scrubber vessel: three eligible, one short, one
+    /// with the scrubber off. Weather and speed do not exclude.
+    fn scrubber_voyage() -> [NoonReport; 5] {
+        [
+            report(1300, 240, 3000, 2),                     // eligible: 30,000 kg
+            report(1300, 240, 2900, 9),                     // eligible despite Beaufort 9: 29,000 kg
+            report(1300, 120, 1500, 2),                     // excluded: 12.0 h < 23.0 h
+            report(1300, 240, 2800, 3 | SCRUBBER_OFF_FLAG), // excluded: scrubber off
+            report(0, 235, 3100, 1),                        // eligible despite speed 0: 31,000 kg
+        ]
+    }
+
+    #[test]
+    fn price_spread_matches_hand_calculation() {
+        let totals = price_spread_totals(230, &scrubber_voyage()).unwrap();
+        assert_eq!(
+            totals,
+            VoyageTotals {
+                valid_days: 3,
+                excluded_days: 2,
+                baseline_fuel_kg: 0,
+                actual_fuel_kg: 90_000,
+            }
+        );
+        // VLSFO 1,062,286 KRW/t, HSFO 803,677 KRW/t, correction 5%, metering 1%.
+        // substitute = 90000 × 1062286 × 0.95 / 1000 = 90,825,453 KRW
+        // actual     = 90000 × 803677 / 1000 = 72,330,930 KRW
+        // saving     = (90825453 − 72330930) × 0.99 = 18494523 × 0.99
+        //            = 18309577.77 -> 18,309,577 KRW
+        // payable    = 18309577 × 0.8 = 14647661.6 -> 14,647,661 KRW
+        // creditable = 90000 × 0.99 = 89,100 kg
+        let result =
+            compute_price_spread_saving(90_000, 500, 100, 8_000, 1_062_286, 803_677).unwrap();
+        assert_eq!(
+            result,
+            SavingResult {
+                adjusted_baseline_kg: 0,
+                creditable_saving_kg: 89_100,
+                avoided_co2_kg: 0,
+                fuel_saving_krw: 18_309_577,
+                ets_saving_krw: 0,
+                payable_krw: 14_647_661,
+                emission_factor_x1000: 0,
+            }
+        );
+    }
+
+    #[test]
+    fn price_spread_with_scrubber_off_throughout_is_zero() {
+        let reports = [report(1300, 240, 3000, SCRUBBER_OFF_FLAG | 2); 4];
+        let totals = price_spread_totals(230, &reports).unwrap();
+        assert_eq!((totals.valid_days, totals.excluded_days), (0, 4));
+        assert_eq!(totals.actual_fuel_kg, 0);
+        let result = compute_price_spread_saving(0, 500, 100, 8_000, 1_062_286, 803_677).unwrap();
+        assert_eq!(result.creditable_saving_kg, 0);
+        assert_eq!(result.payable_krw, 0);
+    }
+
+    #[test]
+    fn price_spread_inverted_or_closed_spread_is_zero() {
+        // VLSFO × 0.95 = 1,009,171.7 KRW/t: an HSFO price above it leaves no saving.
+        for hsfo in [1_009_172, 1_062_286, 2_000_000] {
+            let result =
+                compute_price_spread_saving(90_000, 500, 100, 8_000, 1_062_286, hsfo).unwrap();
+            assert_eq!(result.creditable_saving_kg, 89_100);
+            assert_eq!(result.fuel_saving_krw, 0);
+            assert_eq!(result.payable_krw, 0);
+        }
+        // Just below the break-even price a saving remains:
+        // (90,825,453 − 90000 × 1009171 / 1000) × 0.99 = 63 × 0.99 = 62.37 -> 62
+        let result =
+            compute_price_spread_saving(90_000, 500, 100, 8_000, 1_062_286, 1_009_171).unwrap();
+        assert_eq!(result.fuel_saving_krw, 62);
+        let zero = compute_price_spread_saving(90_000, 500, 100, 8_000, 0, 0).unwrap();
+        assert_eq!(zero.payable_krw, 0);
+    }
+
+    #[test]
+    fn price_spread_extreme_inputs_report_overflow() {
+        let reports = [report(0, u8::MAX, u16::MAX, 0); 40];
+        let totals = price_spread_totals(0, &reports).unwrap();
+        assert_eq!(totals.actual_fuel_kg, 40 * 655_350);
+        // 26,214,000 kg × u64::MAX KRW/t / 1000 exceeds u64.
+        assert_eq!(
+            compute_price_spread_saving(totals.actual_fuel_kg, 0, 0, 10_000, u64::MAX, 0),
+            None
+        );
+        // The products themselves stay within u128.
+        assert!(
+            compute_price_spread_saving(totals.actual_fuel_kg, 0, 0, 10_000, u64::MAX, u64::MAX)
+                .is_some()
+        );
     }
 
     #[test]

@@ -137,22 +137,26 @@ const SHIP_TYPE_KO = {
   "Refrigerated cargo carrier": "냉동화물선",
 };
 export function shipTypeBars(f, width) {
-  const rows = Object.entries(f.scale.by_ship_type).sort((a, b) => b[1] - a[1]);
+  const rows = [...f.candidates.by_ship_type].sort((a, b) => b.ships - a.ships);
   const rowH = 40;
   const labelW = 136;
-  const max = Math.max(...rows.map((r) => r[1]));
+  const max = Math.max(...rows.map((r) => r.ships));
   const barMax = width - labelW - 232;
-  const H = rows.length * rowH;
-  const out = rows.map(([k, v], i) => {
-    const y = i * rowH;
-    const w = Math.round((v / max) * barMax);
-    const hl = k === "Bulk carrier";
-    return `<text class="s-lab" x="${labelW - 12}" y="${y + 26}" text-anchor="end"${hl ? ' style="font-weight:600"' : ""}>${SHIP_TYPE_KO[k] ?? k}</text>
-<rect class="bar${hl ? " hl" : ""}" x="${labelW}" y="${y + 8}" width="${w}" height="24"/>
-<text class="s-lab${hl ? " money" : ""}" x="${labelW + w + 8}" y="${y + 26}">${int(v)}${hl ? "척 · 모의 데이터와 표본의 선종" : ""}</text>`;
+  const top = 32;
+  const H = top + rows.length * rowH;
+  const out = rows.map((r, i) => {
+    const y = top + i * rowH;
+    const w = Math.round((r.ships / max) * barMax);
+    const wc = Math.round((r.c300 / max) * barMax);
+    return `<text class="s-lab" x="${labelW - 12}" y="${y + 26}" text-anchor="end">${SHIP_TYPE_KO[r.type] ?? r.type}</text>
+<rect class="bar" x="${labelW}" y="${y + 8}" width="${w}" height="24"/>
+${wc ? `<rect class="bar hl" x="${labelW}" y="${y + 8}" width="${wc}" height="24"/>` : ""}
+<text class="s-lab" x="${labelW + w + 8}" y="${y + 26}">${int(r.ships)}척 · 후보 ${r.c250 === r.c300 ? r.c300 : `${r.c250}~${r.c300}`}</text>`;
   });
-  return `<svg width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" role="img" aria-label="선종별 척수">
-<line class="axis" x1="${labelW}" y1="0" x2="${labelW}" y2="${H}"/>
+  return `<svg width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" role="img" aria-label="선종별 척수와 편입 후보">
+<rect class="bar" x="${labelW}" y="4" width="16" height="16"/><text class="s-lab" x="${labelW + 24}" y="18">척수</text>
+<rect class="bar hl" x="${labelW + 80}" y="4" width="16" height="16"/><text class="s-lab" x="${labelW + 104}" y="18">후보(연 300 해상일 가정). 숫자는 250일~300일 가정</text>
+<line class="axis" x1="${labelW}" y1="${top}" x2="${labelW}" y2="${H}"/>
 ${out.join("\n")}</svg>`;
 }
 
@@ -169,7 +173,8 @@ export function baselineChart(f, width, height) {
   const Y = (v) => height - m.b - ((v - y0) / (y1 - y0)) * (height - m.t - m.b);
   const path = (c) => c.map((p, i) => `${i ? "L" : "M"}${X(p.speed_kn).toFixed(1)} ${Y(p.fuel_t_per_day).toFixed(1)}`).join("");
   const parts = [];
-  for (let v = y0; v <= y1; v += 5) {
+  const yStep = height < 260 ? 10 : 5;
+  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
     parts.push(`<line class="gridline" x1="${m.l}" y1="${Y(v)}" x2="${width - m.r}" y2="${Y(v)}"/>`);
     parts.push(`<text class="s-axis" x="${m.l - 12}" y="${Y(v) + 6}" text-anchor="end">${v}</text>`);
   }

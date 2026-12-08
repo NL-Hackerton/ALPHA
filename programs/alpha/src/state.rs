@@ -20,6 +20,13 @@ pub const MAX_NOON_REPORTS: usize = 40;
 /// Statutory share of the issue a single investor may hold, in bps.
 pub const INVESTOR_CAP_BPS: u64 = 500;
 pub const MAX_BEAUFORT: u8 = 12;
+/// `Vessel::device_kind` of an exhaust gas scrubber. Selects the price
+/// spread method; every other value uses the speed-fuel baseline method.
+pub const DEVICE_KIND_SCRUBBER: u8 = 3;
+/// Bit of `NoonReport::beaufort` that marks a segment during which the
+/// scrubber was not operating. Accepted for scrubber vessels only; the low
+/// seven bits still carry the Beaufort number.
+pub const SCRUBBER_OFF_FLAG: u8 = 0x80;
 /// Retail investor: `Pool::investor_cap_krw` applies.
 pub const TIER_RETAIL: u8 = 1;
 /// Professional investor: exempt from the per-investor cap.
@@ -83,6 +90,8 @@ pub struct Vessel {
     pub imo: u32,
     #[max_len(MAX_NAME_LEN)]
     pub name: String,
+    /// `DEVICE_KIND_SCRUBBER` selects the price spread method. Other values
+    /// are classification codes the program does not interpret.
     pub device_kind: u8,
     pub owner: Pubkey,
     pub charterer: Pubkey,
@@ -140,6 +149,12 @@ pub enum VoyageStatus {
     Verified,
     Settled,
     Rejected,
+}
+
+impl Vessel {
+    pub fn uses_price_spread(&self) -> bool {
+        self.device_kind == DEVICE_KIND_SCRUBBER
+    }
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]

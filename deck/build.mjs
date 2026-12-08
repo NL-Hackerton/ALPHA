@@ -201,9 +201,11 @@ try {
     ? join(here, isPublic ? "../docs/ALPHA-deck.pdf" : "../submission/ALPHA-deck.pdf")
     : join(here, `out/ALPHA-deck${isPublic ? "-public" : ""}-draft.pdf`);
   mkdirSync(dirname(outPath), { recursive: true });
-  if (problems.length === 0 || !final) {
-    await page.pdf({ path: outPath, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
-    console.log(`${slides.length}쪽 → ${outPath}`);
+  // A failed layout check never overwrites the submission file; the pages go to the draft path for inspection.
+  const writePath = problems.length && final ? join(here, `out/ALPHA-deck${isPublic ? "-public" : ""}-draft.pdf`) : outPath;
+  {
+    await page.pdf({ path: writePath, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+    console.log(`${slides.length}쪽 → ${writePath}`);
   }
 } finally {
   await browser.close();

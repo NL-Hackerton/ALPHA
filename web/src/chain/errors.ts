@@ -45,7 +45,7 @@ const PROGRAM_REASONS: Record<string, (context: ErrorContext) => string> = {
   InvalidReportCount: () => "noon report 개수가 1~40건이 아님",
   InvalidTimeRange: () => "도착 시각이 출발 시각보다 늦지 않음",
   InvalidCoverage: () => "EU 적용 비율이 0%, 50%, 100% 중 하나가 아님",
-  InvalidBeaufort: () => "보퍼트 계급이 12를 넘음",
+  InvalidBeaufort: () => "보퍼트 값이 범위 밖(12 초과, 또는 스크러버가 아닌 선박의 미가동 표시)",
   InvalidVoyageNumber: () => "항차 번호가 다음 순번이 아님(앞 항차를 먼저 제출해야 함)",
   InvalidAmount: () => "수량 또는 금액이 0",
   InvalidParameter: () => "허용 범위를 벗어난 인자",

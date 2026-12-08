@@ -36,6 +36,29 @@ use {
     solana_transaction::versioned::VersionedTransaction,
 };
 
+/// Program build under test.
+pub const CURRENT_PROGRAM: &[u8] =
+    include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/alpha.so"));
+/// Build deployed before the price spread method was added.
+pub const V1_PROGRAM: &[u8] = include_bytes!("../fixtures/alpha-v1.so");
+/// Low-sulphur (VLSFO) and high-sulphur (HSFO) fuel prices, KRW per tonne.
+pub const VLSFO_PRICE: u64 = 1_062_286;
+pub const HSFO_PRICE: u64 = 803_677;
+/// Payable of `scrubber_voyage` at these prices (see `math.rs` tests).
+pub const SCRUBBER_PAYABLE_KRW: u64 = 14_647_661;
+
+/// Five segments on a scrubber vessel: three eligible (90,000 kg), one
+/// short, one with the scrubber off. See `math.rs` for the hand calculation.
+pub fn scrubber_voyage() -> Vec<NoonReport> {
+    vec![
+        report(1300, 240, 3000, 2),
+        report(1300, 240, 2900, 9),
+        report(1300, 120, 1500, 2),
+        report(1300, 240, 2800, 3 | SCRUBBER_OFF_FLAG),
+        report(0, 235, 3100, 1),
+    ]
+}
+
 pub type TxResult = Result<TransactionMetadata, FailedTransactionMetadata>;
 
 pub const POOL_ID: u64 = 1;
@@ -169,8 +192,12 @@ impl Env {
     /// Deploys the program with `admin` as its upgrade authority. No mint,
     /// no config.
     pub fn bare(token_program: Pubkey) -> Self {
+        Self::bare_with_program(token_program, CURRENT_PROGRAM)
+    }
+
+    /// Same as `bare`, running the given program build.
+    pub fn bare_with_program(token_program: Pubkey, bytes: &[u8]) -> Self {
         let mut svm = LiteSVM::new();
-        let bytes = include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/alpha.so"));
         svm.add_program(alpha::id(), bytes).unwrap();
 
         let mut env = Env {
@@ -245,6 +272,44 @@ impl Env {
         );
         self.send(&ixs, &[&mint]).unwrap();
         self.tkrw = mint.pubkey();
+    }
+
+    /// Replaces the program code in place, as an upgrade does. Every other
+    /// account keeps its data.
+    pub fn replace_program(&mut self, bytes: &[u8]) {
+        self.svm.add_program(alpha::id(), bytes).unwrap();
+    }
+
+    /// Scrubber vessel (price spread method) under `self.imo`. The baseline
+    /// curves are unused and left zeroed.
+    pub fn scrubber_vessel_args(&self) -> RegisterVesselArgs {
+        let zero_curve = BaselineCurve {
+            min_speed_centikn: 0,
+            step_centikn: 0,
+            fuel_kg_per_day: [0; CURVE_POINTS],
+            fit_a_micro: 0,
+            fit_n_milli: 0,
+            fit_r2_bps: 0,
+            baseline_days: 0,
+        };
+        RegisterVesselArgs {
+            name: "MV Busan Scrubber".to_string(),
+            device_kind: DEVICE_KIND_SCRUBBER,
+            baseline: [zero_curve, zero_curve],
+            max_beaufort: 0,
+            min_hours_x10: 230,
+            bau_bps: 500,
+            uncertainty_bps: 100,
+            charterer_share_bps: 8_000,
+            ..self.vessel_args()
+        }
+    }
+
+    /// Approves a scrubber voyage: the VLSFO price goes in the fuel price
+    /// argument and the HSFO price in the EUA price argument.
+    pub fn verify_with_fuel_prices(&mut self, voyage_no: u32, vlsfo: u64, hsfo: u64) -> TxResult {
+        let verifier = self.verifier.insecure_clone();
+        self.verify_voyage_with(&verifier, voyage_no, true, 0, vlsfo, hsfo, PRICE_DATE)
     }
 
     pub fn program_data(&self) -> Pubkey {
